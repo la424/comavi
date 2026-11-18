@@ -19,7 +19,7 @@ The path-based boundary is enforced by:
 python scripts/verify_frozen_v7_boundary.py
 ```
 
-## Current scope: PR-00 through PR-11
+## Current scope: PR-00 through PR-13
 
 The active foundation now establishes:
 
@@ -108,6 +108,20 @@ The active foundation now establishes:
 46. A real-output-backed `FoldX-AnalyseComplex-protein-DNA-wildtype-v1`
     verifier that cross-checks automatic DNA grouping against explicit reviewed
     chain groups and retains prepared-versus-repaired sensitivity.
+47. Exact-allele GPN-Star annotation from pinned vertebrate, mammalian,
+    and primate precomputed score families.
+48. Optional AlphaGenome Atlas annotation through the official client, with
+    long-form track metadata and explicit missing-credential behavior.
+49. A capability doctor that reports optional dependencies without exposing
+    executable paths, API keys, or secret values.
+50. An eight-variant PDB 6LTJ BAF pilot that runs five ARP-module variants
+    through the verified protein FoldX contract and retains DNA geometry only
+    for three ATPase-region variants.
+51. A real pinned 6LTJ archive fixture and offline end-to-end integration test
+    covering structure preparation, residue gates, explicit partners, FoldX
+    subprocesses, geometry evidence, reporting, and semantic tamper rejection.
+52. A thin public Colab workflow that invokes the same package and CLI rather
+    than maintaining a second analysis implementation.
 
 No frozen benchmark score, published value, ISDS-v1 definition, or DNA/RNA
 energy result is changed in these tranches. Fresh protein-only execution and
@@ -238,6 +252,44 @@ retains prepared and repaired coordinate states. It does not calculate a
 mutation effect, validate the DNA energy axis, or modify ISDS-v1. See
 `foldx_protein_dna_wildtype.md` and ADR 0015.
 
+
+## Genomic annotation providers
+
+```bash
+python -m pip install -e '.[annotations]'
+
+comavi annotate gpn-star normalized_variants \
+  --out work/gpn_star
+
+export ALPHA_GENOME_API_KEY='...'
+comavi annotate alphagenome-atlas normalized_variants \
+  --ontology-term UBERON:0000948 \
+  --out work/alphagenome_atlas
+```
+
+Both providers require exact GRCh38 genomic alleles. Provider outputs are
+atomic long-form evidence bundles and remain independent of ISDS-v1. See
+`annotation_providers.md` for provider revisions, score interpretation, and
+failure semantics.
+
+## Pinned 6LTJ BAF pilot
+
+```bash
+PYTHONPATH=src python studies/baf_chd/prepare_6ltj.py \
+  validation/structures/6LTJ.cif.gz \
+  --out work/baf_6ltj
+
+PYTHONPATH=src python studies/baf_chd/run_6ltj_protein_pilot.py \
+  --study work/baf_6ltj \
+  --runtime work/foldx_runtime \
+  --binary "$FOLDX_BINARY" \
+  --out results/baf_6ltj_pilot
+```
+
+The pilot makes no mutant protein-DNA energetic claim. Five variants receive
+protein folding/interface evidence; three ATPase variants receive the validated
+wild-type DNA-geometry context only.
+
 ## Design principles
 
 - **Fail closed.** Missing chains, residues, mappings, or biological partners
@@ -258,20 +310,21 @@ mutation effect, validate the DNA energy axis, or modify ISDS-v1. See
 
 ## Planned next tranche
 
-The standard protein runtime, real cryo-EM preflight, BAF reference mapping,
-explicit view construction, independent DNA geometry, and real `DNAContact`
-membership gates are complete. DNA development now proceeds in separate
-reviewable steps:
+The standard protein path, cryo-EM preflight, BAF sequence mapping, explicit
+views, DNA geometry, `DNAContact`, wild-type protein-DNA output contract, and
+provider interfaces are implemented. The next work should be deliberately
+bounded:
 
-1. select controlled protein-DNA mutation fixtures with measured or otherwise
-   independently supported effects;
-2. run mutant and matched wild-type calculations with explicit reviewed groups;
-3. quantify replicate, structure-preparation, and view-definition sensitivity;
-4. build a dedicated `DNA-axis-beta1` validation set; and
-5. run BAF mutant DNA-energy calculations only after that validation gate
-   passes.
+1. run and adjudicate the PR-13 external validation package using the exact
+   attested FoldX binary and live GPN-Star data;
+2. obtain source-verified BAF and CHD genomic alleles and rerun provider
+   annotations on those identities;
+3. add AlphaMissense, ClinVar, and Franklin-import providers to the same
+   long-form contract;
+4. build a generic project/report orchestrator around the existing verified
+   stages; and
+5. create a measured protein-DNA mutation validation set before enabling any
+   mutant `DNA-axis-beta1` energy result.
 
-GPN-Star and AlphaGenome providers can be developed in parallel once exact
-normalized genomic alleles are source verified. Their outputs remain separate
-evidence dimensions and will not be inserted into ISDS-v1 or an uncalibrated
-vote count.
+No unvalidated mutant DNA-energy result should be added merely to make the
+pipeline appear more complete.

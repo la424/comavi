@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "comavi"
-version = "8.0.0a12"
+version = "8.0.0a13"
 description = "Complex-aware structural and genomic evidence framework for variant interpretation"
 readme = "docs/v8/README.md"
 requires-python = ">=3.11"
@@ -41,3 +41,15 @@ package-dir = {"" = "src"}
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["comavi*"]
+
+[project.optional-dependencies]
+gpn-star = [
+  "polars>=1.44,<3",
+]
+alphagenome = [
+  "alphagenome>=0.10,<0.11",
+]
+annotations = [
+  "polars>=1.44,<3",
+  "alphagenome>=0.10,<0.11",
+]

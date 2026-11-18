@@ -32,6 +32,14 @@ class CliTests(unittest.TestCase):
             payload["foldx_protein_dna_complex_specification"],
             "FoldX-AnalyseComplex-protein-DNA-wildtype-v1",
         )
+        self.assertEqual(
+            payload["gpn_star_specification"],
+            "GPN-Star-precomputed-GRCh38-SNV-v1",
+        )
+        self.assertEqual(
+            payload["alphagenome_atlas_specification"],
+            "AlphaGenome-Atlas-SNV-v1",
+        )
 
     def test_no_command_prints_help_without_error(self) -> None:
         output = io.StringIO()

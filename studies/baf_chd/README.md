@@ -29,6 +29,33 @@ reference identity and complete coordinates in the pinned experimental views.
 It intentionally excludes the ACTB frameshift and every variant that needs a
 different structure, a predicted model, or nomenclature resolution.
 
+
+## Eight-variant protein pilot
+
+After preparing the pinned study and inspecting an authorized FoldX 5.1
+executable, run:
+
+```bash
+PYTHONPATH=src python studies/baf_chd/run_6ltj_protein_pilot.py \
+  --study work/baf_6ltj \
+  --runtime work/foldx_runtime \
+  --binary "$FOLDX_BINARY" \
+  --number-of-runs 5 \
+  --out results/baf_6ltj_pilot \
+  --json
+```
+
+Five ARP-module variants run through protein folding and explicit pairwise
+protein-interface calculations. Three ATPase-region variants retain validated
+wild-type DNA geometry only. The output includes a human-readable HTML report,
+long-form structural results, nested verified FoldX bundles, and a complete
+hash manifest.
+
+The end-to-end integration test uses the real pinned 6LTJ archive and a
+deterministic subprocess simulator. A separate external runner executes the
+same workflow with the attested FoldX 5.1 binary before scientific results are
+accepted.
+
 ## Scientific boundaries
 
 - The extracted reference sequences are archive-declared UniProt segments, not

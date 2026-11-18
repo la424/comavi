@@ -3,12 +3,27 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from .annotations import (
+    ALPHAGENOME_API_KEY_ENV,
+    AnnotationError,
+    AnnotationOutputExistsError,
+    annotate_alphagenome_atlas,
+    annotate_alphamissense_import,
+    annotate_franklin_import,
+    annotate_gpn_star,
+    installed_polars_version,
+    load_verified_genomic_alleles,
+    load_verified_protein_substitutions,
+    score_sets_from_names,
+    write_annotation_bundle,
+)
 from .dna import (
     FoldXDNAContactError,
     FoldXDNAContactOutputExistsError,
@@ -59,12 +74,16 @@ from .structures import (
     write_structure_inspection,
 )
 from .version import (
+    ALPHAGENOME_ATLAS_SPECIFICATION,
+    ALPHAMISSENSE_IMPORT_SPECIFICATION,
     DNA_CONTACT_GEOMETRY_SPECIFICATION,
     ENGINE_VERSION,
     FOLDX_DNA_CONTACT_SPECIFICATION,
     FOLDX_PROTEIN_DNA_COMPLEX_SPECIFICATION,
+    FRANKLIN_IMPORT_SPECIFICATION,
     FROZEN_V7_COMMIT_PREFIX,
     FROZEN_V7_RELEASE,
+    GPN_STAR_SPECIFICATION,
     PROTEIN_DNA_SPECIFICATION,
     SCHEMA_VERSION,
     STRUCTURAL_SCORE_SPECIFICATION,
@@ -819,6 +838,172 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Print the protein-DNA verification summary as JSON",
     )
+    annotate = subparsers.add_parser(
+        "annotate",
+        help="Add modular genomic annotations to a normalized variant bundle",
+    )
+    annotate_commands = annotate.add_subparsers(
+        dest="annotation_command",
+        required=True,
+    )
+    gpn_star = annotate_commands.add_parser(
+        "gpn-star",
+        help="Query pinned precomputed GPN-Star GRCh38 SNV scores",
+    )
+    gpn_star.add_argument(
+        "variants",
+        type=Path,
+        help="Verified directory produced by `comavi normalize`",
+    )
+    gpn_star.add_argument(
+        "--score-set",
+        action="append",
+        choices=("vertebrate", "mammalian", "primate"),
+        help="Score family to query; repeat as needed; default: all three",
+    )
+    gpn_star.add_argument(
+        "--source-root",
+        help=(
+            "Optional local CSV/Parquet root or alternate hf:// score root; "
+            "default: immutable public Hugging Face release"
+        ),
+    )
+    gpn_star.add_argument(
+        "--source-format",
+        choices=("auto", "csv", "parquet"),
+        default="auto",
+        help="Source format override; default: auto",
+    )
+    gpn_star.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="Output directory for the atomic GPN-Star bundle",
+    )
+    gpn_star.add_argument(
+        "--allow-unavailable",
+        action="store_true",
+        help="Return success when provider/dependency results are unavailable",
+    )
+    gpn_star.add_argument("--force", action="store_true")
+    gpn_star.add_argument("--json", action="store_true")
+
+    alphagenome = annotate_commands.add_parser(
+        "alphagenome-atlas",
+        help="Query AlphaGenome Atlas with the official optional client",
+    )
+    alphagenome.add_argument(
+        "variants",
+        type=Path,
+        help="Verified directory produced by `comavi normalize`",
+    )
+    alphagenome.add_argument(
+        "--scorer",
+        action="append",
+        help=(
+            "Atlas scorer name; repeat as needed. Default: a multimodal panel "
+            "excluding AVI composite scores"
+        ),
+    )
+    alphagenome.add_argument(
+        "--ontology-term",
+        action="append",
+        help="Optional ontology filter such as UBERON:0000948; repeat as needed",
+    )
+    alphagenome.add_argument(
+        "--api-key",
+        help=(
+            f"API key override; default: {ALPHAGENOME_API_KEY_ENV} environment "
+            "variable. The key is never written to output."
+        ),
+    )
+    alphagenome.add_argument(
+        "--timeout",
+        type=float,
+        default=60.0,
+        help="Atlas client timeout in seconds; default: 60",
+    )
+    alphagenome.add_argument(
+        "--max-results-per-variant",
+        type=int,
+        default=100000,
+        help="Safety bound for long-form output; default: 100000",
+    )
+    alphagenome.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="Output directory for the atomic AlphaGenome Atlas bundle",
+    )
+    alphagenome.add_argument(
+        "--allow-unavailable",
+        action="store_true",
+        help="Return success for missing package, credentials, or unavailable rows",
+    )
+    alphagenome.add_argument("--force", action="store_true")
+    alphagenome.add_argument("--json", action="store_true")
+
+    alphamissense_import = annotate_commands.add_parser(
+        "alphamissense-import",
+        help="Import exact AlphaMissense scores from a local CSV or TSV",
+    )
+    alphamissense_import.add_argument(
+        "variants",
+        type=Path,
+        help="Verified protein-variant directory produced by `comavi normalize`",
+    )
+    alphamissense_import.add_argument(
+        "source",
+        type=Path,
+        help="AlphaMissense CSV or TSV containing exact protein identities",
+    )
+    alphamissense_import.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="Output directory for the atomic AlphaMissense import bundle",
+    )
+    alphamissense_import.add_argument(
+        "--allow-unavailable",
+        action="store_true",
+        help="Return success when some normalized variants lack imported values",
+    )
+    alphamissense_import.add_argument("--force", action="store_true")
+    alphamissense_import.add_argument("--json", action="store_true")
+
+    franklin_import = annotate_commands.add_parser(
+        "franklin-import",
+        help="Import exact Franklin classifications from a local CSV or TSV",
+    )
+    franklin_import.add_argument(
+        "variants",
+        type=Path,
+        help="Verified protein-variant directory produced by `comavi normalize`",
+    )
+    franklin_import.add_argument(
+        "source",
+        type=Path,
+        help="Franklin CSV or TSV containing exact protein identities",
+    )
+    franklin_import.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="Output directory for the atomic Franklin import bundle",
+    )
+    franklin_import.add_argument(
+        "--allow-unavailable",
+        action="store_true",
+        help="Return success when some normalized variants lack imported values",
+    )
+    franklin_import.add_argument("--force", action="store_true")
+    franklin_import.add_argument("--json", action="store_true")
+
+    doctor = subparsers.add_parser(
+        "doctor",
+        help="Report optional runtime capabilities without exposing secrets",
+    )
+    doctor.add_argument("--json", action="store_true")
     return parser
 
 
@@ -833,6 +1018,14 @@ def _schema_info() -> dict[str, object]:
         "foldx_protein_dna_complex_specification": (
             FOLDX_PROTEIN_DNA_COMPLEX_SPECIFICATION
         ),
+        "gpn_star_specification": GPN_STAR_SPECIFICATION,
+        "alphagenome_atlas_specification": (
+            ALPHAGENOME_ATLAS_SPECIFICATION
+        ),
+        "alphamissense_import_specification": (
+            ALPHAMISSENSE_IMPORT_SPECIFICATION
+        ),
+        "franklin_import_specification": FRANKLIN_IMPORT_SPECIFICATION,
         "frozen_v7_release": FROZEN_V7_RELEASE,
         "frozen_v7_commit_prefix": FROZEN_V7_COMMIT_PREFIX,
     }
@@ -1570,6 +1763,215 @@ def _run_dna_verify_foldx_complex_capture(
     return 0
 
 
+
+def _annotation_exit_code(summary: dict[str, object], allow_unavailable: bool) -> int:
+    status_counts = summary.get("status_counts")
+    if not isinstance(status_counts, dict):
+        return 2
+    success = int(status_counts.get("success", 0))
+    errors = int(status_counts.get("provider_error", 0))
+    unavailable = sum(
+        int(status_counts.get(name, 0))
+        for name in (
+            "not_available",
+            "unsupported_variant_type",
+            "requires_genomic_allele",
+            "missing_credentials",
+            "rate_limited",
+        )
+    )
+    if errors:
+        return 3
+    if success == 0 and unavailable and not allow_unavailable:
+        return 3
+    return 0
+
+
+def _print_annotation_summary(summary: dict[str, object]) -> None:
+    print(
+        f"Annotation provider: {summary['provider']} "
+        f"({summary['dataset_revision']})"
+    )
+    print(
+        f"Results: {summary['result_count']}; "
+        f"statuses={summary['status_counts']}"
+    )
+    print(
+        "Review: "
+        f"{summary['error_count']} error(s), "
+        f"{summary['warning_count']} warning(s), "
+        f"{summary['info_count']} informational observation(s)"
+    )
+    print(f"Output: {summary['output_directory']}")
+
+
+def _run_annotate_gpn_star(args: argparse.Namespace) -> int:
+    try:
+        alleles = load_verified_genomic_alleles(args.variants)
+        bundle = annotate_gpn_star(
+            alleles,
+            input_manifest_sha256=alleles.manifest_sha256,
+            score_sets=score_sets_from_names(args.score_set),
+            source_root=args.source_root,
+            source_format=args.source_format,
+        )
+        output = write_annotation_bundle(bundle, args.out, overwrite=args.force)
+    except (
+        AnnotationError,
+        AnnotationOutputExistsError,
+        OSError,
+        ValueError,
+    ) as exc:
+        print(f"COMAVI GPN-Star annotation error: {exc}", file=sys.stderr)
+        return 2
+    summary = bundle.summary() | {"output_directory": str(output)}
+    if args.json:
+        print(json.dumps(summary, indent=2, sort_keys=True))
+    else:
+        _print_annotation_summary(summary)
+    return _annotation_exit_code(summary, args.allow_unavailable)
+
+
+def _run_annotate_alphagenome(args: argparse.Namespace) -> int:
+    try:
+        alleles = load_verified_genomic_alleles(args.variants)
+        kwargs: dict[str, object] = {}
+        if args.scorer:
+            kwargs["requested_scorers"] = tuple(args.scorer)
+        bundle = annotate_alphagenome_atlas(
+            alleles,
+            input_manifest_sha256=alleles.manifest_sha256,
+            ontology_terms=tuple(args.ontology_term or ()),
+            api_key=args.api_key,
+            timeout_seconds=args.timeout,
+            max_results_per_variant=args.max_results_per_variant,
+            **kwargs,
+        )
+        output = write_annotation_bundle(bundle, args.out, overwrite=args.force)
+    except (
+        AnnotationError,
+        AnnotationOutputExistsError,
+        OSError,
+        ValueError,
+    ) as exc:
+        print(f"COMAVI AlphaGenome annotation error: {exc}", file=sys.stderr)
+        return 2
+    summary = bundle.summary() | {"output_directory": str(output)}
+    if args.json:
+        print(json.dumps(summary, indent=2, sort_keys=True))
+    else:
+        _print_annotation_summary(summary)
+    return _annotation_exit_code(summary, args.allow_unavailable)
+
+
+
+def _run_annotate_alphamissense_import(args: argparse.Namespace) -> int:
+    try:
+        substitutions = load_verified_protein_substitutions(args.variants)
+        bundle = annotate_alphamissense_import(
+            substitutions,
+            args.source,
+            input_manifest_sha256=substitutions.manifest_sha256,
+        )
+        output = write_annotation_bundle(bundle, args.out, overwrite=args.force)
+    except (
+        AnnotationError,
+        AnnotationOutputExistsError,
+        OSError,
+        ValueError,
+    ) as exc:
+        print(f"COMAVI AlphaMissense import error: {exc}", file=sys.stderr)
+        return 2
+    summary = bundle.summary() | {"output_directory": str(output)}
+    if args.json:
+        print(json.dumps(summary, indent=2, sort_keys=True))
+    else:
+        _print_annotation_summary(summary)
+    return _annotation_exit_code(summary, args.allow_unavailable)
+
+
+def _run_annotate_franklin_import(args: argparse.Namespace) -> int:
+    try:
+        substitutions = load_verified_protein_substitutions(args.variants)
+        bundle = annotate_franklin_import(
+            substitutions,
+            args.source,
+            input_manifest_sha256=substitutions.manifest_sha256,
+        )
+        output = write_annotation_bundle(bundle, args.out, overwrite=args.force)
+    except (
+        AnnotationError,
+        AnnotationOutputExistsError,
+        OSError,
+        ValueError,
+    ) as exc:
+        print(f"COMAVI Franklin import error: {exc}", file=sys.stderr)
+        return 2
+    summary = bundle.summary() | {"output_directory": str(output)}
+    if args.json:
+        print(json.dumps(summary, indent=2, sort_keys=True))
+    else:
+        _print_annotation_summary(summary)
+    return _annotation_exit_code(summary, args.allow_unavailable)
+
+
+def _run_doctor(args: argparse.Namespace) -> int:
+    foldx_binary = os.environ.get("FOLDX_BINARY")
+    key_present = bool(os.environ.get(ALPHAGENOME_API_KEY_ENV))
+    polars_version = installed_polars_version()
+    alphagenome_installed = importlib.util.find_spec("alphagenome") is not None
+    report = {
+        "engine_version": ENGINE_VERSION,
+        "python_version": sys.version.split()[0],
+        "capabilities": {
+            "cryo_em_mmcif": {"available": True, "status": "validated_on_6LTJ"},
+            "dna_contact_geometry": {"available": True, "status": "validated_on_6LTJ"},
+            "foldx_protein": {
+                "configured": bool(foldx_binary),
+                "path_disclosed": False,
+                "status": "inspect_runtime_before_scoring",
+            },
+            "gpn_star_remote": {
+                "available": polars_version is not None,
+                "polars_version": polars_version,
+                "status": (
+                    "ready" if polars_version is not None
+                    else "install_optional_annotations_extra"
+                ),
+            },
+            "alphamissense_import": {
+                "available": True,
+                "status": "ready_for_exact_local_export",
+            },
+            "franklin_import": {
+                "available": True,
+                "status": "ready_for_exact_local_export",
+            },
+            "alphagenome_atlas": {
+                "package_installed": alphagenome_installed,
+                "api_key_present": key_present,
+                "api_key_value_disclosed": False,
+                "status": (
+                    "ready"
+                    if alphagenome_installed and key_present
+                    else "optional_dependency_or_credentials_missing"
+                ),
+            },
+            "mutant_protein_dna_energy": {
+                "available": False,
+                "status": "scientific_validation_required",
+            },
+        },
+    }
+    if args.json:
+        print(json.dumps(report, indent=2, sort_keys=True))
+    else:
+        print(f"COMAVI doctor: {ENGINE_VERSION}")
+        for name, details in report["capabilities"].items():
+            print(f"- {name}: {details['status']}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -1579,6 +1981,25 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.command == "normalize":
         return _run_normalize(args)
+    if args.command == "doctor":
+        return _run_doctor(args)
+    if args.command == "annotate" and args.annotation_command == "gpn-star":
+        return _run_annotate_gpn_star(args)
+    if (
+        args.command == "annotate"
+        and args.annotation_command == "alphagenome-atlas"
+    ):
+        return _run_annotate_alphagenome(args)
+    if (
+        args.command == "annotate"
+        and args.annotation_command == "alphamissense-import"
+    ):
+        return _run_annotate_alphamissense_import(args)
+    if (
+        args.command == "annotate"
+        and args.annotation_command == "franklin-import"
+    ):
+        return _run_annotate_franklin_import(args)
     if args.command == "structure" and args.structure_command == "inspect":
         return _run_structure_inspect(args)
     if (
