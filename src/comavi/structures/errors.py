@@ -11,3 +11,7 @@ class ReferenceMappingError(ValueError):
 
 class AnalysisViewPreparationError(ValueError):
     """Fatal error that prevents a defensible analysis-view preparation."""
+
+
+class ReferenceExtractionOutputExistsError(FileExistsError):
+    """A reference-extraction output directory already exists or is unsafe."""

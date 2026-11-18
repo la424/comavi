@@ -267,6 +267,9 @@ def _inspected_component_from_record(record: dict[str, Any]) -> InspectedCompone
         author_chain_ids=_string_tuple(
             record.get("author_chain_ids", []), "author_chain_ids"
         ),
+        gene_aliases=_string_tuple(
+            record.get("gene_aliases", []), "gene_aliases"
+        ),
         chemical_component_id=_optional_string(
             record.get("chemical_component_id")
         ),

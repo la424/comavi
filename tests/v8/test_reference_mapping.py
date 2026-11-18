@@ -104,6 +104,58 @@ class ReferenceMappingTests(unittest.TestCase):
             self.assertIs(second.status, MappingStatus.EXACT)
             self.assertTrue(first.reference_identity_confirmed)
 
+
+    def test_reference_segment_start_preserves_canonical_coordinates(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _, inspection, proteins, _ = self._inspection(root)
+            fasta = root / "segment.fasta"
+            fasta.write_text(">segment\nAC\n", encoding="utf-8")
+            assignments = root / "assignments.csv"
+            with assignments.open("w", encoding="utf-8", newline="") as handle:
+                writer = csv.DictWriter(
+                    handle,
+                    fieldnames=[
+                        "component_id",
+                        "reference_id",
+                        "accession",
+                        "reference_start",
+                        "gene",
+                    ],
+                )
+                writer.writeheader()
+                writer.writerow(
+                    {
+                        "component_id": proteins[0].component.component_id,
+                        "reference_id": "segment",
+                        "accession": "P12345",
+                        "reference_start": "377",
+                        "gene": "GENE1",
+                    }
+                )
+            bundle = map_structure_references(
+                inspection,
+                reference_fasta=fasta,
+                assignments_csv=assignments,
+            )
+
+            self.assertFalse(bundle.has_errors)
+            reference = bundle.references[0]
+            self.assertEqual(reference.coordinate_start, 377)
+            self.assertEqual(reference.coordinate_end, 378)
+            positions = [
+                item.reference_position
+                for item in bundle.residue_mappings
+                if item.component_id == proteins[0].component.component_id
+            ]
+            self.assertEqual(positions, [377])
+            self.assertTrue(
+                any(
+                    "canonical reference position 377" in note
+                    for note in bundle.component_mappings[0].notes
+                )
+            )
+
     def test_repeated_exact_placement_is_blocked_not_tie_broken(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

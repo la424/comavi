@@ -37,3 +37,17 @@ parity evidence and the narrow correction to the `--version` metadata-probe
 rule. The associated Markdown file provides a human-readable review. The
 source archive is identified by SHA-256 but is not committed because it contains
 complete transient execution bundles.
+
+## PDB 6LTJ DNAContact capture gate
+
+`dna/collect_6ltj_dnacontact_macos.sh` captures the unparsed output contract of
+FoldX 5.1 `DNAContact` for the pinned 6LTJ ATPase-nucleosome view. It verifies
+the exact prepared-view and executable hashes, records a raw diagnostic run,
+repairs the structure under the same physical settings used by the protein
+adapter, and then captures a repaired-view run when one unique repaired PDB is
+produced.
+
+The collector deliberately does not interpret contacts, run
+`complexWithDNA`, estimate a mutation effect, or modify ISDS-v1. Its output is
+an external-validation input for the next bounded parser and geometry-
+comparison tranche.

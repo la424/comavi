@@ -160,6 +160,7 @@ def _write_components_csv(path: Path, bundle: StructureInspectionBundle) -> None
         "label",
         "polymer_type",
         "gene",
+        "gene_aliases",
         "sequence_accession",
         "entity_description",
         "chemical_component_id",
@@ -186,6 +187,7 @@ def _write_components_csv(path: Path, bundle: StructureInspectionBundle) -> None
                     "label": component.label,
                     "polymer_type": component.polymer_type.value,
                     "gene": component.gene or "",
+                    "gene_aliases": ";".join(inspected.gene_aliases),
                     "sequence_accession": (
                         component.sequence_accession.display
                         if component.sequence_accession is not None

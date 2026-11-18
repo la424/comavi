@@ -161,6 +161,7 @@ class InspectedComponent(JsonRecordMixin):
     modeled_residue_count: int
     in_selected_assembly: bool | None
     author_chain_ids: tuple[str, ...] = ()
+    gene_aliases: tuple[str, ...] = ()
     chemical_component_id: str | None = None
     nonpolymer_class: NonpolymerClass | None = None
     retention_default: str = "retain"
@@ -184,6 +185,14 @@ class InspectedComponent(JsonRecordMixin):
         )
         if len(set(author_ids)) != len(author_ids):
             raise DomainValidationError("author_chain_ids must be unique")
+        gene_aliases = tuple(
+            sorted(
+                {
+                    require_nonempty(value, "gene_alias").upper()
+                    for value in self.gene_aliases
+                }
+            )
+        )
         chemical_component_id = (
             require_nonempty(self.chemical_component_id, "chemical_component_id").upper()
             if self.chemical_component_id is not None
@@ -208,6 +217,7 @@ class InspectedComponent(JsonRecordMixin):
         object.__setattr__(self, "entity_description", description or None)
         object.__setattr__(self, "polymer_sequence", sequence or None)
         object.__setattr__(self, "author_chain_ids", author_ids)
+        object.__setattr__(self, "gene_aliases", gene_aliases)
         object.__setattr__(self, "chemical_component_id", chemical_component_id)
         object.__setattr__(self, "nonpolymer_class", nonpolymer_class)
         object.__setattr__(self, "retention_default", retention)

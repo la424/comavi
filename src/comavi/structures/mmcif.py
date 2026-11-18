@@ -180,7 +180,7 @@ def inspect_mmcif(
         raise StructureInspectionError("mmCIF is missing `_struct_asym` component data")
     author_chains = _author_chain_map(raw, selected_model)
     references = _entity_accessions(raw, source_path.name, issues)
-    genes = _entity_genes(raw, source_path.name, issues)
+    gene_aliases = _entity_genes(raw, source_path.name, issues)
     nonpoly_monomers = _nonpolymer_monomers(raw)
 
     atom_groups, atom_counts = _collect_residue_atoms(
@@ -230,7 +230,11 @@ def inspect_mmcif(
             label=label,
             author_chain_id=author_chain,
             entity_id=entity_id,
-            gene=genes.get(entity_id),
+            gene=(
+                gene_aliases[entity_id][0]
+                if len(gene_aliases.get(entity_id, ())) == 1
+                else None
+            ),
             sequence_accession=(
                 SequenceAccession(accession_record)
                 if accession_record is not None
@@ -258,6 +262,7 @@ def inspect_mmcif(
                 modeled_residue_count=modeled_count,
                 in_selected_assembly=in_assembly,
                 author_chain_ids=chain_ids,
+                gene_aliases=gene_aliases.get(entity_id, ()),
                 chemical_component_id=monomer,
                 nonpolymer_class=nonpolymer_class,
                 retention_default=retention,
@@ -796,7 +801,9 @@ def _entity_accessions(
 
 def _entity_genes(
     raw: dict[str, Any], source_name: str, issues: list[StructureIssue]
-) -> dict[str, str]:
+) -> dict[str, tuple[str, ...]]:
+    """Preserve every deposited gene alias without guessing a canonical symbol."""
+
     candidates: dict[str, set[str]] = defaultdict(set)
     for prefix in ("_entity_src_gen", "_entity_src_nat"):
         ids = [_clean(value) for value in _values(raw, f"{prefix}.entity_id")]
@@ -809,18 +816,21 @@ def _entity_genes(
                 for gene in re.split(r"[,;/]", gene_value):
                     if gene.strip():
                         candidates[entity_id].add(gene.strip().upper())
-    result: dict[str, str] = {}
-    for entity_id, genes in candidates.items():
-        if len(genes) == 1:
-            result[entity_id] = next(iter(genes))
-        elif genes:
+    result = {
+        entity_id: tuple(sorted(genes))
+        for entity_id, genes in candidates.items()
+        if genes
+    }
+    for entity_id, genes in result.items():
+        if len(genes) > 1:
             issues.append(
                 StructureIssue(
-                    severity=StructureIssueSeverity.WARNING,
-                    code="multiple_gene_symbols",
+                    severity=StructureIssueSeverity.INFO,
+                    code="multiple_gene_aliases_preserved",
                     message=(
-                        f"entity {entity_id} has multiple gene symbols: "
-                        + ", ".join(sorted(genes))
+                        f"entity {entity_id} has multiple deposited gene aliases; "
+                        "all aliases were preserved and no canonical symbol was "
+                        "guessed: " + ", ".join(genes)
                     ),
                     source_name=source_name,
                     entity_id=entity_id,

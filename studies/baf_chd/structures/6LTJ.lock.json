@@ -1,0 +1,78 @@
+{
+  "accession": "6LTJ",
+  "assembly_id": "1",
+  "coordinate_sources": [
+    {
+      "compression": "gzip",
+      "file_name": "6LTJ.cif.gz",
+      "sha256": "b18465f927d3afa3e02d7dd88418c4b02d187a422327bbdf9888529f33fd3c55",
+      "url": "https://files.rcsb.org/download/6LTJ.cif.gz"
+    },
+    {
+      "compression": "none",
+      "file_name": "6LTJ.cif",
+      "sha256": "1562b0169fe43805d513fc30719445326ad7a0b839a4a0846030dba0eb966af1",
+      "url": "https://files.rcsb.org/download/6LTJ.cif"
+    }
+  ],
+  "expected_inspection": {
+    "assembly_coordinate_expansion_required": false,
+    "component_count": 21,
+    "global_resolution_angstrom": 3.7,
+    "method": "cryo_em",
+    "polymer_component_counts": {
+      "dna": 2,
+      "dna_rna_hybrid": 0,
+      "nonpolymer": 1,
+      "other_polymer": 0,
+      "protein": 18,
+      "rna": 0
+    },
+    "residue_count": 3895,
+    "selected_assembly_id": "1"
+  },
+  "expected_views": {
+    "cbaf_arp_actb": {
+      "pdb_atom_count": 9700,
+      "pdb_sha256": "eb802a903ad7ccc5d046bda914df9e24495c9ff2c867be13d096877e4c06cf76",
+      "required_residue_count": 2
+    },
+    "cbaf_arp_actl6a": {
+      "pdb_atom_count": 9700,
+      "pdb_sha256": "eb802a903ad7ccc5d046bda914df9e24495c9ff2c867be13d096877e4c06cf76",
+      "required_residue_count": 1
+    },
+    "cbaf_arp_smarca4": {
+      "pdb_atom_count": 9700,
+      "pdb_sha256": "eb802a903ad7ccc5d046bda914df9e24495c9ff2c867be13d096877e4c06cf76",
+      "required_residue_count": 2
+    },
+    "cbaf_atpase_nucleosome_smarca4": {
+      "pdb_atom_count": 15034,
+      "pdb_sha256": "afdca9d9050ec97e0ce3c007bfb2dc27c3ba9ffc3bc04df1c96c7b7cd328a25a",
+      "required_residue_count": 3
+    }
+  },
+  "expected_geometry": {
+    "contact_pair_count": 10,
+    "required_residues": {
+      "826": {
+        "amino_acid": "A",
+        "minimum_distance_angstrom": 23.948938723876676,
+        "proximity_class": "distal"
+      },
+      "859": {
+        "amino_acid": "T",
+        "minimum_distance_angstrom": 11.21206394915762,
+        "proximity_class": "distal"
+      },
+      "894": {
+        "amino_acid": "T",
+        "minimum_distance_angstrom": 13.08889831116428,
+        "proximity_class": "distal"
+      }
+    }
+  },
+  "retrieved_utc": "2026-11-03T13:53:57Z",
+  "schema_version": 1
+}

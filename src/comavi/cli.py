@@ -39,15 +39,18 @@ from .structures import (
     AnalysisViewPreparationError,
     AssemblyOutputExistsError,
     MappingOutputExistsError,
+    ReferenceExtractionOutputExistsError,
     ReferenceMappingError,
     StructureInspectionError,
     StructureOutputExistsError,
+    extract_mmcif_reference_segments,
     inspect_mmcif,
     map_structure_references,
     prepare_analysis_view,
     realize_biological_assembly,
     write_assembly_realization,
     write_prepared_analysis_view,
+    write_reference_extraction,
     write_reference_mapping,
     write_structure_inspection,
 )
@@ -202,6 +205,56 @@ def _build_parser() -> argparse.ArgumentParser:
         "--json",
         action="store_true",
         help="Print the structure preflight summary as JSON",
+    )
+
+    extract_references = structure_commands.add_parser(
+        "extract-references",
+        help=(
+            "Extract accession-mapped protein reference segments declared by "
+            "the pinned mmCIF source"
+        ),
+    )
+    extract_references.add_argument(
+        "input",
+        type=Path,
+        help="Original mmCIF source used for structure inspection",
+    )
+    extract_references.add_argument(
+        "--inspection",
+        type=Path,
+        required=True,
+        help="Verified directory produced by `comavi structure inspect`",
+    )
+    extract_references.add_argument(
+        "--component",
+        dest="components",
+        action="append",
+        default=None,
+        help=(
+            "Component ID to extract; repeat as needed. Default: all protein "
+            "components in the selected assembly"
+        ),
+    )
+    extract_references.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="Output directory for FASTA, assignments, issues, and manifest",
+    )
+    extract_references.add_argument(
+        "--allow-partial",
+        action="store_true",
+        help="Return success while retaining blocked component extractions",
+    )
+    extract_references.add_argument(
+        "--force",
+        action="store_true",
+        help="Replace a verified prior reference-extraction bundle",
+    )
+    extract_references.add_argument(
+        "--json",
+        action="store_true",
+        help="Print the reference-extraction summary as JSON",
     )
 
     map_structure = structure_commands.add_parser(
@@ -790,6 +843,56 @@ def _run_structure_inspect(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_structure_extract_references(args: argparse.Namespace) -> int:
+    try:
+        bundle = extract_mmcif_reference_segments(
+            args.input,
+            inspection_directory=args.inspection,
+            component_ids=args.components,
+        )
+        output = write_reference_extraction(
+            bundle,
+            args.out,
+            overwrite=args.force,
+        )
+    except (
+        ReferenceMappingError,
+        StructureInspectionError,
+        ReferenceExtractionOutputExistsError,
+        OSError,
+        ValueError,
+    ) as exc:
+        print(f"COMAVI reference-extraction error: {exc}", file=sys.stderr)
+        return 2
+
+    summary = bundle.summary() | {"output_directory": str(output)}
+    if args.json:
+        print(json.dumps(summary, indent=2, sort_keys=True))
+    else:
+        print(f"Extracted references for: {summary['structure_id']}")
+        print(
+            "Segments: "
+            f"{summary['reference_segment_count']} extracted for "
+            f"{summary['selected_component_count']} selected component(s)"
+        )
+        print(
+            "Extraction review: "
+            f"{summary['error_count']} error(s), "
+            f"{summary['warning_count']} warning(s), "
+            f"{summary['info_count']} informational observation(s)"
+        )
+        print(f"Output: {output}")
+    if bundle.has_errors and not args.allow_partial:
+        print(
+            "Reference extraction was written for review, but one or more "
+            "selected components are blocked. Supply reviewed references or "
+            "rerun with --allow-partial.",
+            file=sys.stderr,
+        )
+        return 3
+    return 0
+
+
 def _run_structure_map(args: argparse.Namespace) -> int:
     try:
         bundle = map_structure_references(
@@ -1266,6 +1369,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_normalize(args)
     if args.command == "structure" and args.structure_command == "inspect":
         return _run_structure_inspect(args)
+    if (
+        args.command == "structure"
+        and args.structure_command == "extract-references"
+    ):
+        return _run_structure_extract_references(args)
     if args.command == "structure" and args.structure_command == "map":
         return _run_structure_map(args)
     if args.command == "structure" and args.structure_command == "assemble":

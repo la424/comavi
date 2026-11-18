@@ -21,6 +21,25 @@ PR-04 verifies every file recorded by
 `structure_inspection_manifest.json`. Manual edits, extra files, missing files,
 or changed hashes block mapping.
 
+### Optional mmCIF reference-segment extraction
+
+When the pinned mmCIF source declares one unambiguous UniProt segment for a
+component, COMAVI can create a mapping-ready FASTA and assignment table:
+
+```bash
+comavi structure extract-references structure.cif.gz \
+  --inspection structure_preflight \
+  --component cmp_... \
+  --out extracted_references
+```
+
+The extracted record preserves the declared canonical coordinate start. For
+example, an ACTL6A construct mapped to UniProt interval 12-417 does not become
+a position-one reference. Components with multiple reference segments are
+blocked rather than concatenated automatically. This command is a convenience
+and provenance layer; final manuscript analyses should still confirm the
+intended versioned transcript and protein sequence.
+
 ### Protein FASTA
 
 The FASTA may contain one or many protein references. Record IDs must be unique.
@@ -49,9 +68,9 @@ that it agrees with the assignment.
 Create a CSV with one row per physical protein component to map:
 
 ```csv
-component_id,reference_id,accession,gene,notes
-cmp_...,SMARCA4_reference_selected_for_BAF,P51532,SMARCA4,canonical human protein
-cmp_...,ACTB_reference,P60709,ACTB,first physical copy
+component_id,reference_id,accession,reference_start,gene,notes
+cmp_...,SMARCA4_reference_selected_for_BAF,P51532,1,SMARCA4,canonical human protein
+cmp_...,ACTL6A_segment,O96019,12,ACTL6A,mmCIF-declared interval 12-417
 ```
 
 Required columns:
@@ -62,6 +81,8 @@ Required columns:
 
 Optional columns:
 
+- `reference_start`: canonical coordinate of the first FASTA residue; defaults
+  to one for backward compatibility.
 - `gene`: used for cross-checking, not for isoform inference.
 - `notes`: retained as assignment provenance.
 
@@ -143,8 +164,9 @@ assignment table, and every generated output.
 
 ## Important limitations
 
-- COMAVI does not retrieve a reference sequence in PR-04.
-- COMAVI does not select a transcript or isoform from a gene symbol.
+- mmCIF extraction reproduces archive-declared reference segments; it does not
+  perform a live sequence retrieval.
+- COMAVI does not select a transcript or isoform from a gene symbol or alias.
 - Successful sequence mapping does not establish adequate side-chain quality.
 - Biological-assembly operators are not expanded in PR-04.
 - No FoldX-compatible PDB or FoldX command is produced in PR-04.

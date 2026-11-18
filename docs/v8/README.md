@@ -19,7 +19,7 @@ The path-based boundary is enforced by:
 python scripts/verify_frozen_v7_boundary.py
 ```
 
-## Current scope: PR-00 through PR-09
+## Current scope: PR-00 through PR-10
 
 The active foundation now establishes:
 
@@ -86,12 +86,23 @@ The active foundation now establishes:
     minimum DNA distance for every required variant residue.
 36. Atomic geometry bundles with cryptographic and semantic cross-record
     validation and an explicit non-energetic scientific contract.
+37. A corrected machine-readable protein-runtime `pass` from the exact FoldX
+    5.1 binary, with four successful fresh runs, zero repeat spread, and exact
+    historical parity.
+38. Coordinate-aware mmCIF reference-segment extraction that preserves
+    canonical starts instead of resetting partial constructs to residue one.
+39. Lossless gene-alias preservation without automatically selecting a
+    canonical gene symbol from mixed archive aliases.
+40. A pinned, atomic PDB 6LTJ BAF workflow with four explicit experimental
+    views and eight residue-level preflight gates.
+41. The first real BAF protein-DNA geometry result, retaining the histone
+    octamer and both DNA strands.
 
 No frozen benchmark score, published value, ISDS-v1 definition, or DNA/RNA
 energy result is changed in these tranches. Fresh protein-only execution and
-historical parity have been observed for the exact FoldX 5.1 binary. One PR-09
-rerun is still required to emit the corrected machine-readable `pass` bundle.
-The geometry layer does not invoke FoldX and is not a DNA binding-energy score.
+historical parity are machine-readably attested for the exact FoldX 5.1
+binary. The geometry layer does not invoke FoldX and is not a DNA binding-
+energy score.
 
 ## Install and test
 
@@ -115,9 +126,14 @@ comavi structure inspect structure.cif \
   --assembly 1 \
   --out work/inspection
 
+comavi structure extract-references structure.cif \
+  --inspection work/inspection \
+  --component cmp_... \
+  --out work/extracted_references
+
 comavi structure map work/inspection \
-  --fasta reference_sequences.fasta \
-  --assignments component_references.csv \
+  --fasta work/extracted_references/reference_segments.fasta \
+  --assignments work/extracted_references/component_reference_assignments.csv \
   --out work/reference_mapping
 
 comavi structure assemble structure.cif \
@@ -148,10 +164,10 @@ comavi foldx inspect \
 An external `rotabase.txt` can be supplied with `--rotabase`. For FoldX 5,
 absence of an external file is represented as an automatic-generation strategy.
 PR-08 verifies captured real FoldX 5.1 output contracts and runs a fresh,
-repeated protein-runtime attestation. The uploaded macOS run reproduced every
-pinned protein metric exactly. PR-09 corrects the metadata-only warning caused
-by this FoldX build returning status 255 after printing a valid version string;
-a fresh PR-09 rerun is required to write the corrected `pass` bundle.
+repeated protein-runtime attestation. PR-09 corrects the metadata-only warning
+caused by this FoldX build returning status 255 after printing a valid version
+string. The subsequent macOS rerun produced a machine-readable `pass`, with
+zero repeat spread and exact reproduction of all pinned protein metrics.
 
 ## Protein-only FoldX execution
 
@@ -202,23 +218,20 @@ score pathogenicity. See `protein_dna_contact_geometry.md` and ADR 0012.
 
 ## Planned next tranche
 
-The immediate external validation gates are:
+The standard protein runtime, real cryo-EM preflight, BAF reference mapping,
+explicit view construction, and independent DNA geometry gates are complete.
+DNA development now proceeds in separate reviewable steps:
 
-1. rerun the pinned ZIC3 protein fixture with COMAVI 8.0.0a9 so that the
-   corrected version-probe rule produces a machine-readable attestation;
-2. run a real 6LTJ mmCIF inspection and biological-assembly preflight; and
-3. review the BAF component, isoform, residue, and view definitions before any
-   BAF energy calculation.
-
-After those checks, DNA development proceeds in separate, reviewable steps:
-
-1. compare the independent geometry layer with FoldX `DNAContact` output;
-2. implement and validate a bounded `DNAContact` execution adapter;
-3. perform controlled `complexWithDNA` comparisons;
+1. capture real FoldX `DNAContact` output from the pinned 6LTJ ATPase-
+   nucleosome view;
+2. implement a bounded `DNAContact` adapter and compare its contacts with the
+   independent geometry bundle;
+3. perform controlled `complexWithDNA` comparisons on small validation
+   fixtures before the large BAF assembly;
 4. build a dedicated `DNA-axis-beta1` validation set; and
-5. run the BAF/nucleosome pilot.
+5. run BAF DNA-energy calculations only after that validation gate passes.
 
 GPN-Star and AlphaGenome providers can be developed in parallel once exact
-normalized genomic alleles are available. A legacy v7 YAML inventory importer
-will remain a migration aid rather than a dependency of the new structural
-model.
+normalized genomic alleles are source verified. Their outputs remain separate
+evidence dimensions and will not be inserted into ISDS-v1 or an uncalibrated
+vote count.

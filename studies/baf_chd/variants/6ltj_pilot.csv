@@ -1,0 +1,9 @@
+variant_id,gene,protein_accession,reference_amino_acid,protein_position,alternate_amino_acid,variant_type,primary_view,source_asym_id,structural_question,status
+BAF_ACTB_E117D,ACTB,P60709,E,117,D,missense,cbaf_arp_actb,K,ARP-module folding and ACTB interfaces,ready_experimental
+BAF_ACTB_N296K,ACTB,P60709,N,296,K,missense,cbaf_arp_actb,K,ARP-module folding and ACTB interfaces,ready_experimental
+BAF_ACTL6A_R377W,ACTL6A,O96019,R,377,W,missense,cbaf_arp_actl6a,J,ARP-module folding and ACTL6A interfaces,ready_experimental
+BAF_SMARCA4_R451P,SMARCA4,P51532,R,451,P,missense,cbaf_arp_smarca4,I,SMARCA4 HSA or ARP-module interfaces,ready_experimental
+BAF_SMARCA4_T453I,SMARCA4,P51532,T,453,I,missense,cbaf_arp_smarca4,I,SMARCA4 HSA or ARP-module interfaces,ready_experimental
+BAF_SMARCA4_A826S,SMARCA4,P51532,A,826,S,missense,cbaf_atpase_nucleosome_smarca4,I,ATPase-nucleosome context and DNA proximity,ready_experimental
+BAF_SMARCA4_T859M,SMARCA4,P51532,T,859,M,missense,cbaf_atpase_nucleosome_smarca4,I,ATPase-nucleosome context and DNA proximity,ready_experimental
+BAF_SMARCA4_T894M,SMARCA4,P51532,T,894,M,missense,cbaf_atpase_nucleosome_smarca4,I,ATPase-nucleosome context and DNA proximity,ready_experimental

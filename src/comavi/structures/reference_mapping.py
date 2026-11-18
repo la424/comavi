@@ -134,6 +134,7 @@ def map_structure_references(
             sequence=fasta_record.sequence,
             source_name=fasta_record.source_name,
             source_sha256=fasta_record.source_sha256,
+            coordinate_start=assignment.reference_start,
             gene=assignment.gene,
             description=fasta_record.description,
         )
@@ -356,6 +357,7 @@ def _load_assignments(path: Path) -> tuple[ComponentReferenceAssignment, ...]:
         component_id = row.get("component_id", "")
         reference_id = row.get("reference_id", "")
         accession = row.get("accession", "")
+        reference_start_text = row.get("reference_start", "")
         if not component_id or not reference_id or not accession:
             raise ReferenceMappingError(
                 f"assignment row {row_number} has a blank required field"
@@ -365,11 +367,24 @@ def _load_assignments(path: Path) -> tuple[ComponentReferenceAssignment, ...]:
                 f"assignment row {row_number} duplicates component {component_id}"
             )
         seen_components.add(component_id)
+        try:
+            reference_start = (
+                int(reference_start_text) if reference_start_text else 1
+            )
+        except ValueError as exc:
+            raise ReferenceMappingError(
+                f"assignment row {row_number} has a non-integer reference_start"
+            ) from exc
+        if reference_start <= 0:
+            raise ReferenceMappingError(
+                f"assignment row {row_number} has a non-positive reference_start"
+            )
         assignments.append(
             ComponentReferenceAssignment(
                 component_id=component_id,
                 reference_record_id=reference_id,
                 accession=SequenceAccession(accession),
+                reference_start=reference_start,
                 gene=row.get("gene") or None,
                 notes=row.get("notes") or None,
             )
@@ -505,7 +520,8 @@ def _align_component(
             alignment_ambiguous=False,
             notes=(
                 f"structure sequence is a unique exact substring beginning at "
-                f"reference position {start + 1}",
+                f"canonical reference position "
+                f"{reference.coordinate_start + start}",
             ),
         )
         return mapping, index_map, issues
@@ -530,8 +546,11 @@ def _align_component(
                 code="ambiguous_exact_sequence_placement",
                 message=(
                     "the component sequence occurs more than once in the assigned "
-                    f"reference at 1-based starts "
-                    + ", ".join(str(value + 1) for value in exact_offsets)
+                    f"reference at canonical starts "
+                    + ", ".join(
+                        str(reference.coordinate_start + value)
+                        for value in exact_offsets
+                    )
                 ),
                 component_id=component.component.component_id,
                 reference_record_id=reference.record_id,
@@ -834,7 +853,9 @@ def _map_observed_residues(
                     structure_index + 1 if structure_index is not None else None
                 ),
                 reference_position=(
-                    reference_index + 1 if reference_index is not None else None
+                    reference.coordinate_start + reference_index
+                    if reference_index is not None
+                    else None
                 ),
                 polymer_amino_acid=polymer_aa,
                 observed_amino_acid=observed_aa,

@@ -12,6 +12,7 @@ from .assembly_output import AssemblyOutputExistsError, write_assembly_realizati
 from .bundle_io import inspection_manifest_sha256, load_structure_inspection
 from .errors import (
     AnalysisViewPreparationError,
+    ReferenceExtractionOutputExistsError,
     ReferenceMappingError,
     StructureInspectionError,
 )
@@ -40,6 +41,13 @@ from .models import (
     StructureIssueSeverity,
 )
 from .output import StructureOutputExistsError, write_structure_inspection
+from .reference_extraction import extract_mmcif_reference_segments
+from .reference_extraction_models import (
+    ExtractedReferenceSegment,
+    ReferenceExtractionBundle,
+    ReferenceExtractionIssue,
+)
+from .reference_extraction_output import write_reference_extraction
 from .reference_mapping import map_structure_references
 from .view_bundle_io import (
     analysis_view_manifest_sha256,
@@ -90,6 +98,10 @@ __all__ = [
     "ObservedResidue",
     "PreparedAnalysisView",
     "PreparedViewArtifacts",
+    "ExtractedReferenceSegment",
+    "ReferenceExtractionBundle",
+    "ReferenceExtractionIssue",
+    "ReferenceExtractionOutputExistsError",
     "ReferenceMappingBundle",
     "ReferenceMappingError",
     "ReferenceSequence",
@@ -105,6 +117,7 @@ __all__ = [
     "analysis_view_manifest_sha256",
     "assembly_manifest_sha256",
     "compose_operators",
+    "extract_mmcif_reference_segments",
     "inspect_mmcif",
     "inspection_manifest_sha256",
     "load_analysis_view_specification",
@@ -119,6 +132,7 @@ __all__ = [
     "reference_mapping_manifest_sha256",
     "write_assembly_realization",
     "write_prepared_analysis_view",
+    "write_reference_extraction",
     "write_reference_mapping",
     "write_structure_inspection",
 ]

@@ -38,6 +38,7 @@ class ReferenceSequence(JsonRecordMixin):
     sequence: str
     source_name: str
     source_sha256: str
+    coordinate_start: int = 1
     gene: str | None = None
     description: str | None = None
     reference_sequence_id: str = field(init=False)
@@ -49,6 +50,8 @@ class ReferenceSequence(JsonRecordMixin):
         sequence = "".join(self.sequence.split()).upper()
         if not sequence:
             raise DomainValidationError("reference sequence must not be empty")
+        if self.coordinate_start <= 0:
+            raise DomainValidationError("coordinate_start must be positive")
         invalid = sorted(set(sequence) - _ALLOWED_REFERENCE_AA)
         if invalid:
             raise DomainValidationError(
@@ -65,17 +68,25 @@ class ReferenceSequence(JsonRecordMixin):
         object.__setattr__(self, "sequence", sequence)
         object.__setattr__(self, "gene", gene)
         object.__setattr__(self, "description", description)
+        identity_parts = [
+            record_id,
+            self.accession.display,
+            hashlib.sha256(sequence.encode("ascii")).hexdigest(),
+        ]
+        if self.coordinate_start != 1:
+            identity_parts.extend(["coordinate_start", self.coordinate_start])
+        identity_parts.append(gene)
         object.__setattr__(
             self,
             "reference_sequence_id",
-            stable_identifier(
-                "refseq",
-                record_id,
-                self.accession.display,
-                hashlib.sha256(sequence.encode("ascii")).hexdigest(),
-                gene,
-            ),
+            stable_identifier("refseq", *identity_parts),
         )
+
+    @property
+    def coordinate_end(self) -> int:
+        """Inclusive canonical coordinate represented by the final residue."""
+
+        return self.coordinate_start + len(self.sequence) - 1
 
     @property
     def canonical_fraction(self) -> float:
@@ -91,6 +102,7 @@ class ComponentReferenceAssignment(JsonRecordMixin):
     component_id: str
     reference_record_id: str
     accession: SequenceAccession
+    reference_start: int = 1
     gene: str | None = None
     notes: str | None = None
     assignment_id: str = field(init=False)
@@ -100,6 +112,8 @@ class ComponentReferenceAssignment(JsonRecordMixin):
         reference_record_id = require_nonempty(
             self.reference_record_id, "reference_record_id"
         )
+        if self.reference_start <= 0:
+            raise DomainValidationError("reference_start must be positive")
         gene = self.gene.upper().strip() if self.gene is not None else None
         if gene == "":
             raise DomainValidationError("gene must not be blank when supplied")
@@ -108,16 +122,18 @@ class ComponentReferenceAssignment(JsonRecordMixin):
         object.__setattr__(self, "reference_record_id", reference_record_id)
         object.__setattr__(self, "gene", gene)
         object.__setattr__(self, "notes", notes)
+        identity_parts = [
+            component_id,
+            reference_record_id,
+            self.accession.display,
+        ]
+        if self.reference_start != 1:
+            identity_parts.extend(["reference_start", self.reference_start])
+        identity_parts.append(gene)
         object.__setattr__(
             self,
             "assignment_id",
-            stable_identifier(
-                "assign",
-                component_id,
-                reference_record_id,
-                self.accession.display,
-                gene,
-            ),
+            stable_identifier("assign", *identity_parts),
         )
 
 

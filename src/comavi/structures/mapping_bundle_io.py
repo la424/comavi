@@ -110,6 +110,9 @@ def _reference_from_record(record: dict[str, Any]) -> ReferenceSequence:
         sequence=_required_string(record, "sequence"),
         source_name=_required_string(record, "source_name"),
         source_sha256=_required_string(record, "source_sha256"),
+        coordinate_start=_optional_positive_int(
+            record.get("coordinate_start"), default=1
+        ),
         gene=_optional_string(record.get("gene")),
         description=_optional_string(record.get("description")),
     )
@@ -124,6 +127,9 @@ def _assignment_from_record(
         component_id=_required_string(record, "component_id"),
         reference_record_id=_required_string(record, "reference_record_id"),
         accession=_accession(record.get("accession")),
+        reference_start=_optional_positive_int(
+            record.get("reference_start"), default=1
+        ),
         gene=_optional_string(record.get("gene")),
         notes=_optional_string(record.get("notes")),
     )
@@ -330,6 +336,14 @@ def _required_nonnegative_int(
         raise ReferenceMappingError(f"field {key!r} must be a {qualifier} integer")
     return value
 
+
+
+def _optional_positive_int(value: object, *, default: int) -> int:
+    if value is None:
+        return default
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        raise ReferenceMappingError("optional positive integer field is invalid")
+    return value
 
 def _optional_int(value: object) -> int | None:
     if value is None:

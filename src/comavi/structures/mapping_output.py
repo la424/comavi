@@ -123,6 +123,8 @@ def _write_references_csv(path: Path, bundle: ReferenceMappingBundle) -> None:
         "record_id",
         "accession",
         "gene",
+        "coordinate_start",
+        "coordinate_end",
         "sequence_length",
         "canonical_fraction",
         "source_name",
@@ -139,6 +141,8 @@ def _write_references_csv(path: Path, bundle: ReferenceMappingBundle) -> None:
                     "record_id": item.record_id,
                     "accession": item.accession.display,
                     "gene": item.gene or "",
+                    "coordinate_start": item.coordinate_start,
+                    "coordinate_end": item.coordinate_end,
                     "sequence_length": len(item.sequence),
                     "canonical_fraction": item.canonical_fraction,
                     "source_name": item.source_name,
@@ -154,6 +158,7 @@ def _write_assignments_csv(path: Path, bundle: ReferenceMappingBundle) -> None:
         "component_id",
         "reference_record_id",
         "accession",
+        "reference_start",
         "gene",
         "notes",
     ]
@@ -167,6 +172,7 @@ def _write_assignments_csv(path: Path, bundle: ReferenceMappingBundle) -> None:
                     "component_id": item.component_id,
                     "reference_record_id": item.reference_record_id,
                     "accession": item.accession.display,
+                    "reference_start": item.reference_start,
                     "gene": item.gene or "",
                     "notes": item.notes or "",
                 }

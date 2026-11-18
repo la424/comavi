@@ -51,6 +51,31 @@ jobs:
           test -s "$out_dir/structure_inspection_manifest.json"
           test -s "$out_dir/components.jsonl"
           test -s "$out_dir/observed_residues.jsonl"
+      - name: Smoke-test mmCIF reference-segment extraction
+        run: |
+          root="$(mktemp -d)"
+          source="tests/v8/fixtures/reference_segment_cryo_em.cif"
+          preflight="$root/structure-preflight"
+          extracted="$root/extracted-references"
+          comavi structure inspect "$source" --assembly 1 --out "$preflight"
+          component_id="$(python - "$preflight/components.jsonl" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          for line in Path(sys.argv[1]).read_text().splitlines():
+              row = json.loads(line)
+              if row["component"]["polymer_type"] == "protein":
+                  print(row["component"]["component_id"])
+                  break
+          PY
+          )"
+          comavi structure extract-references "$source" \
+            --inspection "$preflight" \
+            --component "$component_id" \
+            --out "$extracted"
+          test -s "$extracted/reference_segments.fasta"
+          grep -q ',377,' "$extracted/component_reference_assignments.csv"
       - name: Smoke-test reference sequence mapping
         run: |
           root="$(mktemp -d)"
