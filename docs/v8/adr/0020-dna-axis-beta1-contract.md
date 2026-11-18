@@ -42,16 +42,18 @@ assured.
    pre-registration
    (`analysis_plans/DNA_axis_beta1_analysis_plan.yaml`) is run against a
    curated, hashed set of measured binding-affinity changes and its decision
-   rule returns D1 (enable) or D2 (enable for interface-gated residues only).
+   rule returns D1 (quantitative, strong or moderate evidence tier), D2
+   (interface residues only) or D2b (directional flag only, weak tier).
    D3 keeps it disabled.
 3. **Isolation.** Even when enabled, the axis does the following:
    - it is emitted only under `--enable-dna-axis-beta1`;
    - it is stored as a separate evidence field with its own specification
      label (`FoldX-AnalyseComplex-protein-DNA-mutant-v1`);
    - it never enters ISDS-v1 or any pathogenicity statement.
-4. **Interface gate.** The axis uses the existing 4.0 Angstrom heavy-atom
-   geometry or `DNAContact` membership as its confidence gate, playing the
-   role pLDDT gating plays for the protein interface axis.
+4. **Interface gate.** The axis uses the standard 4.5 Angstrom heavy-atom
+   protein-DNA distance as its confidence gate (3.5 Angstrom sensitivity;
+   `DNAContact` membership reported alongside), playing the role pLDDT gating
+   plays for the protein interface axis.
 5. **Operating threshold.** The axis shares the MAVIS 1.0 kcal/mol
    operating threshold, with sensitivities at 1.5 and 2.0 kcal/mol, so that
    the DNA axis is commensurable with the protein axes.

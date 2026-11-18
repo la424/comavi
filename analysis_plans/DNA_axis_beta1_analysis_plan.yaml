@@ -41,8 +41,12 @@ axis_definition:
     validation_status: reported only; binding-affinity data cannot validate a fold axis
   interface_gate:
     definition: >-
-      Mutated residue is in FoldX DNAContact membership or has a heavy atom
-      within 4.0 Angstrom of any DNA heavy atom (existing COMAVI geometry).
+      Mutated residue has any heavy atom within 4.5 Angstrom of any DNA heavy
+      atom in the analysis-view coordinates. This is the most common
+      convention for protein-DNA binding residues; 3.5 Angstrom is the other
+      common choice. FoldX DNAContact membership is reported alongside it.
+    primary_cutoff_angstrom: 4.5
+    sensitivity_cutoff_angstrom: 3.5
     role: stratification and, under decision rule D2, a reporting gate
 
 measured_outcome:
@@ -74,9 +78,35 @@ populations:
     disruptive_class_min: 15   # ddG_exp >= 1.0
     non_disruptive_class_min: 15
   strata_reported_separately:
-    - interface versus distal (interface_gate)
+    - interface versus distal (interface_gate, 4.5 A; 3.5 A sensitivity)
     - alanine versus non-alanine substitutions (alanine scans dominate public data)
-    - CHD transcription factors (NKX2-5, TBX5, TBX20, GATA4/GATA family), if available
+    - CHD transcription factors (NKX2-5, TBX5, TBX20, GATA4/GATA family, ZIC3,
+      GLI3, TCF7L1), if available
+  primary_population: >-
+    Literature single mutants that meet the inclusion criteria, with at most
+    one measured value per variant per system (the median if a variant has
+    several eligible measurements). If no non-alanine data beyond the current
+    candidates are obtained, the primary analysis proceeds on the available set,
+    which is mostly alanine.
+  deep_scan_stratum:
+    description: >-
+      Systems with comprehensive high-throughput affinity measurements of
+      protein substitutions, for example STAMMP measurements of about 210
+      Pho4 variants (Aditham et al. 2021, Cell Systems), and of MAX variants
+      if available. These supply most of the non-alanine substitutions.
+    measurement_used: >-
+      ddG versus wild type for the oligonucleotide that matches the DNA in the
+      experimental structure (consensus site), median across replicates
+    handling: >-
+      Analysed within each system and not pooled into the primary population,
+      because one system would otherwise dominate the system-clustered
+      analysis. Reported metrics: within-system Spearman rho and AUROC at
+      1.0 kcal/mol with a variant-level bootstrap, and the evidence tier
+      reached (see decision_rules).
+    role: >-
+      Secondary evidence about non-alanine substitutions. It cannot by itself
+      enable the axis. A primary-population pass that the deep-scan stratum
+      contradicts (rho <= 0) is downgraded by one evidence tier.
   underpowered_policy: >-
     If the targets are not met, report every metric with its interval, label
     the result underpowered, and apply decision rule D3 (keep disabled).
@@ -91,7 +121,7 @@ primary_endpoints:
 
 comparators:
   geometry:
-    - heavy-atom contact count with DNA (4.0 A)
+    - heavy-atom contact count with DNA (4.5 A)
     - minimum heavy-atom distance to DNA
     - interface_gate membership alone
   sequence_or_chemistry:
@@ -116,30 +146,73 @@ bootstrap:
   invalid_draw_policy: omit draws lacking either binary class; report valid draw count
 
 decision_rules:
-  gates:
-    G1: Spearman rho >= 0.30 and bootstrap 95% lower bound > 0
-    G2: AUROC >= 0.65 and bootstrap 95% lower bound > 0.50
-    G3: rho > 0 and AUROC > 0.50 in every leave-one-system-out fold
-    G4: Spearman(prepared ddG_bind, repaired ddG_bind) >= 0.60
-    G5: median replicate SD <= 0.5 kcal/mol
-    G6: paired AUROC difference versus contact count >= 0 (point estimate)
-  D1_enable_beta: >-
-    All of G1-G6 pass in the full population: emit dna_binding as quantitative
-    beta evidence behind --enable-dna-axis-beta1, with this report cited.
-  D2_enable_interface_only: >-
-    G1-G6 fail in the full population but all pass within the interface
-    stratum: emit dna_binding only for interface-gated residues; distal values
-    are computed but reported as not interpretable.
-  D3_keep_disabled: >-
-    Otherwise. Mutant DNA energetics stay disabled. DNA context remains
-    geometry plus qualitative DNAContact membership, and the result is
-    reported as a negative or underpowered validation.
+  # Discrimination is graded into pre-specified evidence tiers, so the result
+  # is placed on a range rather than a single pass/fail line. Every
+  # tier above "none" also requires all robustness gates R1-R3.
+  evidence_tiers:
+    strong:
+      spearman_rho_min: 0.45
+      auroc_min: 0.75
+      anchor: in-distribution performance of the best trained protein-DNA predictors
+    moderate:
+      spearman_rho_min: 0.30
+      auroc_min: 0.65
+      anchor: PremPDI on an independent protein-mutation set (r = 0.36)
+    weak:
+      spearman_rho_min: 0.15
+      auroc_min: 0.58
+      anchor: FoldX alone on a blind protein-DNA set (r = 0.17)
+    common_requirement: >-
+      Bootstrap 95% lower bound of rho > 0 and of AUROC > 0.50 (system-clustered)
+    none: >-
+      Below weak, or an interval that does not exclude no association
+  binary_threshold_sensitivity: >-
+    The tier is assigned at the primary 1.0 kcal/mol binary threshold. AUROC
+    at 1.5 and 2.0 kcal/mol is reported; a tier that holds at all three
+    thresholds is labelled threshold-stable.
+  robustness_gates:
+    R1: rho > 0 and AUROC > 0.50 in every leave-one-system-out fold
+    R2: Spearman(prepared ddG_bind, repaired ddG_bind) >= 0.60
+    R3: median replicate SD <= 0.5 kcal/mol
+  incremental_value_gate:
+    G6_if_systems_ge_30: >-
+      Bootstrap 95% lower bound > 0 for the partial Spearman rho of FoldX
+      ddG_bind with ddG_exp, controlling for the 4.5 A contact count (FoldX
+      adds information beyond contact geometry). The paired AUROC difference
+      versus contact count is reported.
+    G6_if_systems_lt_30: >-
+      Point estimate of the paired AUROC difference (FoldX minus contact
+      count) >= 0, with interval reported. The incremental-value claim is
+      labelled underpowered.
+    applies_to: strong and moderate tiers
+    rationale: >-
+      With roughly 24 systems a system-clustered interval for an AUROC
+      difference is too wide to decide anything. Expanding the set (for
+      example through ProNAB) to 30 or more systems makes an interval-based
+      test realistic. The continuous partial correlation uses every variant
+      and is more powerful than an AUROC difference.
+  outcomes:
+    D1_enable_quantitative: >-
+      Strong or moderate tier in the primary population, with R1-R3 and G6:
+      emit dna_binding magnitudes behind --enable-dna-axis-beta1, labelled
+      with the tier.
+    D2_enable_interface_only: >-
+      The primary population is weak or none, but the interface stratum
+      (4.5 A) reaches moderate or strong with R1-R3 and G6: emit magnitudes
+      only for interface residues; distal values are marked not interpretable.
+    D2b_directional_flag_only: >-
+      Weak tier with R1-R3 (primary or interface): emit only a qualitative
+      flag (predicted weaker DNA binding: yes/no at 1.0 kcal/mol) for
+      interface residues, without magnitudes.
+    D3_keep_disabled: >-
+      Otherwise. Mutant DNA energetics stay disabled. DNA context remains
+      geometry plus qualitative DNAContact membership, and the result is
+      reported as a negative or underpowered validation.
   threshold_rationale: >-
     Physics- and structure-based predictors typically reach Pearson r of
-    about 0.2-0.4 on independent protein-mutation sets (e.g. FoldX 0.17 on a
-    blind set in the SAMPDI-3D study; PremPDI 0.36 in the SAMPDI-3Dv2
-    comparison). G1 therefore asks FoldX to reach the upper part of that
-    range, with uncertainty that excludes no association.
+    about 0.2-0.4 on independent protein-mutation sets (FoldX 0.17 on a blind
+    set in the SAMPDI-3D study; PremPDI 0.36 in the SAMPDI-3Dv2 comparison).
+    The tiers are anchored to that observed range.
 
 software_fields:
   - comavi engine version and commit
