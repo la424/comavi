@@ -138,7 +138,7 @@ def _write_operators_csv(path: Path, bundle: AssemblyRealizationBundle) -> None:
         "is_identity",
     ]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for item in bundle.operators:
             row: dict[str, object] = {
@@ -172,7 +172,7 @@ def _write_components_csv(path: Path, bundle: AssemblyRealizationBundle) -> None
         "is_identity_transform",
     ]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for item in bundle.components:
             writer.writerow(
@@ -204,7 +204,7 @@ def _write_issues_csv(path: Path, bundle: AssemblyRealizationBundle) -> None:
         "operator_expression",
     ]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for item in bundle.issues:
             writer.writerow(item.to_record())

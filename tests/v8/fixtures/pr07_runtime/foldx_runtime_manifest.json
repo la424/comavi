@@ -1,0 +1,78 @@
+{
+  "engine_version": "8.0.0a7",
+  "inspection_scope": "foldx_runtime_inspection_v1",
+  "limitations": [
+    "Command and option discovery confirms an advertised command surface, not numerical correctness.",
+    "DNA capability remains beta until validated against dedicated protein-DNA controls.",
+    "The FoldX executable and rotabase are hashed but never copied into this bundle."
+  ],
+  "output_sha256": {
+    "foldx_capabilities.json": "6370e0558a4df9eebdaef980edc12e88ad13c978cece31572f6f1487b7920338",
+    "foldx_issues.csv": "3e6d9b6cfe63cf3a87ab8b66e2fe5c8d4be841be682537fd6038252a8ae62e4a",
+    "foldx_issues.jsonl": "eda717d31ff80f9a64dd0286354d0c9e164de13b4dcfd1259228b44f314e6650",
+    "foldx_runtime.json": "785c3aba9e415a5d032c1ab4104a0272828388b4022d9225bd628e90c029b3f2",
+    "foldx_runtime_summary.json": "c31a42da073701a3c58aa258de325288eaba2df20951c9c9ffd6da665c6cc096",
+    "probe_general_help.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "probe_general_help.stdout.txt": "1694ac6d68a596cb82289a16b2910f1774bdb5268deb818a261acbbc1039995b",
+    "probe_help_AnalyseComplex.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "probe_help_AnalyseComplex.stdout.txt": "5418389b68027930ba8a772540a1ca3077753e75fec3316932a7326254d90429",
+    "probe_help_BuildModel.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "probe_help_BuildModel.stdout.txt": "efc6cde0f674d2477c39bfcf75373e14e46852665e63fd8ea79e17c76b93d125",
+    "probe_help_DNAContact.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "probe_help_DNAContact.stdout.txt": "d66cd8de5600c8ff79d819a2cc2fe95d6ce59952a6942e7683fc46f22c05594b",
+    "probe_help_RepairPDB.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "probe_help_RepairPDB.stdout.txt": "4849d46d48a53e26bb3cef1dedf064f59666b558010868ce26611a43c97e390b",
+    "probe_help_Stability.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "probe_help_Stability.stdout.txt": "de36573696098b550db8d42e16ae9a03366e97e736db05c9ce7e0b47f0627d06",
+    "probe_version.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "probe_version.stdout.txt": "76b9f939b7e04920382655cb88ffffde12cecfc06a33bb78a792489b4d7f7e47"
+  },
+  "privacy": {
+    "absolute_binary_path_retained": false,
+    "absolute_rotabase_path_retained": false,
+    "binary_copied": false,
+    "rotabase_copied": false
+  },
+  "schema_version": 2,
+  "summary": {
+    "available_commands": [
+      "AnalyseComplex",
+      "BuildModel",
+      "DNAContact",
+      "RepairPDB",
+      "Stability"
+    ],
+    "base_commands_ready": true,
+    "binary_architectures": [],
+    "binary_format": "script",
+    "binary_name": "mock_foldx_scoring.sh",
+    "binary_sha256": "c4f5294ed94c8c2ea74bd3d3ee29b5f5cfa4a3ad1bd1e3acba0695bcd48f47f8",
+    "binary_size_bytes": 6165,
+    "capabilities": [
+      "analyseComplexChains",
+      "complexWithDNA",
+      "complexWithRNA",
+      "dnaScan",
+      "numberOfRuns",
+      "rnaScan",
+      "rotabaseLocation"
+    ],
+    "compatibility_status": "compatible",
+    "detected_version": "5.1",
+    "dna_capable": true,
+    "dna_execution_ready": false,
+    "dna_scoring_smoke_tested": false,
+    "error_count": 0,
+    "execution_ready": false,
+    "info_count": 1,
+    "probe_count": 7,
+    "reported_version": "FoldX 5.1",
+    "rotabase_available": false,
+    "rotabase_strategy": "foldx5_auto_generated",
+    "runtime_prerequisites_ready": true,
+    "scientifically_validated": false,
+    "scoring_smoke_tested": false,
+    "tested_version": "5.1",
+    "warning_count": 0
+  }
+}

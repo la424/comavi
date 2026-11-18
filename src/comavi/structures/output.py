@@ -125,7 +125,7 @@ def _write_assemblies_csv(path: Path, bundle: StructureInspectionBundle) -> None
         "requires_coordinate_expansion",
     ]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for assembly in bundle.assemblies:
             writer.writerow(
@@ -171,7 +171,7 @@ def _write_components_csv(path: Path, bundle: StructureInspectionBundle) -> None
         "retention_default",
     ]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for inspected in bundle.components:
             component = inspected.component
@@ -237,7 +237,7 @@ def _write_residues_csv(path: Path, bundle: StructureInspectionBundle) -> None:
         "quality_flags",
     ]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for residue in bundle.residues:
             writer.writerow(
@@ -285,7 +285,7 @@ def _write_issues_csv(path: Path, bundle: StructureInspectionBundle) -> None:
         "residue_label",
     ]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for issue in bundle.issues:
             writer.writerow(issue.to_record())

@@ -1,0 +1,78 @@
+{
+  "engine_version": "8.0.0a7",
+  "limitations": [
+    "This stage prepares coordinates but does not invoke FoldX.",
+    "Global cryo-EM resolution is provenance, not a residue-level confidence substitute.",
+    "Retained ligands or ions still require FoldX parameter review.",
+    "Protein-DNA energetic interpretation remains outside this stage."
+  ],
+  "output_sha256": {
+    "altloc_selections.csv": "2ff36ced9ac00df719d5f1da4a2c41d9015f947ba634d765a26c36117369903b",
+    "altloc_selections.jsonl": "ea959289ebfd84a901c1558be9d5b9b1a08b05b81b29ff12d42474d072c112bf",
+    "analysis_view_specification.json": "b85918232a76153f47da81d4bcc510e6db45b5520ae262a1e1b753ff58153d00",
+    "chain_assignments.csv": "470a36ce449f1c6027d5db73afacd8fb08e4c80244daf6744b69e49d27952ff8",
+    "chain_assignments.jsonl": "a0358df3fe31ee743e37fff4e582fc4b57ef687a46c733c47af54c3b6199aee7",
+    "exported_residues.csv": "b310694de927f92b61668625d4149755259ffe0147dbf5bff03bbf34b41846af",
+    "exported_residues.jsonl": "04fe45c0c030f7bb5d2ad33c6b309aa818a63832a4df66f38cf930e1d916aa4d",
+    "prepared_analysis_view.json": "c7efdff4fe9473743e4843539d3a2f3a75ec0011baa9f76a390b72b2e71eda44",
+    "prepared_view.pdb": "beb6d3aa3f5f80e6f031b415d7adeb7b6f78df2a76ef3c7de6377aa1e4fa9bdf",
+    "removed_components.csv": "e723871e034f27a9b51058f353a0ea6f4350c986ed13391c34effe306ca5ba07",
+    "required_residue_checks.csv": "e06789476f196c460973113c62092803fc871b8db71cf87f5b4294a7a9d93943",
+    "required_residue_checks.jsonl": "ce8af228740b4f06f47954d8b75a80ca4c78b2aaed03d451f8627cb352f9bd1b",
+    "view_issues.csv": "f503f96418f8077c758c492f8505eb944bf75f304ad5a5137c590d3020bea9dd",
+    "view_issues.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "view_summary.json": "752f224ea535fa969cc80f290b1f32833440d5c2e36cb8d973d4ffaa2ecf952d"
+  },
+  "pdb": {
+    "atom_count": 5,
+    "emitted": true,
+    "file_name": "prepared_view.pdb",
+    "sha256": "beb6d3aa3f5f80e6f031b415d7adeb7b6f78df2a76ef3c7de6377aa1e4fa9bdf"
+  },
+  "preparation_scope": "analysis_view_preparation_v1",
+  "schema_version": 2,
+  "scientific_contract": {
+    "blocked_view_emits_pdb": false,
+    "foldx_invoked": false,
+    "partners_inferred_all_versus_all": false,
+    "wild_type_identity_required_when_declared": true
+  },
+  "source": {
+    "assembly_manifest_sha256": "58e3d4cf953dd306bb348772627997a23b789414638f04864c2c0c6f4694bb88",
+    "inspection_manifest_sha256": "1826fcd8f2a55f0422bdde03c45a99a0fda42b8e13fe12bd7bc0d4c5b2a28fec",
+    "name": "minimal_cryo_em.cif",
+    "reference_mapping_manifest_sha256": "755b5ef3163eab0cd7afc84a8387c009fd54f1f4c2ad5cfa3a90f6a0e3c0f4e4",
+    "sha256": "b19de3c494dd2c58008c6afabaebea9757da697474e81e3c3e0772e7accef05a",
+    "specification_name": "view_spec.json",
+    "specification_sha256": "ef31e096e53776567db488acac5e5659cfb38366ca9a86f6d1579222ee0d76b8"
+  },
+  "summary": {
+    "altloc_selection_count": 1,
+    "error_count": 0,
+    "exported_residue_count": 1,
+    "included_component_count": 1,
+    "info_count": 0,
+    "model_number": 1,
+    "nucleic_acid_component_count": 0,
+    "pdb_atom_count": 5,
+    "pdb_sha256": "beb6d3aa3f5f80e6f031b415d7adeb7b6f78df2a76ef3c7de6377aa1e4fa9bdf",
+    "protein_component_count": 1,
+    "removed_component_count": 4,
+    "required_residue_check_count": 1,
+    "required_residue_status_counts": {
+      "caution": 0,
+      "fail": 0,
+      "not_assessed": 0,
+      "pass": 1
+    },
+    "retained_nonpolymer_count": 0,
+    "structure_id": "st_0d2c6fa7fba19fa95688",
+    "supported_axes": [
+      "monomer_stability"
+    ],
+    "view_id": "view_19e81aa250ea858c429b",
+    "view_name": "protein_monomer_view",
+    "view_status": "complete",
+    "warning_count": 0
+  }
+}

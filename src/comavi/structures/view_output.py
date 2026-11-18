@@ -216,7 +216,7 @@ def _write_chain_assignments_csv(
         "chain_order",
     ]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for item in artifacts.prepared_view.chain_assignments:
             writer.writerow(
@@ -251,7 +251,7 @@ def _write_exported_residues_csv(
         "reference_amino_acid",
     ]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for item in artifacts.prepared_view.exported_residues:
             writer.writerow(
@@ -290,7 +290,7 @@ def _write_altloc_selections_csv(
         "policy",
     ]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for item in artifacts.prepared_view.altloc_selections:
             writer.writerow(
@@ -322,7 +322,7 @@ def _write_required_checks_csv(
         "sidechain_complete",
     ]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for item in artifacts.prepared_view.required_residue_checks:
             writer.writerow(
@@ -355,7 +355,7 @@ def _write_issues_csv(path: Path, artifacts: PreparedViewArtifacts) -> None:
         "observed_residue_id",
     ]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for item in artifacts.prepared_view.issues:
             writer.writerow(item.to_record())
@@ -365,7 +365,11 @@ def _write_removed_components_csv(
     path: Path, artifacts: PreparedViewArtifacts
 ) -> None:
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=["assembly_component_id"])
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=["assembly_component_id"],
+            lineterminator="\n",
+        )
         writer.writeheader()
         for component_id in artifacts.prepared_view.removed_component_ids:
             writer.writerow({"assembly_component_id": component_id})

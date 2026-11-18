@@ -1,0 +1,17 @@
+{
+  "alternate_amino_acid": "V",
+  "folding_axis": "complex_folding",
+  "ionic_strength": 0.05,
+  "move_neighbours": true,
+  "name": "mock_A3V",
+  "number_of_runs": 3,
+  "partner_group_ids": [
+    "pg_ba9aac31561c5be07dcb"
+  ],
+  "ph": 7.0,
+  "requirement_id": "reqres_698891e75c0d45eed71a",
+  "run_stability_crosscheck": true,
+  "system_id": "system_mock",
+  "temperature_kelvin": 298.0,
+  "variant_id": "variant_mock_A3V"
+}

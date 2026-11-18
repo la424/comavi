@@ -1,0 +1,1 @@
+{"code": "foldx5_rotabase_auto_generation_expected", "message": "no external rotabase.txt was resolved; FoldX 5 documents automatic generation. A controlled scoring smoke test must hash the generated file before scientific execution.", "probe_name": null, "severity": "info"}

@@ -1,0 +1,35 @@
+{
+  "altloc_policy": "highest_residue_occupancy",
+  "included_component_ids": [
+    "acmp_c65ab16493f6e5d2386f",
+    "acmp_434505fa536e100b0f85"
+  ],
+  "name": "protein_binding_view",
+  "notes": [],
+  "nucleic_acid_component_ids": [],
+  "partner_groups": [
+    {
+      "label": "target_partner",
+      "member_component_ids": [
+        "acmp_c65ab16493f6e5d2386f",
+        "acmp_434505fa536e100b0f85"
+      ]
+    }
+  ],
+  "require_all_protein_mappings": true,
+  "required_reference_residues": [
+    {
+      "assembly_component_id": "acmp_c65ab16493f6e5d2386f",
+      "expected_amino_acid": "A",
+      "label": "mock variant site",
+      "protein_accession": "P12345",
+      "reference_position": 3
+    }
+  ],
+  "retained_nonpolymer_ids": [],
+  "supported_axes": [
+    "complex_folding",
+    "protein_protein_binding"
+  ],
+  "target_component_id": "acmp_c65ab16493f6e5d2386f"
+}

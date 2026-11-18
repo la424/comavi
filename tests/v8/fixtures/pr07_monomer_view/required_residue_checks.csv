@@ -1,0 +1,2 @@
+requirement_id,assembly_component_id,status,message,observed_residue_id,exported_residue_id,reference_identity_confirmed,backbone_complete,sidechain_complete
+reqres_698891e75c0d45eed71a,acmp_c65ab16493f6e5d2386f,pass,exact reference identity and complete coordinates confirmed,obsres_3e61f27f0ce951e57b31,xres_f00d599c5bbb63b707a5,true,true,true

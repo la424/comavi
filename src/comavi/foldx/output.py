@@ -110,7 +110,7 @@ def _write_issues(staging: Path, bundle: FoldXInspectionBundle) -> None:
     with (staging / "foldx_issues.csv").open(
         "w", encoding="utf-8", newline=""
     ) as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for record in records:
             writer.writerow({field: record.get(field) or "" for field in fields})

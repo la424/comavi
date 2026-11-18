@@ -130,7 +130,7 @@ def _write_references_csv(path: Path, bundle: ReferenceMappingBundle) -> None:
         "description",
     ]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for item in bundle.references:
             writer.writerow(
@@ -158,7 +158,7 @@ def _write_assignments_csv(path: Path, bundle: ReferenceMappingBundle) -> None:
         "notes",
     ]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for item in bundle.assignments:
             writer.writerow(
@@ -198,7 +198,7 @@ def _write_component_mappings_csv(
         "notes",
     ]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for item in bundle.component_mappings:
             writer.writerow(
@@ -256,7 +256,7 @@ def _write_residue_mappings_csv(
         "notes",
     ]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for item in bundle.residue_mappings:
             writer.writerow(
@@ -309,7 +309,7 @@ def _write_issues_csv(path: Path, bundle: ReferenceMappingBundle) -> None:
         "observed_residue_id",
     ]
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for item in bundle.issues:
             writer.writerow(item.to_record())

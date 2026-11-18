@@ -1,0 +1,41 @@
+{
+  "available_commands": [
+    "AnalyseComplex",
+    "BuildModel",
+    "DNAContact",
+    "RepairPDB",
+    "Stability"
+  ],
+  "base_commands_ready": true,
+  "binary_architectures": [],
+  "binary_format": "script",
+  "binary_name": "mock_foldx_scoring.sh",
+  "binary_sha256": "c4f5294ed94c8c2ea74bd3d3ee29b5f5cfa4a3ad1bd1e3acba0695bcd48f47f8",
+  "binary_size_bytes": 6165,
+  "capabilities": [
+    "analyseComplexChains",
+    "complexWithDNA",
+    "complexWithRNA",
+    "dnaScan",
+    "numberOfRuns",
+    "rnaScan",
+    "rotabaseLocation"
+  ],
+  "compatibility_status": "compatible",
+  "detected_version": "5.1",
+  "dna_capable": true,
+  "dna_execution_ready": false,
+  "dna_scoring_smoke_tested": false,
+  "error_count": 0,
+  "execution_ready": false,
+  "info_count": 1,
+  "probe_count": 7,
+  "reported_version": "FoldX 5.1",
+  "rotabase_available": false,
+  "rotabase_strategy": "foldx5_auto_generated",
+  "runtime_prerequisites_ready": true,
+  "scientifically_validated": false,
+  "scoring_smoke_tested": false,
+  "tested_version": "5.1",
+  "warning_count": 0
+}

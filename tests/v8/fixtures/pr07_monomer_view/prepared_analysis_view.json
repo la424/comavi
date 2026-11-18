@@ -1,0 +1,95 @@
+{
+  "altloc_selections": [
+    {
+      "assembly_component_id": "acmp_c65ab16493f6e5d2386f",
+      "candidate_altloc_ids": [
+        "A",
+        "B"
+      ],
+      "discarded_atom_count": 1,
+      "policy": "highest_residue_occupancy",
+      "residue_key": "A:label=1:author=10:ins=:res=ALA",
+      "retained_atom_count": 5,
+      "selected_altloc_id": "A",
+      "selection_id": "altloc_7f0be178090411190776"
+    }
+  ],
+  "analysis_view": {
+    "included_component_ids": [
+      "acmp_c65ab16493f6e5d2386f"
+    ],
+    "name": "protein_monomer_view",
+    "nucleic_acid_component_ids": [],
+    "partner_groups": [],
+    "retained_nonpolymer_ids": [],
+    "structure_id": "st_0d2c6fa7fba19fa95688",
+    "supported_axes": [
+      "monomer_stability"
+    ],
+    "target_component_id": "acmp_c65ab16493f6e5d2386f",
+    "view_id": "view_19e81aa250ea858c429b"
+  },
+  "assembly_manifest_sha256": "58e3d4cf953dd306bb348772627997a23b789414638f04864c2c0c6f4694bb88",
+  "chain_assignments": [
+    {
+      "assembly_component_id": "acmp_c65ab16493f6e5d2386f",
+      "chain_assignment_id": "chain_5e053fd2d05a8ca3edcb",
+      "chain_order": 1,
+      "foldx_chain_id": "A",
+      "operator_ids": [
+        "1"
+      ],
+      "polymer_type": "protein",
+      "source_asym_id": "A",
+      "source_component_id": "cmp_fc1dccaff7c3ede509c2"
+    }
+  ],
+  "exported_residues": [
+    {
+      "assembly_component_id": "acmp_c65ab16493f6e5d2386f",
+      "exported_residue_id": "xres_f00d599c5bbb63b707a5",
+      "foldx_chain_id": "A",
+      "insertion_code": null,
+      "numbering_source": "author_seq_id",
+      "observed_residue_id": "obsres_3e61f27f0ce951e57b31",
+      "pdb_residue_number": 10,
+      "protein_accession": {
+        "accession": "P12345",
+        "version": null
+      },
+      "reference_amino_acid": "A",
+      "reference_position": 3,
+      "residue_name": "ALA",
+      "source_component_id": "cmp_fc1dccaff7c3ede509c2"
+    }
+  ],
+  "issues": [],
+  "model_number": 1,
+  "pdb_atom_count": 5,
+  "pdb_sha256": "beb6d3aa3f5f80e6f031b415d7adeb7b6f78df2a76ef3c7de6377aa1e4fa9bdf",
+  "reference_mapping_manifest_sha256": "755b5ef3163eab0cd7afc84a8387c009fd54f1f4c2ad5cfa3a90f6a0e3c0f4e4",
+  "removed_component_ids": [
+    "acmp_434505fa536e100b0f85",
+    "acmp_3d29d6ef1b1645a41e60",
+    "acmp_1ea6f1dbd5c05a95407c",
+    "acmp_4a885fb89359042609a7"
+  ],
+  "required_residue_checks": [
+    {
+      "assembly_component_id": "acmp_c65ab16493f6e5d2386f",
+      "backbone_complete": true,
+      "exported_residue_id": "xres_f00d599c5bbb63b707a5",
+      "message": "exact reference identity and complete coordinates confirmed",
+      "observed_residue_id": "obsres_3e61f27f0ce951e57b31",
+      "reference_identity_confirmed": true,
+      "requirement_id": "reqres_698891e75c0d45eed71a",
+      "sidechain_complete": true,
+      "status": "pass"
+    }
+  ],
+  "source_inspection_manifest_sha256": "1826fcd8f2a55f0422bdde03c45a99a0fda42b8e13fe12bd7bc0d4c5b2a28fec",
+  "source_name": "minimal_cryo_em.cif",
+  "source_sha256": "b19de3c494dd2c58008c6afabaebea9757da697474e81e3c3e0772e7accef05a",
+  "specification_name": "view_spec.json",
+  "specification_sha256": "ef31e096e53776567db488acac5e5659cfb38366ca9a86f6d1579222ee0d76b8"
+}

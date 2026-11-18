@@ -1,0 +1,14 @@
+FoldX 5.1
+Choose your FoldX Command:
+    RepairPDB
+    BuildModel
+    Stability
+    AnalyseComplex
+    DNAContact
+--complexWithDNA
+--complexWithRNA
+--rotabaseLocation
+--analyseComplexChains
+--numberOfRuns
+--dna-scan
+--rna-scan

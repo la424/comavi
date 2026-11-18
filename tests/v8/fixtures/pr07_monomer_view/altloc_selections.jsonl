@@ -1,0 +1,1 @@
+{"assembly_component_id": "acmp_c65ab16493f6e5d2386f", "candidate_altloc_ids": ["A", "B"], "discarded_atom_count": 1, "policy": "highest_residue_occupancy", "residue_key": "A:label=1:author=10:ins=:res=ALA", "retained_atom_count": 5, "selected_altloc_id": "A", "selection_id": "altloc_7f0be178090411190776"}

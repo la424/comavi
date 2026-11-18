@@ -4,14 +4,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 
 from .foldx import (
+    FoldXExecutionError,
+    FoldXExecutionOutputExistsError,
     FoldXInspectionError,
     FoldXOutputExistsError,
     inspect_foldx_runtime,
+    run_foldx_protein,
     write_foldx_inspection,
 )
 from .inputs import (
@@ -339,7 +343,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     foldx = subparsers.add_parser(
         "foldx",
-        help="Inspect a locally supplied FoldX runtime without running a score",
+        help="Inspect FoldX runtimes and run bounded protein-only calculations",
     )
     foldx_commands = foldx.add_subparsers(
         dest="foldx_command",
@@ -395,6 +399,86 @@ def _build_parser() -> argparse.ArgumentParser:
         "--json",
         action="store_true",
         help="Print the FoldX runtime summary as JSON",
+    )
+
+    run_protein = foldx_commands.add_parser(
+        "run-protein",
+        help=(
+            "Run strict protein-only RepairPDB, BuildModel, Stability, and "
+            "pairwise AnalyseComplex steps from verified v8 bundles"
+        ),
+    )
+    run_protein.add_argument(
+        "--view",
+        type=Path,
+        required=True,
+        help="Verified directory produced by `comavi structure prepare-view`",
+    )
+    run_protein.add_argument(
+        "--runtime",
+        type=Path,
+        required=True,
+        help="Verified directory produced by `comavi foldx inspect`",
+    )
+    run_protein.add_argument(
+        "--binary",
+        type=Path,
+        help="Exact inspected FoldX executable; default: FOLDX_BINARY",
+    )
+    run_protein.add_argument(
+        "--spec",
+        type=Path,
+        required=True,
+        help="Reviewed JSON protein-run specification",
+    )
+    run_protein.add_argument(
+        "--rotabase",
+        type=Path,
+        help=(
+            "External rotabase matching runtime inspection; omit when the "
+            "runtime selected FoldX 5 automatic generation"
+        ),
+    )
+    run_protein.add_argument(
+        "--timeout",
+        type=float,
+        default=1800.0,
+        help="Maximum seconds for each FoldX command; default: 1800",
+    )
+    run_protein.add_argument(
+        "--output-limit",
+        type=int,
+        default=5_000_000,
+        help="Maximum retained bytes per stdout/stderr stream; default: 5000000",
+    )
+    run_protein.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="Output directory for the atomic FoldX execution bundle",
+    )
+    run_protein.add_argument(
+        "--resume",
+        action="store_true",
+        help="Reuse a verified successful bundle with an identical fingerprint",
+    )
+    run_protein.add_argument(
+        "--force",
+        action="store_true",
+        help="Replace a verified prior execution bundle",
+    )
+    run_protein.add_argument(
+        "--allow-failure",
+        action="store_true",
+        help=(
+            "Return success after writing a partial or failed audit bundle; "
+            "numerical failures remain explicit in the output"
+        ),
+    )
+    run_protein.add_argument(
+        "--json",
+        action="store_true",
+        help="Print the execution summary as JSON",
     )
     return parser
 
@@ -734,6 +818,71 @@ def _run_foldx_inspect(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_foldx_protein(args: argparse.Namespace) -> int:
+    binary = args.binary or os.environ.get("FOLDX_BINARY")
+    if not binary:
+        print(
+            "COMAVI FoldX execution error: --binary or FOLDX_BINARY is required",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        outcome = run_foldx_protein(
+            prepared_view_directory=args.view,
+            runtime_directory=args.runtime,
+            binary=binary,
+            specification_path=args.spec,
+            output_directory=args.out,
+            rotabase=args.rotabase,
+            timeout_seconds=args.timeout,
+            output_limit_bytes=args.output_limit,
+            overwrite=args.force,
+            resume=args.resume,
+        )
+    except (
+        FoldXExecutionError,
+        FoldXExecutionOutputExistsError,
+        OSError,
+        ValueError,
+    ) as exc:
+        print(f"COMAVI FoldX execution error: {exc}", file=sys.stderr)
+        return 2
+
+    summary = outcome.summary | {
+        "output_directory": str(outcome.output_directory),
+        "resumed": outcome.resumed,
+    }
+    if args.json:
+        print(json.dumps(summary, indent=2, sort_keys=True))
+    else:
+        print(
+            f"FoldX protein run: {summary['run_id']}; "
+            f"status={summary['status']}; resumed={summary['resumed']}"
+        )
+        print(
+            "Evidence: "
+            f"{summary['command_count']} command(s), "
+            f"{summary['observation_count']} observation(s), "
+            f"{summary['result_count']} result(s)"
+        )
+        print(
+            "Execution review: "
+            f"{summary['error_count']} error(s), "
+            f"{summary['warning_count']} warning(s), "
+            f"{summary['info_count']} informational observation(s)"
+        )
+        print(f"Output: {outcome.output_directory}")
+    if summary.get("status") != "success" and not args.allow_failure:
+        print(
+            "The execution audit bundle was written, but one or more requested "
+            "results failed. Correct the issue or rerun with --allow-failure "
+            "when the nonzero status is expected.",
+            file=sys.stderr,
+        )
+        return 3
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -753,6 +902,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_structure_prepare_view(args)
     if args.command == "foldx" and args.foldx_command == "inspect":
         return _run_foldx_inspect(args)
+    if args.command == "foldx" and args.foldx_command == "run-protein":
+        return _run_foldx_protein(args)
 
     parser.print_help()
     return 0

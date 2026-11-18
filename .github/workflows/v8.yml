@@ -139,5 +139,19 @@ jobs:
             --out "$root/foldx-runtime"
           test -s "$root/foldx-runtime/foldx_runtime_manifest.json"
           test -s "$root/foldx-runtime/foldx_capabilities.json"
+      - name: Smoke-test bounded protein-only FoldX execution
+        run: |
+          root="$(mktemp -d)"
+          chmod +x tests/v8/fixtures/mock_foldx_scoring.sh
+          comavi foldx run-protein \
+            --view tests/v8/fixtures/pr07_monomer_view \
+            --runtime tests/v8/fixtures/pr07_runtime \
+            --binary tests/v8/fixtures/mock_foldx_scoring.sh \
+            --spec tests/v8/fixtures/pr07_specs/monomer.json \
+            --out "$root/foldx-run"
+          test -s "$root/foldx-run/foldx_protein_run_manifest.json"
+          test -s "$root/foldx-run/structural_results.jsonl"
+          test -s "$root/foldx-run/repaired_wildtype.pdb"
+          test "$(find "$root/foldx-run" -name 'mutant_*.pdb' | wc -l)" -eq 3
       - name: Reject whitespace errors
         run: git diff --check

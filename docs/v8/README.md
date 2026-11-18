@@ -19,7 +19,7 @@ The path-based boundary is enforced by:
 python scripts/verify_frozen_v7_boundary.py
 ```
 
-## Current scope: PR-00 through PR-06
+## Current scope: PR-00 through PR-07
 
 The active foundation now establishes:
 
@@ -59,9 +59,21 @@ The active foundation now establishes:
 20. Review bundles for blocked views without emission of a misleading PDB.
 21. Atomic, hashed outputs and integrity-checked reloaders at every implemented
     stage.
+22. Bounded, isolated protein-only FoldX execution from verified runtime and
+    prepared-view bundles.
+23. Strict RepairPDB gating without fallback to unrepaired coordinates.
+24. FoldX 5 auto-generated or verified external rotabase provenance.
+25. Exact BuildModel replicate accounting, optional Stability cross-checks, and
+    explicit pairwise AnalyseComplex results.
+26. Long-form structural results, command records, energy observations, selected
+    raw outputs, and structured failure bundles.
+27. Integrity-checked resume for identical successful runs and safe replacement
+    of recognized untampered bundles.
 
-No FoldX scoring command, benchmark score, or published scientific claim is
-changed in these tranches.
+No frozen benchmark score, published value, ISDS-v1 definition, or DNA/RNA
+energy result is changed in these tranches. Protein-only execution remains an
+alpha capability until the exact FoldX 5.1 runtime passes the real-machine smoke
+comparison described in `PR07_REVIEW.md`.
 
 ## Install and test
 
@@ -116,10 +128,26 @@ comavi foldx inspect \
 ```
 
 An external `rotabase.txt` can be supplied with `--rotabase`. For FoldX 5,
-absence of an external file is represented as an automatic-generation strategy,
-not as proof that a scientific run is ready. Execution remains disabled until a
-controlled scoring smoke test captures the generated runtime assets and verifies
-expected outputs.
+absence of an external file is represented as an automatic-generation strategy.
+PR-07 can execute a controlled protein-only run, but the runtime remains
+unvalidated until the real-machine smoke comparison confirms the actual FoldX
+5.1 filenames, tables, mutant structures, and numerical repeatability.
+
+## Protein-only FoldX execution
+
+```bash
+comavi foldx run-protein \
+  --view work/prepared_view \
+  --runtime work/foldx_runtime \
+  --binary /path/to/foldx \
+  --spec protein_run.json \
+  --out work/foldx_run
+```
+
+The adapter requires an exact binary hash match, a PASS residue gate, an explicit
+axis, and explicit pairwise partner groups. It never substitutes unrepaired
+coordinates after RepairPDB failure. See `foldx_protein_execution.md` for the
+run specification, result bundle, resume rules, and current limitations.
 
 ## Design principles
 
@@ -141,19 +169,17 @@ expected outputs.
 
 ## Planned next tranche
 
-The next structural tranche will add a bounded FoldX execution adapter and a
-controlled protein-only scoring smoke test:
+The immediate validation tranche is the real FoldX 5.1 macOS smoke comparison:
 
-- isolated per-run working directories;
-- immutable input and runtime hashes;
-- explicit command construction for `RepairPDB`, `BuildModel`, `Stability`, and
-  protein-only `AnalyseComplex`;
-- capture and hashing of any FoldX 5 auto-generated `rotabase.txt`;
-- strict expected-output discovery and parsing;
-- replicate accounting, resumability, and structured failure records;
-- no DNA scoring until the standard command path is verified.
+1. capture one known-successful v7 smoke-run context;
+2. execute PR-07 against the same binary and prepared protein system;
+3. verify real output names, columns, replicate counts, mutation addresses,
+   generated rotabase behavior, and selected energies;
+4. repeat the run and compare scientific outputs;
+5. issue a runtime attestation only when the comparison passes.
 
-After that, DNA development proceeds in separate, reviewable steps:
+After the standard protein path is validated, DNA development proceeds in
+separate, reviewable steps:
 
 1. independent protein-DNA contact geometry;
 2. `DNAContact` execution and parsing;

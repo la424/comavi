@@ -1,0 +1,22 @@
+{
+  "available_commands": [
+    "AnalyseComplex",
+    "BuildModel",
+    "DNAContact",
+    "RepairPDB",
+    "Stability"
+  ],
+  "base_commands_ready": true,
+  "capabilities": [
+    "analyseComplexChains",
+    "complexWithDNA",
+    "complexWithRNA",
+    "dnaScan",
+    "numberOfRuns",
+    "rnaScan",
+    "rotabaseLocation"
+  ],
+  "dna_capable": true,
+  "dna_execution_ready": false,
+  "execution_ready": false
+}

@@ -1,0 +1,2 @@
+selection_id,assembly_component_id,residue_key,candidate_altloc_ids,selected_altloc_id,retained_atom_count,discarded_atom_count,policy
+altloc_7f0be178090411190776,acmp_c65ab16493f6e5d2386f,A:label=1:author=10:ins=:res=ALA,A;B,A,5,1,highest_residue_occupancy

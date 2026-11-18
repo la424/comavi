@@ -1,0 +1,145 @@
+{
+  "available_commands": [
+    "AnalyseComplex",
+    "BuildModel",
+    "DNAContact",
+    "RepairPDB",
+    "Stability"
+  ],
+  "binary": {
+    "binary_name": "mock_foldx_scoring.sh",
+    "reported_version": "FoldX 5.1",
+    "sha256": "c4f5294ed94c8c2ea74bd3d3ee29b5f5cfa4a3ad1bd1e3acba0695bcd48f47f8",
+    "size_bytes": 6165
+  },
+  "binary_architectures": [],
+  "binary_format": "script",
+  "capabilities": [
+    "analyseComplexChains",
+    "complexWithDNA",
+    "complexWithRNA",
+    "dnaScan",
+    "numberOfRuns",
+    "rnaScan",
+    "rotabaseLocation"
+  ],
+  "compatibility_status": "compatible",
+  "detected_version": "5.1",
+  "dna_scoring_smoke_tested": false,
+  "host_machine": "x86_64",
+  "host_release": "6.18.57",
+  "host_system": "Linux",
+  "issues": [
+    {
+      "code": "foldx5_rotabase_auto_generation_expected",
+      "message": "no external rotabase.txt was resolved; FoldX 5 documents automatic generation. A controlled scoring smoke test must hash the generated file before scientific execution.",
+      "probe_name": null,
+      "severity": "info"
+    }
+  ],
+  "output_limit_bytes": 2000000,
+  "probes": [
+    {
+      "arguments": [
+        "--help"
+      ],
+      "duration_seconds": 0.0042231639999954496,
+      "probe_name": "general_help",
+      "return_code": 0,
+      "stderr_bytes": 0,
+      "stderr_truncated": false,
+      "stdout_bytes": 227,
+      "stdout_truncated": false,
+      "timed_out": false
+    },
+    {
+      "arguments": [
+        "--version"
+      ],
+      "duration_seconds": 0.0037962910000715056,
+      "probe_name": "version",
+      "return_code": 0,
+      "stderr_bytes": 0,
+      "stderr_truncated": false,
+      "stdout_bytes": 10,
+      "stdout_truncated": false,
+      "timed_out": false
+    },
+    {
+      "arguments": [
+        "--help",
+        "--command=RepairPDB"
+      ],
+      "duration_seconds": 0.004122559999814257,
+      "probe_name": "help_RepairPDB",
+      "return_code": 0,
+      "stderr_bytes": 0,
+      "stderr_truncated": false,
+      "stdout_bytes": 11,
+      "stdout_truncated": false,
+      "timed_out": false
+    },
+    {
+      "arguments": [
+        "--help",
+        "--command=BuildModel"
+      ],
+      "duration_seconds": 0.00805124400085333,
+      "probe_name": "help_BuildModel",
+      "return_code": 0,
+      "stderr_bytes": 0,
+      "stderr_truncated": false,
+      "stdout_bytes": 12,
+      "stdout_truncated": false,
+      "timed_out": false
+    },
+    {
+      "arguments": [
+        "--help",
+        "--command=Stability"
+      ],
+      "duration_seconds": 0.003959372999815969,
+      "probe_name": "help_Stability",
+      "return_code": 0,
+      "stderr_bytes": 0,
+      "stderr_truncated": false,
+      "stdout_bytes": 11,
+      "stdout_truncated": false,
+      "timed_out": false
+    },
+    {
+      "arguments": [
+        "--help",
+        "--command=AnalyseComplex"
+      ],
+      "duration_seconds": 0.003743493000001763,
+      "probe_name": "help_AnalyseComplex",
+      "return_code": 0,
+      "stderr_bytes": 0,
+      "stderr_truncated": false,
+      "stdout_bytes": 16,
+      "stdout_truncated": false,
+      "timed_out": false
+    },
+    {
+      "arguments": [
+        "--help",
+        "--command=DNAContact"
+      ],
+      "duration_seconds": 0.003779700999984925,
+      "probe_name": "help_DNAContact",
+      "return_code": 0,
+      "stderr_bytes": 0,
+      "stderr_truncated": false,
+      "stdout_bytes": 12,
+      "stdout_truncated": false,
+      "timed_out": false
+    }
+  ],
+  "python_version": "3.13.5",
+  "rotabase": null,
+  "rotabase_strategy": "foldx5_auto_generated",
+  "scoring_smoke_tested": false,
+  "tested_version": "5.1",
+  "timeout_seconds": 20.0
+}

@@ -1,0 +1,15 @@
+REMARK 900 COMAVI V8 DETERMINISTIC ANALYSIS VIEW
+REMARK 900 SOURCE CHAIN AND RESIDUE MAPS ARE STORED IN THE MANIFEST BUNDLE
+ATOM      1  N   ALA A  10       0.000   0.000   0.000  1.00 20.00           N
+ATOM      2  CA  ALA A  10       1.000   0.000   0.000  1.00 20.00           C
+ATOM      3  C   ALA A  10       2.000   0.000   0.000  1.00 20.00           C
+ATOM      4  O   ALA A  10       3.000   0.000   0.000  1.00 20.00           O
+ATOM      5  CB  ALA A  10       1.000   1.000   0.000  0.60 20.00           C
+TER       6      ALA A  10
+ATOM      7  N   CYS B  20       0.000   3.000   0.000  1.00 20.00           N
+ATOM      8  CA  CYS B  20       1.000   3.000   0.000  1.00 20.00           C
+ATOM      9  C   CYS B  20       2.000   3.000   0.000  1.00 20.00           C
+ATOM     10  O   CYS B  20       3.000   3.000   0.000  1.00 20.00           O
+ATOM     11  CB  CYS B  20       1.000   4.000   0.000  1.00 20.00           C
+TER      12      CYS B  20
+END
