@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import re
 import os
 import sys
 from collections.abc import Sequence
@@ -845,6 +846,43 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Print the protein-DNA verification summary as JSON",
     )
+
+    binding_beta1 = dna_commands.add_parser(
+        "binding-beta1",
+        help=(
+            "Feature-gated mutant protein-DNA binding axis (ADR 0020); never an "
+            "ISDS-v1 input"
+        ),
+    )
+    binding_beta1.add_argument("--pdb", type=Path, required=True,
+                               help="Analysis-view PDB containing protein and DNA")
+    binding_beta1.add_argument("--variant-id", required=True)
+    binding_beta1.add_argument("--protein-chains", required=True,
+                               help="Explicit protein group, e.g. AB")
+    binding_beta1.add_argument("--dna-chains", required=True,
+                               help="Explicit DNA group, e.g. CD")
+    binding_beta1.add_argument("--mutation", required=True,
+                               help="Wild-type, PDB residue number, mutant, e.g. R183A")
+    binding_beta1.add_argument("--mutated-chains", required=True,
+                               help="Every copy of the mutated protein entity, e.g. AB")
+    binding_beta1.add_argument("--coordinate-state", choices=("repaired", "prepared"),
+                               default="repaired")
+    binding_beta1.add_argument("--runs", type=int, default=5)
+    binding_beta1.add_argument("--repaired-view-supplied", action="store_true",
+                               help="--pdb is already a RepairPDB output for this view")
+    binding_beta1.add_argument("--foldx", type=Path, required=True,
+                               help="Attested FoldX 5.1 binary")
+    binding_beta1.add_argument("--rotabase", type=Path, default=None)
+    binding_beta1.add_argument("--out", type=Path, required=True,
+                               help="Output JSON path")
+    binding_beta1.add_argument("--enable-dna-axis-beta1", action="store_true",
+                               dest="enable_dna_axis_beta1",
+                               help="Required: the axis is disabled by default")
+    gate = binding_beta1.add_mutually_exclusive_group(required=True)
+    gate.add_argument("--validation-run", action="store_true",
+                      help="Pre-registered validation run; output is not interpretable")
+    gate.add_argument("--adjudication", type=Path,
+                      help="Recorded validation adjudication enabling production use")
     annotate = subparsers.add_parser(
         "annotate",
         help="Add modular genomic annotations to a normalized variant bundle",
@@ -2147,8 +2185,65 @@ def main(argv: Sequence[str] | None = None) -> int:
         and args.dna_command == "verify-foldx-complex-capture"
     ):
         return _run_dna_verify_foldx_complex_capture(args)
+    if args.command == "dna" and args.dna_command == "binding-beta1":
+        return _run_dna_binding_beta1(args)
 
     parser.print_help()
+    return 0
+
+
+def _run_dna_binding_beta1(args: argparse.Namespace) -> int:
+    from .dna.binding_axis import (
+        DnaAxisDisabledError,
+        DnaAxisError,
+        DnaAxisMode,
+        DnaBindingSpecification,
+        compute_dna_binding_axis,
+    )
+
+    match = re.fullmatch(r"([A-Z])(-?\d+[A-Z]?)([A-Z])", args.mutation.strip())
+    if match is None:
+        print(f"invalid --mutation: {args.mutation!r} (expected e.g. R183A)",
+              file=sys.stderr)
+        return 2
+    if args.out.exists():
+        print(f"output already exists: {args.out}", file=sys.stderr)
+        return 2
+    try:
+        spec = DnaBindingSpecification(
+            variant_id=args.variant_id,
+            protein_chains=args.protein_chains,
+            dna_chains=args.dna_chains,
+            wild_type_residue=match.group(1),
+            residue_number=match.group(2),
+            mutant_residue=match.group(3),
+            mutated_chains=args.mutated_chains,
+            coordinate_state=args.coordinate_state,
+            number_of_runs=args.runs,
+        )
+        result = compute_dna_binding_axis(
+            spec,
+            view_pdb=args.pdb,
+            binary=args.foldx,
+            enabled=args.enable_dna_axis_beta1,
+            mode=DnaAxisMode.VALIDATION if args.validation_run else DnaAxisMode.PRODUCTION,
+            adjudication_path=args.adjudication,
+            rotabase=args.rotabase,
+            repaired_view_supplied=args.repaired_view_supplied,
+        )
+    except DnaAxisDisabledError as exc:
+        print(f"dna-axis-beta1 refused: {exc}", file=sys.stderr)
+        return 3
+    except (DnaAxisError, FoldXExecutionError) as exc:
+        print(f"dna-axis-beta1 failed: {exc}", file=sys.stderr)
+        return 1
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(result.to_json(), indent=2, sort_keys=True) + "\n",
+                        encoding="utf-8")
+    print(
+        f"{spec.variant_id}: dna_binding {result.dna_binding_ddg:+.3f} "
+        f"± {result.dna_binding_ddg_sd:.3f} kcal/mol ({result.interpretation})"
+    )
     return 0
 
 

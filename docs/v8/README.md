@@ -19,7 +19,7 @@ The path-based boundary is enforced by:
 python scripts/verify_frozen_v7_boundary.py
 ```
 
-## Current scope: PR-00 through PR-16
+## Current scope: PR-00 through PR-17
 
 The active foundation now establishes:
 
@@ -151,6 +151,12 @@ The active foundation now establishes:
     `scripts/run_live_gpn_star_checkpoint_macos.sh`, that installs COMAVI
     with its dependencies into an isolated venv and records every step's exit
     code (PR-16).
+62. Feature-gated mutant protein-DNA binding axis `dna-axis-beta1`
+    (`comavi dna binding-beta1`, ADR 0020). Matched wild-type pairing,
+    all-copies mutation, fixed FoldX parameters and repair reuse. It refuses
+    to run without `--enable-dna-axis-beta1` and is labelled not
+    interpretable until the locked validation is adjudicated; it is never
+    an ISDS-v1 input (PR-17).
 
 No frozen benchmark score, published value, ISDS-v1 definition, or DNA/RNA
 energy result is changed in these tranches. Fresh protein-only execution and
