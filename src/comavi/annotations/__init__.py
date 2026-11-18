@@ -11,6 +11,9 @@ from .errors import AnnotationError, AnnotationOutputExistsError
 from .gpn_star import (
     GPN_STAR_DATASET,
     GPN_STAR_DATASET_REVISION,
+    GPN_STAR_PARQUET_REVISION,
+    GPN_STAR_RELEASE_REVISION,
+    GPN_STAR_SENTINEL,
     GPN_STAR_PROVIDER_VERSION,
     GPN_STAR_SCORE_SETS,
     GPNStarCSVReader,
@@ -20,6 +23,7 @@ from .gpn_star import (
     GPNStarScoreSet,
     annotate_gpn_star,
     installed_polars_version,
+    polars_version_is_validated,
     score_sets_from_names,
 )
 from .legacy_imports import (
@@ -51,6 +55,9 @@ __all__ = [
     "DEFAULT_ATLAS_SCORERS",
     "GPN_STAR_DATASET",
     "GPN_STAR_DATASET_REVISION",
+    "GPN_STAR_PARQUET_REVISION",
+    "GPN_STAR_RELEASE_REVISION",
+    "GPN_STAR_SENTINEL",
     "GPN_STAR_PROVIDER_VERSION",
     "GPN_STAR_SCORE_SETS",
     "AnnotationBundle",
@@ -71,6 +78,7 @@ __all__ = [
     "annotate_franklin_import",
     "annotate_gpn_star",
     "installed_polars_version",
+    "polars_version_is_validated",
     "load_annotation_manifest",
     "load_verified_genomic_alleles",
     "load_verified_protein_substitutions",

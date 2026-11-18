@@ -348,13 +348,17 @@ def _append_execution_warnings(
     issues: list[FoldXParityIssue],
 ) -> None:
     for item in read_jsonl(run_directory / "execution_issues.jsonl"):
-        if item.get("severity") != "warning":
+        source_severity = str(item.get("severity") or "").strip().lower()
+        if source_severity not in {"info", "warning"}:
             continue
-        code = str(item.get("code") or "unknown_execution_warning")
-        message = str(item.get("message") or "FoldX execution warning")
+        code = str(item.get("code") or "unknown_execution_issue")
+        message = str(item.get("message") or "FoldX execution issue")
         if code == "auto_rotabase_not_materialized":
             severity = FoldXParitySeverity.INFO
             attestation_code = "foldx5_auto_rotabase_not_materialized"
+        elif source_severity == "info":
+            severity = FoldXParitySeverity.INFO
+            attestation_code = "fresh_execution_information"
         else:
             severity = FoldXParitySeverity.WARNING
             attestation_code = "fresh_execution_warning"

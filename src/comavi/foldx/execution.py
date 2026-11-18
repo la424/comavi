@@ -211,7 +211,7 @@ def run_foldx_protein(
                 # a separately hashable force-field file was observed.
                 state.issues.append(
                     FoldXExecutionIssue(
-                        severity=FoldXExecutionSeverity.WARNING,
+                        severity=FoldXExecutionSeverity.INFO,
                         code="auto_rotabase_not_materialized",
                         message=(
                             "FoldX 5 completed RepairPDB without leaving a regular "

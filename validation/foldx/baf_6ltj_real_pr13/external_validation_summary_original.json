@@ -1,0 +1,14 @@
+{
+  "alphagenome_live": "skipped_no_key",
+  "alphagenome_message": "ALPHA_GENOME_API_KEY was not present.",
+  "alphamissense_import": "pass",
+  "baf_6ltj_pilot": "pass",
+  "checkpoint": "COMAVI_v8_PR13_external_validation",
+  "foldx_binary_sha256": "f8bf39841cba549a76c4ebc0b772c8aa32ea0693a557f9dd29ac26bd65796c50",
+  "franklin_import": "pass",
+  "gpn_star_live": "fail",
+  "gpn_star_message": "GPN-Star command failed; inspect logs.",
+  "isds_v1_modified": false,
+  "mutant_protein_dna_energy_executed": false,
+  "overall_status": "review_required"
+}

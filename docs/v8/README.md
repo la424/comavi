@@ -19,7 +19,7 @@ The path-based boundary is enforced by:
 python scripts/verify_frozen_v7_boundary.py
 ```
 
-## Current scope: PR-00 through PR-13
+## Current scope: PR-00 through PR-14
 
 The active foundation now establishes:
 
@@ -125,6 +125,17 @@ The active foundation now establishes:
 53. Exact AlphaMissense and Franklin CSV/TSV import providers with source-file
     hashing, isoform-aware matching, explicit missing values, and no clinical
     reinterpretation.
+54. A pinned real-FoldX 6LTJ BAF regression fixture containing all five
+    successful protein substitutions, 20 structural-axis results, and the
+    retained three-variant geometry-only boundary.
+55. GPN-Star remote-backend sentinel validation, a live-tested Polars 1.x
+    compatibility range, and fail-closed provider errors instead of false
+    allele-absence results.
+56. First-class recognition of real FoldX 5.1 headerless 24-column Stability
+    output without a legacy-parser warning.
+57. A read-only benchmark-drift audit that distinguishes shared v7 engine,
+    CHD/public execution, benchmark execution, benchmark analysis, v8,
+    documentation, and local worktree changes.
 
 No frozen benchmark score, published value, ISDS-v1 definition, or DNA/RNA
 energy result is changed in these tranches. Fresh protein-only execution and
@@ -314,12 +325,12 @@ wild-type DNA-geometry context only.
 ## Planned next tranche
 
 The standard protein path, cryo-EM preflight, BAF sequence mapping, explicit
-views, DNA geometry, `DNAContact`, wild-type protein-DNA output contract, and
-provider interfaces are implemented. The next work should be deliberately
-bounded:
+views, DNA geometry, `DNAContact`, wild-type protein-DNA output contract, real
+BAF protein execution, and provider interfaces are implemented. The next work
+should be deliberately bounded:
 
-1. run and adjudicate the PR-13 external validation package using the exact
-   attested FoldX binary and live GPN-Star data;
+1. run the PR-14 external checkpoint to verify the corrected GPN-Star sentinel
+   and classify the exact local benchmark drift;
 2. obtain source-verified BAF and CHD genomic alleles and rerun provider
    annotations on those identities;
 3. add a credential-free ClinVar normalization provider and optional Franklin

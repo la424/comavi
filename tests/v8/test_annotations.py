@@ -192,6 +192,13 @@ class AnnotationProviderTests(unittest.TestCase):
             values[("GPN-Star Mammalian", "abs_llr_calibrated")],
         )
 
+
+    def test_gpn_remote_reader_does_not_touch_network_for_empty_batch(self) -> None:
+        reader = _ValidatedFakePolarsReader()
+        self.assertEqual(reader.query(GPN_STAR_SCORE_SETS[1], ()), {})
+        self.assertEqual(reader.requested, [])
+        self.assertEqual(reader.backend_validation_status, "pending")
+
     def test_gpn_star_indel_is_explicitly_unsupported(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -467,3 +474,103 @@ class AnnotationProviderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class _FakePolarsModule:
+    def __init__(self, version: str) -> None:
+        self.__version__ = version
+
+
+class _SentinelPolarsReader:
+    """Mixin-style deterministic row source for Polars reader contract tests."""
+
+    requested: list[tuple[str, str, tuple[int, ...]]]
+
+    def _read_score_rows(self, score_set, chromosome, positions):
+        self.requested.append((score_set.short_name, chromosome, tuple(positions)))
+        if chromosome == "21" and 5_010_065 in positions:
+            return [
+                {
+                    "chrom": "21",
+                    "pos": 5_010_065,
+                    "ref": "T",
+                    "alt": "A",
+                    "llr_calibrated": -1.774,
+                    "abs_llr_calibrated": 1.774,
+                }
+            ]
+        if chromosome == "1" and 1_425_822 in positions:
+            return [
+                {
+                    "chrom": "1",
+                    "pos": 1_425_822,
+                    "ref": "C",
+                    "alt": "G",
+                    "llr_calibrated": -4.75,
+                    "abs_llr_calibrated": 0.213,
+                }
+            ]
+        return []
+
+
+class _ValidatedFakePolarsReader(
+    _SentinelPolarsReader,
+    __import__("comavi.annotations.gpn_star", fromlist=["GPNStarPolarsReader"])
+    .GPNStarPolarsReader,
+):
+    def __init__(self) -> None:
+        super().__init__(polars_module=_FakePolarsModule("1.42.1"))
+        self.requested = []
+
+
+class _MissingSentinelPolarsReader(
+    __import__("comavi.annotations.gpn_star", fromlist=["GPNStarPolarsReader"])
+    .GPNStarPolarsReader,
+):
+    def __init__(self) -> None:
+        super().__init__(polars_module=_FakePolarsModule("1.42.1"))
+
+    def _read_score_rows(self, score_set, chromosome, positions):
+        return []
+
+
+class GPNStarBackendRegressionTests(unittest.TestCase):
+    def test_polars_2_is_blocked_after_live_false_missing_result(self) -> None:
+        from comavi.annotations import GPNStarPolarsReader
+
+        with self.assertRaisesRegex(AnnotationError, "Polars 2.x is blocked"):
+            GPNStarPolarsReader(polars_module=_FakePolarsModule("2.1.0"))
+
+    def test_remote_backend_sentinel_passes_before_exact_lookup(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            normalized = _normalization_bundle(root)
+            alleles = load_verified_genomic_alleles(normalized)
+            reader = _ValidatedFakePolarsReader()
+            bundle = annotate_gpn_star(
+                alleles,
+                input_manifest_sha256=alleles.manifest_sha256,
+                score_sets=(GPN_STAR_SCORE_SETS[1],),
+                reader=reader,
+            )
+        values = {item.score_name: item.numeric_value for item in bundle.results}
+        self.assertEqual(values["llr_calibrated"], -4.75)
+        self.assertEqual(values["abs_llr_calibrated"], 0.213)
+        self.assertEqual(reader.backend_validation_status, "passed")
+        self.assertEqual(reader.requested[0][0:2], ("mammalian", "21"))
+        self.assertEqual(reader.requested[1][0:2], ("mammalian", "1"))
+
+    def test_missing_official_sentinel_becomes_provider_error_not_absence(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            normalized = _normalization_bundle(root)
+            alleles = load_verified_genomic_alleles(normalized)
+            bundle = annotate_gpn_star(
+                alleles,
+                input_manifest_sha256=alleles.manifest_sha256,
+                score_sets=(GPN_STAR_SCORE_SETS[1],),
+                reader=_MissingSentinelPolarsReader(),
+            )
+        self.assertEqual(bundle.results[0].status.value, "provider_error")
+        self.assertIn("sentinel", bundle.results[0].failure_reason)
+        self.assertEqual(bundle.issues[0].code, "gpn_star_query_failed")

@@ -10,6 +10,11 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from .audit import (
+    BenchmarkAuditError,
+    audit_benchmark_drift,
+    write_benchmark_drift_audit,
+)
 from .annotations import (
     ALPHAGENOME_API_KEY_ENV,
     AnnotationError,
@@ -19,6 +24,7 @@ from .annotations import (
     annotate_franklin_import,
     annotate_gpn_star,
     installed_polars_version,
+    polars_version_is_validated,
     load_verified_genomic_alleles,
     load_verified_protein_substitutions,
     score_sets_from_names,
@@ -999,6 +1005,37 @@ def _build_parser() -> argparse.ArgumentParser:
     franklin_import.add_argument("--force", action="store_true")
     franklin_import.add_argument("--json", action="store_true")
 
+    audit = subparsers.add_parser(
+        "audit",
+        help="Audit repository boundaries and scientific drift",
+    )
+    audit_commands = audit.add_subparsers(dest="audit_command", required=True)
+    benchmark_drift = audit_commands.add_parser(
+        "benchmark-drift",
+        help=(
+            "Compare the frozen v7 release with the current Git checkout and "
+            "classify benchmark-only versus shared-engine changes"
+        ),
+    )
+    benchmark_drift.add_argument(
+        "repository",
+        type=Path,
+        help="Path to the authoritative COMAVI Git checkout",
+    )
+    benchmark_drift.add_argument(
+        "--baseline",
+        default=FROZEN_V7_RELEASE,
+        help=f"Frozen baseline ref (default: {FROZEN_V7_RELEASE})",
+    )
+    benchmark_drift.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="Output directory for the atomic benchmark-drift audit",
+    )
+    benchmark_drift.add_argument("--force", action="store_true")
+    benchmark_drift.add_argument("--json", action="store_true")
+
     doctor = subparsers.add_parser(
         "doctor",
         help="Report optional runtime capabilities without exposing secrets",
@@ -1915,6 +1952,47 @@ def _run_annotate_franklin_import(args: argparse.Namespace) -> int:
     return _annotation_exit_code(summary, args.allow_unavailable)
 
 
+def _run_benchmark_drift_audit(args: argparse.Namespace) -> int:
+    try:
+        audit = audit_benchmark_drift(
+            args.repository,
+            baseline=args.baseline,
+        )
+        output = write_benchmark_drift_audit(
+            audit,
+            args.out,
+            overwrite=args.force,
+        )
+    except (BenchmarkAuditError, OSError, ValueError) as exc:
+        print(f"COMAVI benchmark drift audit error: {exc}", file=sys.stderr)
+        return 2
+    summary = {
+        key: audit[key]
+        for key in (
+            "baseline_ref",
+            "baseline_commit",
+            "head_commit",
+            "branch",
+            "committed_change_count",
+            "shared_calculation_engine_changed",
+            "chd_public_execution_surface_changed",
+            "benchmark_execution_surface_changed",
+            "benchmark_analysis_or_results_changed",
+            "working_tree_dirty",
+            "conclusion",
+        )
+    } | {"output_directory": str(output)}
+    if args.json:
+        print(json.dumps(summary, indent=2, sort_keys=True))
+    else:
+        print("COMAVI benchmark drift audit")
+        print(f"Baseline: {summary['baseline_ref']} ({summary['baseline_commit']})")
+        print(f"Current:  {summary['head_commit']} ({summary['branch']})")
+        print(summary["conclusion"])
+        print(f"Output: {output}")
+    return 3 if audit["shared_calculation_engine_changed"] else 0
+
+
 def _run_doctor(args: argparse.Namespace) -> int:
     foldx_binary = os.environ.get("FOLDX_BINARY")
     key_present = bool(os.environ.get(ALPHAGENOME_API_KEY_ENV))
@@ -1932,11 +2010,16 @@ def _run_doctor(args: argparse.Namespace) -> int:
                 "status": "inspect_runtime_before_scoring",
             },
             "gpn_star_remote": {
-                "available": polars_version is not None,
+                "available": polars_version_is_validated(polars_version),
                 "polars_version": polars_version,
                 "status": (
-                    "ready" if polars_version is not None
-                    else "install_optional_annotations_extra"
+                    "installed_requires_live_sentinel_test"
+                    if polars_version_is_validated(polars_version)
+                    else (
+                        "unsupported_polars_version"
+                        if polars_version is not None
+                        else "install_optional_annotations_extra"
+                    )
                 ),
             },
             "alphamissense_import": {
@@ -1981,6 +2064,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.command == "normalize":
         return _run_normalize(args)
+    if args.command == "audit" and args.audit_command == "benchmark-drift":
+        return _run_benchmark_drift_audit(args)
     if args.command == "doctor":
         return _run_doctor(args)
     if args.command == "annotate" and args.annotation_command == "gpn-star":

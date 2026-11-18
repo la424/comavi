@@ -1,0 +1,19 @@
+{
+  "engine_version": "8.0.0a13",
+  "foldx_variant_count": 5,
+  "geometry_only_variant_count": 3,
+  "number_of_runs_per_foldx_variant": 5,
+  "scientific_contract": {
+    "all_protein_partner_groups_explicit": true,
+    "atpase_variants_geometry_only": true,
+    "frozen_v7_modified": false,
+    "isds_v1_modified": false,
+    "mutant_protein_dna_energy_estimated": false,
+    "pathogenicity_classification_emitted": false
+  },
+  "status": "complete",
+  "structural_result_count": 20,
+  "study_accession": "6LTJ",
+  "successful_foldx_variant_count": 5,
+  "variant_count": 8
+}

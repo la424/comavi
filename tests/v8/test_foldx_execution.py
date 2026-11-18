@@ -223,7 +223,7 @@ class FoldXProteinExecutionTests(unittest.TestCase):
         self.assertTrue(
             any(
                 item["code"] == "auto_rotabase_not_materialized"
-                and item["severity"] == "warning"
+                and item["severity"] == "info"
                 for item in execution["issues"]
             )
         )

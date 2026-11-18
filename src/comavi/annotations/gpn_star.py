@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import importlib.metadata
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Sequence
@@ -25,8 +26,24 @@ from .errors import AnnotationError
 from .models import AnnotationBundle, AnnotationIssue, AnnotationIssueSeverity
 
 GPN_STAR_DATASET = "songlab/gpn-star-scores"
-GPN_STAR_DATASET_REVISION = "5c799b2ec6aa089f0caa8294ae72adb4510f81ae"
-GPN_STAR_PROVIDER_VERSION = "1"
+# The release commit identifies the public release metadata and manifest.  The
+# Parquet artifact revision identifies the immutable canonical score shards.
+# Both are recorded because the dataset card explicitly distinguishes them.
+GPN_STAR_RELEASE_REVISION = "cdaa131f2a105fae804ffdba9c67a7f128e69f70"
+GPN_STAR_PARQUET_REVISION = "5c799b2ec6aa089f0caa8294ae72adb4510f81ae"
+# Backwards-compatible name used by the initial v8 provider API.
+GPN_STAR_DATASET_REVISION = GPN_STAR_PARQUET_REVISION
+GPN_STAR_PROVIDER_VERSION = "2"
+GPN_STAR_VALIDATED_POLARS_MIN = (1, 42, 1)
+GPN_STAR_VALIDATED_POLARS_MAX_EXCLUSIVE = (2, 0, 0)
+GPN_STAR_SENTINEL = {
+    "chrom": "21",
+    "pos": 5_010_065,
+    "ref": "T",
+    "alt": "A",
+    "llr_calibrated": -1.774,
+    "abs_llr_calibrated": 1.774,
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,7 +205,14 @@ class GPNStarCSVReader(GPNStarReader):
 
 
 class GPNStarPolarsReader(GPNStarReader):
-    """Query canonical Parquet shards lazily with optional Polars."""
+    """Query canonical Parquet shards with a validated Polars 1.x backend.
+
+    The first public macOS validation installed Polars 2.1.0 and returned an
+    empty exact-allele match for a row that is present in the official GPN-Star
+    release.  Until Polars 2.x is validated against the immutable sentinel row,
+    COMAVI fails closed rather than converting a backend problem into a false
+    ``not_available`` result.
+    """
 
     backend_name = "polars_parquet"
 
@@ -197,44 +221,81 @@ class GPNStarPolarsReader(GPNStarReader):
         root: str | None = None,
         *,
         dataset_revision: str = GPN_STAR_DATASET_REVISION,
+        validate_remote_backend: bool = True,
+        polars_module: object | None = None,
     ) -> None:
-        try:
-            import polars as pl  # type: ignore
-        except ImportError as exc:
-            raise AnnotationError(
-                "canonical GPN-Star Parquet lookup requires optional dependency "
-                "'polars' (install COMAVI with the annotations extra)"
-            ) from exc
+        if polars_module is None:
+            try:
+                import polars as pl  # type: ignore
+            except ImportError as exc:
+                raise AnnotationError(
+                    "canonical GPN-Star Parquet lookup requires optional "
+                    "dependency 'polars' (install COMAVI with the annotations "
+                    "extra)"
+                ) from exc
+        else:
+            pl = polars_module
+        version = str(getattr(pl, "__version__", "unknown"))
+        _validate_polars_version(version)
         self._pl = pl
         self.root = root
         self.dataset_revision = dataset_revision
+        self.polars_version = version
+        self.validate_remote_backend = bool(validate_remote_backend)
+        self._backend_validated = False
+
+    @property
+    def is_remote(self) -> bool:
+        return self.root is None or str(self.root).startswith("hf://")
+
+    @property
+    def backend_validation_status(self) -> str:
+        if not self.is_remote:
+            return "local_source_not_remote_sentinel_tested"
+        return "passed" if self._backend_validated else "pending"
 
     def query(
         self,
         score_set: GPNStarScoreSet,
         alleles: Sequence[GenomicAllele],
     ) -> dict[str, GPNStarScore]:
-        pl = self._pl
-        rows = []
-        for allele in alleles:
-            rows.append(
-                {
-                    "allele_id": allele.allele_id,
-                    "chrom": _chromosome_token(allele.chromosome),
-                    "pos": allele.position_1based,
-                    "ref": allele.reference,
-                    "alt": allele.alternate,
-                }
-            )
-        if not rows:
+        if not alleles:
             return {}
-        variants = pl.DataFrame(rows)
+        if self.is_remote and self.validate_remote_backend:
+            self._validate_remote_sentinel()
+
+        by_chromosome: dict[str, list[GenomicAllele]] = {}
+        for allele in alleles:
+            by_chromosome.setdefault(_chromosome_token(allele.chromosome), []).append(
+                allele
+            )
+
         results: dict[str, GPNStarScore] = {}
-        for chromosome in variants.get_column("chrom").unique(maintain_order=True):
-            chromosome_variants = variants.filter(pl.col("chrom") == chromosome)
-            positions = chromosome_variants.get_column("pos").unique().to_list()
-            path = self._parquet_path(score_set, str(chromosome))
-            scores = (
+        for chromosome, chromosome_alleles in sorted(by_chromosome.items()):
+            positions = sorted({item.position_1based for item in chromosome_alleles})
+            rows = self._read_score_rows(score_set, chromosome, positions)
+            exact = _index_score_rows(rows)
+            for allele in chromosome_alleles:
+                score = exact.get(_allele_key(allele))
+                if score is None:
+                    continue
+                if allele.allele_id in results:
+                    raise AnnotationError(
+                        f"duplicate GPN-Star score row for allele {allele.allele_id}"
+                    )
+                results[allele.allele_id] = score
+        return results
+
+    def _read_score_rows(
+        self,
+        score_set: GPNStarScoreSet,
+        chromosome: str,
+        positions: Sequence[int],
+    ) -> list[dict[str, object]]:
+        pl = self._pl
+        path = self._parquet_path(score_set, chromosome)
+        try:
+            frame = (
                 pl.scan_parquet(path)
                 .select(
                     "chrom",
@@ -244,32 +305,63 @@ class GPNStarPolarsReader(GPNStarReader):
                     "llr_calibrated",
                     "abs_llr_calibrated",
                 )
-                .filter(pl.col("pos").is_in(positions))
-            )
-            joined = (
-                chromosome_variants.lazy()
-                .join(scores, on=["chrom", "pos", "ref", "alt"], how="left")
+                .filter(pl.col("pos").is_in(list(positions)))
                 .collect(engine="streaming")
             )
-            for row in joined.to_dicts():
-                llr = row.get("llr_calibrated")
-                abs_llr = row.get("abs_llr_calibrated")
-                if llr is None or abs_llr is None:
-                    continue
-                allele_id = str(row["allele_id"])
-                if allele_id in results:
-                    raise AnnotationError(
-                        f"duplicate GPN-Star score row for allele {allele_id}"
-                    )
-                results[allele_id] = GPNStarScore(
-                    chromosome=str(row["chrom"]),
-                    position_1based=int(row["pos"]),
-                    reference=str(row["ref"]).upper(),
-                    alternate=str(row["alt"]).upper(),
-                    llr_calibrated=float(llr),
-                    abs_llr_calibrated=float(abs_llr),
-                )
-        return results
+        except Exception as exc:  # optional backend exceptions vary by version
+            raise AnnotationError(
+                "GPN-Star Parquet query failed for "
+                f"{score_set.short_name} chromosome {chromosome}: {exc}"
+            ) from exc
+        rows = frame.to_dicts()
+        if not isinstance(rows, list):
+            raise AnnotationError("GPN-Star Polars backend returned a non-list result")
+        return rows
+
+    def _validate_remote_sentinel(self) -> None:
+        if self._backend_validated:
+            return
+        score_set = next(
+            item for item in GPN_STAR_SCORE_SETS if item.short_name == "mammalian"
+        )
+        sentinel = GPN_STAR_SENTINEL
+        rows = self._read_score_rows(
+            score_set,
+            str(sentinel["chrom"]),
+            [int(sentinel["pos"])],
+        )
+        exact = _index_score_rows(rows)
+        key = (
+            str(sentinel["chrom"]),
+            int(sentinel["pos"]),
+            str(sentinel["ref"]),
+            str(sentinel["alt"]),
+        )
+        score = exact.get(key)
+        if score is None:
+            raise AnnotationError(
+                "GPN-Star remote backend self-test failed: the official "
+                "mammalian sentinel 21:5010065 T>A was not returned. This is "
+                "a backend/read-path failure, not evidence that a requested "
+                "variant is absent."
+            )
+        if not math.isclose(
+            score.llr_calibrated,
+            float(sentinel["llr_calibrated"]),
+            rel_tol=0.0,
+            abs_tol=0.002,
+        ) or not math.isclose(
+            score.abs_llr_calibrated,
+            float(sentinel["abs_llr_calibrated"]),
+            rel_tol=0.0,
+            abs_tol=0.002,
+        ):
+            raise AnnotationError(
+                "GPN-Star remote backend self-test returned unexpected sentinel "
+                "values; refusing annotation until the pinned release is "
+                "revalidated"
+            )
+        self._backend_validated = True
 
     def _parquet_path(self, score_set: GPNStarScoreSet, chromosome: str) -> str:
         relative = Path(
@@ -296,6 +388,54 @@ class GPNStarPolarsReader(GPNStarReader):
                 )
             return str(found[0])
         return f"{self.root.rstrip('/')}/{relative.as_posix()}"
+
+
+
+def _validate_polars_version(version: str) -> None:
+    try:
+        numeric = tuple(int(part) for part in version.split(".")[:3])
+    except ValueError as exc:
+        raise AnnotationError(
+            f"could not determine a validated Polars version from {version!r}"
+        ) from exc
+    numeric = numeric + (0,) * (3 - len(numeric))
+    if not (
+        GPN_STAR_VALIDATED_POLARS_MIN
+        <= numeric
+        < GPN_STAR_VALIDATED_POLARS_MAX_EXCLUSIVE
+    ):
+        raise AnnotationError(
+            "GPN-Star remote lookup is validated with "
+            "polars>=1.42.1,<2. The installed version is "
+            f"{version}. Polars 2.x is blocked because live validation showed "
+            "a false missing-allele result for an official sentinel row."
+        )
+
+
+def _index_score_rows(
+    rows: Sequence[dict[str, object]],
+) -> dict[tuple[str, int, str, str], GPNStarScore]:
+    indexed: dict[tuple[str, int, str, str], GPNStarScore] = {}
+    for index, row in enumerate(rows, start=1):
+        try:
+            score = _score_from_mapping(row)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise AnnotationError(
+                f"invalid GPN-Star Parquet row {index}: {exc}"
+            ) from exc
+        if not math.isfinite(score.llr_calibrated) or not math.isfinite(
+            score.abs_llr_calibrated
+        ):
+            raise AnnotationError(
+                f"non-finite GPN-Star score at {score.key}"
+            )
+        if score.key in indexed:
+            raise AnnotationError(
+                "GPN-Star score table contains duplicate exact allele row: "
+                f"{score.key}"
+            )
+        indexed[score.key] = score
+    return indexed
 
 
 
@@ -345,6 +485,7 @@ def _select_reader(
         root_text,
         dataset_revision=dataset_revision,
     )
+
 
 def annotate_gpn_star(
     alleles: Sequence[GenomicAllele],
@@ -490,6 +631,13 @@ def annotate_gpn_star(
             ("dataset", GPN_STAR_DATASET),
             ("specification", GPN_STAR_SPECIFICATION),
             ("backend", reader.backend_name),
+            ("release_revision", GPN_STAR_RELEASE_REVISION),
+            ("parquet_revision", dataset_revision),
+            ("polars_version", str(getattr(reader, "polars_version", "not_used"))),
+            (
+                "backend_validation",
+                str(getattr(reader, "backend_validation_status", "not_applicable")),
+            ),
             ("score_sets", ",".join(item.score_set for item in selected)),
             ("coordinate_system", "GRCh38 one-based"),
             ("join_keys", "chrom,pos,ref,alt"),
@@ -561,6 +709,18 @@ def _score_from_mapping(row: dict[str, object]) -> GPNStarScore:
         llr_calibrated=float(row["llr_calibrated"]),
         abs_llr_calibrated=float(row["abs_llr_calibrated"]),
     )
+
+
+def polars_version_is_validated(version: str | None) -> bool:
+    """Return whether a Polars version is within the live-tested range."""
+
+    if version is None:
+        return False
+    try:
+        _validate_polars_version(version)
+    except AnnotationError:
+        return False
+    return True
 
 
 def installed_polars_version() -> str | None:

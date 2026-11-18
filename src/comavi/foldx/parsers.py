@@ -27,6 +27,7 @@ class ParsedEnergyTable:
     column_name: str
     row_labels: tuple[str, ...]
     legacy_fallback_used: bool = False
+    format_name: str = "named_header"
 
 
 @dataclass(frozen=True, slots=True)
@@ -203,16 +204,48 @@ def parse_buildmodel_contract(
 
 
 def parse_stability_energy(path: str | Path) -> ParsedEnergyTable:
-    """Parse one Stability total energy value."""
+    """Parse one Stability total energy value.
+
+    Real FoldX 5.1 can emit the documented 24-field energy decomposition as a
+    single headerless row.  That is a recognized output contract, not a
+    degraded parser fallback.  Shorter historical or mock rows remain
+    supported as an explicit legacy fallback and retain a warning at the
+    execution layer.
+    """
+
+    source = Path(path)
+    records = _read_records(source)
+    if len(records) == 1 and len(records[0]) == 24:
+        row = records[0]
+        label = row[0]
+        if not label.lower().endswith(".pdb"):
+            raise FoldXExecutionError(
+                "FoldX 5 headerless Stability row must begin with a PDB name: "
+                f"{source.name}"
+            )
+        numeric = tuple(_parse_finite(value, source) for value in row[1:])
+        residue_count = numeric[-1]
+        if residue_count <= 0 or not residue_count.is_integer():
+            raise FoldXExecutionError(
+                "FoldX 5 headerless Stability row has an invalid residue count: "
+                f"{source.name}"
+            )
+        return ParsedEnergyTable(
+            values=(numeric[0],),
+            column_name="Total Energy",
+            row_labels=(label,),
+            legacy_fallback_used=False,
+            format_name="foldx5_headerless_24_column",
+        )
 
     table = _parse_energy_table(
-        Path(path),
+        source,
         column_candidates=("totalenergy", "stability"),
         headerless_value_index=1,
     )
     if len(table.values) != 1:
         raise FoldXExecutionError(
-            f"Stability output must contain exactly one data row: {Path(path).name}"
+            f"Stability output must contain exactly one data row: {source.name}"
         )
     return table
 
@@ -392,6 +425,7 @@ def _parse_energy_table(
             column_name=f"legacy_column_{headerless_value_index + 1}",
             row_labels=(label,),
             legacy_fallback_used=True,
+            format_name="legacy_headerless",
         )
 
     header = records[header_index]

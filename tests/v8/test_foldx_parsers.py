@@ -158,3 +158,25 @@ class RealFoldX51ParserContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FoldXStabilityRealFormatTests(unittest.TestCase):
+    def test_real_foldx5_headerless_24_column_stability_is_recognized(self) -> None:
+        fixture = (
+            Path(__file__).parent
+            / "fixtures"
+            / "foldx5_stability_headerless_24.fxout"
+        )
+        parsed = parse_stability_energy(fixture)
+        self.assertEqual(parsed.values, (674.608,))
+        self.assertFalse(parsed.legacy_fallback_used)
+        self.assertEqual(parsed.format_name, "foldx5_headerless_24_column")
+        self.assertEqual(parsed.column_name, "Total Energy")
+
+    def test_malformed_24_column_stability_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "bad_ST.fxout"
+            tokens = ["not_a_pdb"] + ["0"] * 22 + ["1794"]
+            path.write_text("\t".join(tokens) + "\n", encoding="utf-8")
+            with self.assertRaises(FoldXExecutionError):
+                parse_stability_energy(path)
