@@ -2,8 +2,9 @@
 
 ## Status
 
-Proposed. It becomes Accepted when the PI locks
-`analysis_plans/DNA_axis_beta1_analysis_plan.yaml`. It builds on ADR 0012
+Accepted 2026-11-18, when the PI locked
+`analysis_plans/DNA_axis_beta1_analysis_plan.yaml` (hash recorded in
+`analysis_plans/DNA_axis_beta1_LOCK.json`). It builds on ADR 0012
 (geometry), ADR 0014 (`DNAContact`) and ADR 0015 (wild-type protein-DNA
 contract).
 
@@ -23,12 +24,14 @@ output. On 6LTJ, `RepairPDB` shifted the wild-type interaction energy from
 sensitive to coordinate preparation. Whether mutant-minus-wild-type
 *differences* are robust and informative has not been measured. Published
 evaluations of structure-based predictors on independent protein-mutation
-sets report modest correlations (roughly r = 0.2-0.4), so the outcome is not
-assured.
+test sets report modest correlations (Pearson r about 0.17-0.51), so the
+outcome is not assured.
 
 ## Decision
 
-1. **Axis.** Add a fourth, separate mechanism axis, `dna_binding`:
+1. **Axis.** Add a fourth, separate mechanism axis, `dna_binding`, computed
+   on the biological assembly with the substitution in every copy of the
+   mutated protein entity:
    - the mean over 5 replicates of FoldX `AnalyseComplex` IE(mutant) minus
      IE(matched WT);
    - explicit reviewed protein-versus-DNA groups;

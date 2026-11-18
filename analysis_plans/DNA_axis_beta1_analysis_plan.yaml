@@ -1,14 +1,15 @@
 analysis_id: COMAVI-DNA-axis-beta1-2026-11-17
-status: draft_pending_PI_lock
-# Lock procedure: the PI reviews this file and ADR 0020. At lock, `status`
-# becomes locked_before_validation_run and the SHA-256 of this file and of the
-# curated validation set are recorded under `lock`. No mutant protein-DNA FoldX
-# calculation on the validation set may run before the lock.
+status: locked_before_validation_run
+# Locked 2026-11-18 after PI review and a scientific-accuracy audit. The
+# SHA-256 of this file is recorded in analysis_plans/DNA_axis_beta1_LOCK.json
+# (kept separately so the file does not have to contain its own hash) and is
+# enforced by tests/v8/test_dna_axis_plan_lock.py. Any later change is a dated
+# amendment recorded in that lock file. The validation set is frozen and
+# hashed in the same lock file before any mutant protein-DNA FoldX run.
 lock:
-  plan_sha256: null
-  validation_set_sha256: null
-  locked_by: null
-  locked_at: null
+  record: analysis_plans/DNA_axis_beta1_LOCK.json
+  locked_by: Luke Arnce (PI), approved in review 2026-11-18
+  locked_at: 2026-11-18
 
 purpose:
   question: >-
@@ -27,6 +28,21 @@ axis_definition:
   groups: explicit reviewed protein group(s) versus explicit DNA chain group (ADR 0015)
   primary_state: repaired coordinates (RepairPDB on the complete analysis view)
   sensitivity_state: prepared (unrepaired) coordinates, mandatory
+  analysis_view: >-
+    Built from the biological assembly that contains the protein-DNA complex
+    (COMAVI assembly realization), not from the asymmetric unit. If the
+    asymmetric unit holds several independent complexes, exactly one complex
+    is used, recorded by chain identity.
+  oligomer_rule: >-
+    The substitution is introduced into every copy of the mutated protein
+    entity in the analysis view (e.g. both subunits of a homodimer), because
+    the measured mutant protein carries it in every subunit. Single-copy
+    mutation is reported as a sensitivity analysis for homo-oligomers.
+  foldx_parameters: >-
+    FoldX 5.1 defaults identical to the COMAVI protein axes: temperature 298 K,
+    pH 7.0, ionStrength 0.05 M, moveNeighbours true. These are fixed and not
+    matched to each assay's buffer, which is a stated limitation for
+    salt-sensitive protein-DNA electrostatics.
   mutant_models: FoldX BuildModel in the DNA-bound view, numberOfRuns = 5
   wild_type_reference: matched BuildModel WT_ models of the same run index
   per_replicate_value: IE(mutant_i) - IE(WT_i), kcal/mol
@@ -50,8 +66,32 @@ axis_definition:
     role: stratification and, under decision rule D2, a reporting gate
 
 measured_outcome:
-  quantity: ddG_exp = R * T * ln(Kd_mutant / Kd_wild_type), kcal/mol
+  quantity: >-
+    ddG_exp = R * T * ln(Kd_mutant / Kd_wild_type), kcal/mol, or the
+    published ddG where the source reports ddG directly
   temperature: reported assay temperature, else 298.15 K
+  interpretation: >-
+    A measured binding change can include indirect effects (mutant
+    destabilization or misfolding lowering the active fraction), whereas
+    dna_binding models interaction energy only. Exploratory, non-gating
+    analysis: whether adding complex_folding_with_dna improves the rank
+    association with ddG_exp.
+  provenance_levels:
+    primary: >-
+      Wild-type and mutant values traced to the original publication, with
+      the method and conditions recorded (target for every entry).
+    secondary: >-
+      Value taken from a published curated benchmark (e.g. PremPDI S219,
+      Zhang et al. 2018) whose primary reference is not yet traced.
+    policy: >-
+      Both levels are eligible for the primary population. A sensitivity
+      analysis restricted to primary-provenance entries is always reported,
+      and if it falls a tier below the full-population result, the reported
+      tier is the lower one.
+  structure_assay_dna_match: >-
+    For each entry, record whether the assay DNA matches the DNA in the
+    structure (identical, same site with different flanks, or different
+    site). Reported descriptively.
   sign_convention: positive = weaker binding
   censoring: >-
     A mutant reported as non-binding at the assay limit is assigned
@@ -64,7 +104,9 @@ populations:
     - double-stranded DNA ligand
     - experimental structure of the same protein-DNA complex (X-ray <= 3.0 A or
       cryo-EM <= 3.5 A) containing the mutated residue and the bound site
-    - wild-type and mutant Kd (or dG) from the same publication, method and conditions
+    - wild-type and mutant Kd (or dG) from the same publication, method and
+      conditions (verified for primary-provenance entries; taken from the
+      curating benchmark for secondary entries, see provenance_levels)
     - quantitative method in {EMSA, filter binding, fluorescence anisotropy or
       polarization, SPR, ITC, BLI}
   exclusion:
@@ -153,15 +195,26 @@ decision_rules:
     strong:
       spearman_rho_min: 0.45
       auroc_min: 0.75
-      anchor: in-distribution performance of the best trained protein-DNA predictors
+      anchor: >-
+        Upper end of trained predictors on independent protein-mutation test
+        sets (PremPDI r = 0.51 and SAMPDI r = 0.42 on MPD96, iDLDDG study);
+        cross-validated performance of those predictors is higher (about 0.7)
     moderate:
       spearman_rho_min: 0.30
       auroc_min: 0.65
-      anchor: PremPDI on an independent protein-mutation set (r = 0.36)
+      anchor: PremPDI on an independent protein-mutation set (r = 0.36, SAMPDI-3Dv2 comparison)
     weak:
       spearman_rho_min: 0.15
       auroc_min: 0.58
-      anchor: FoldX alone on a blind protein-DNA set (r = 0.17)
+      anchor: >-
+        Lowest independent-test value reported for a structure-based
+        protein-mutation predictor (SAMPDI-3D r = 0.17, SAMPDI-3Dv2
+        comparison). FoldX alone reached r = 0.17 on DNA-base mutations in
+        the SAMPDI-3D study; no published FoldX value for protein mutations
+        was located.
+    anchor_note: >-
+      The anchors are published Pearson r values; the tiers are applied to
+      Spearman rho, which is robust to outliers. Pearson r is also reported.
     common_requirement: >-
       Bootstrap 95% lower bound of rho > 0 and of AUROC > 0.50 (system-clustered)
     none: >-
@@ -209,10 +262,26 @@ decision_rules:
       geometry plus qualitative DNAContact membership, and the result is
       reported as a negative or underpowered validation.
   threshold_rationale: >-
-    Physics- and structure-based predictors typically reach Pearson r of
-    about 0.2-0.4 on independent protein-mutation sets (FoldX 0.17 on a blind
-    set in the SAMPDI-3D study; PremPDI 0.36 in the SAMPDI-3Dv2 comparison).
-    The tiers are anchored to that observed range.
+    Structure-based predictors reach Pearson r of about 0.17-0.51 on
+    independent protein-mutation test sets (SAMPDI-3D 0.17 and PremPDI 0.36
+    in the SAMPDI-3Dv2 comparison; SAMPDI 0.42 and PremPDI 0.51 on MPD96).
+    The tiers span that observed range.
+  multiplicity: >-
+    Only the primary population (D1) and the 4.5 A interface stratum (D2,
+    D2b) enter decisions. All other strata, thresholds and comparators are
+    descriptive and are not used to select a favourable result.
+  partial_correlation_method: >-
+    Rank-transform both variables and the contact count, residualize each
+    on the contact count by least squares, and take Pearson r of the
+    residuals; bootstrap as above.
+  system_definition_sensitivity: >-
+    Primary: one system per UniProt accession set. Sensitivity: systems
+    merged when their DNA-binding chains share >= 30% sequence identity (for
+    example homologous HIN or ETS domains), with the bootstrap rerun on the
+    merged clusters.
+  comparator_coordinates: >-
+    Geometry comparators are computed on the same repaired analysis view
+    used for FoldX.
 
 software_fields:
   - comavi engine version and commit
