@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import tempfile
@@ -19,6 +21,7 @@ from comavi.annotations import (
     load_annotation_manifest,
     load_verified_genomic_alleles,
     load_verified_protein_substitutions,
+    probe_gpn_star_remote,
     write_annotation_bundle,
 )
 from comavi.cli import main
@@ -471,9 +474,40 @@ class AnnotationProviderTests(unittest.TestCase):
             self.assertTrue((root / "scores" / "annotation_manifest.json").is_file())
             self.assertEqual(main(["doctor", "--json"]), 0)
 
+    def test_cli_doctor_live_gpn_reports_pass(self) -> None:
+        payload = {
+            "status": "pass",
+            "provider": "GPN-Star",
+            "score_sets": [
+                {"score_set": item.short_name, "status": "pass"}
+                for item in GPN_STAR_SCORE_SETS
+            ],
+        }
+        with mock.patch("comavi.cli.probe_gpn_star_remote", return_value=payload):
+            with mock.patch("comavi.cli.installed_polars_version", return_value="2.1.0"):
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    return_code = main(["doctor", "--live-gpn-star", "--json"])
+        self.assertEqual(return_code, 0)
+        report = json.loads(output.getvalue())
+        gpn = report["capabilities"]["gpn_star_remote"]
+        self.assertEqual(gpn["status"], "live_model_specific_sentinels_passed")
+        self.assertEqual(gpn["live_probe"]["status"], "pass")
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_cli_doctor_live_gpn_fails_closed(self) -> None:
+        with mock.patch(
+            "comavi.cli.probe_gpn_star_remote",
+            side_effect=AnnotationError("remote sentinel unavailable"),
+        ):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                return_code = main(["doctor", "--live-gpn-star", "--json"])
+        self.assertEqual(return_code, 3)
+        report = json.loads(output.getvalue())
+        gpn = report["capabilities"]["gpn_star_remote"]
+        self.assertEqual(gpn["status"], "live_model_specific_sentinel_failed")
+        self.assertIn("unavailable", gpn["live_probe"]["failure_reason"])
+
 
 
 class _FakePolarsModule:
@@ -481,24 +515,55 @@ class _FakePolarsModule:
         self.__version__ = version
 
 
+def _sentinel_rows(score_set_name: str) -> list[dict[str, object]]:
+    if score_set_name == "vertebrate":
+        return [
+            {
+                "chrom": "21",
+                "pos": 5_010_065,
+                "ref": "T",
+                "alt": alternate,
+                "llr_calibrated": llr,
+                "abs_llr_calibrated": absolute,
+            }
+            for alternate, llr, absolute in (
+                ("A", -1.774, 1.774),
+                ("C", -1.550, 1.550),
+                ("G", -1.670, 1.670),
+            )
+        ]
+    if score_set_name in {"mammalian", "primate"}:
+        offset = 0.1 if score_set_name == "mammalian" else 0.2
+        return [
+            {
+                "chrom": "21",
+                "pos": 5_010_129,
+                "ref": "A",
+                "alt": alternate,
+                "llr_calibrated": llr + offset,
+                "abs_llr_calibrated": absolute + offset,
+            }
+            for alternate, llr, absolute in (
+                ("C", -1.0, 1.0),
+                ("G", -2.0, 2.0),
+                ("T", -3.0, 3.0),
+            )
+        ]
+    return []
+
+
 class _SentinelPolarsReader:
-    """Mixin-style deterministic row source for Polars reader contract tests."""
+    """Mixin-style deterministic row source for remote contract tests."""
 
     requested: list[tuple[str, str, tuple[int, ...]]]
 
     def _read_score_rows(self, score_set, chromosome, positions):
         self.requested.append((score_set.short_name, chromosome, tuple(positions)))
-        if chromosome == "21" and 5_010_065 in positions:
-            return [
-                {
-                    "chrom": "21",
-                    "pos": 5_010_065,
-                    "ref": "T",
-                    "alt": "A",
-                    "llr_calibrated": -1.774,
-                    "abs_llr_calibrated": 1.774,
-                }
-            ]
+        expected_position = (
+            5_010_065 if score_set.short_name == "vertebrate" else 5_010_129
+        )
+        if chromosome == "21" and expected_position in positions:
+            return _sentinel_rows(score_set.short_name)
         if chromosome == "1" and 1_425_822 in positions:
             return [
                 {
@@ -518,8 +583,8 @@ class _ValidatedFakePolarsReader(
     __import__("comavi.annotations.gpn_star", fromlist=["GPNStarPolarsReader"])
     .GPNStarPolarsReader,
 ):
-    def __init__(self) -> None:
-        super().__init__(polars_module=_FakePolarsModule("1.42.1"))
+    def __init__(self, version: str = "1.42.1") -> None:
+        super().__init__(polars_module=_FakePolarsModule(version))
         self.requested = []
 
 
@@ -534,19 +599,62 @@ class _MissingSentinelPolarsReader(
         return []
 
 
+class _IncompleteSentinelPolarsReader(_ValidatedFakePolarsReader):
+    def _read_score_rows(self, score_set, chromosome, positions):
+        rows = super()._read_score_rows(score_set, chromosome, positions)
+        if chromosome == "21":
+            return rows[:2]
+        return rows
+
+
 class GPNStarBackendRegressionTests(unittest.TestCase):
-    def test_polars_2_is_blocked_after_live_false_missing_result(self) -> None:
+    def test_remote_probe_validates_every_model_specific_sentinel(self) -> None:
+        reader = _ValidatedFakePolarsReader(version="2.1.0")
+        report = probe_gpn_star_remote(reader=reader)
+        self.assertEqual(report["status"], "pass")
+        self.assertEqual(
+            [item["score_set"] for item in report["score_sets"]],
+            ["vertebrate", "mammalian", "primate"],
+        )
+        self.assertTrue(
+            all(item["row_count"] == 3 for item in report["score_sets"])
+        )
+        self.assertEqual(
+            reader.requested,
+            [
+                ("vertebrate", "21", (5_010_065,)),
+                ("mammalian", "21", (5_010_129,)),
+                ("primate", "21", (5_010_129,)),
+            ],
+        )
+
+    def test_remote_probe_reports_one_model_failure_without_masking_others(self) -> None:
+        reader = _IncompleteSentinelPolarsReader()
+        report = probe_gpn_star_remote(reader=reader)
+        self.assertEqual(report["status"], "fail")
+        self.assertEqual(
+            [item["status"] for item in report["score_sets"]],
+            ["fail", "fail", "fail"],
+        )
+        self.assertTrue(
+            all(
+                "three alternate-allele rows" in (item["failure_reason"] or "")
+                for item in report["score_sets"]
+            )
+        )
+
+    def test_polars_2_is_allowed_but_still_requires_live_validation(self) -> None:
         from comavi.annotations import GPNStarPolarsReader
 
-        with self.assertRaisesRegex(AnnotationError, "Polars 2.x is blocked"):
-            GPNStarPolarsReader(polars_module=_FakePolarsModule("2.1.0"))
+        reader = GPNStarPolarsReader(polars_module=_FakePolarsModule("2.1.0"))
+        self.assertEqual(reader.backend_validation_status, "pending")
 
-    def test_remote_backend_sentinel_passes_before_exact_lookup(self) -> None:
+    def test_mammalian_uses_its_own_shard_boundary_sentinel(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             normalized = _normalization_bundle(root)
             alleles = load_verified_genomic_alleles(normalized)
-            reader = _ValidatedFakePolarsReader()
+            reader = _ValidatedFakePolarsReader(version="2.1.0")
             bundle = annotate_gpn_star(
                 alleles,
                 input_manifest_sha256=alleles.manifest_sha256,
@@ -556,11 +664,53 @@ class GPNStarBackendRegressionTests(unittest.TestCase):
         values = {item.score_name: item.numeric_value for item in bundle.results}
         self.assertEqual(values["llr_calibrated"], -4.75)
         self.assertEqual(values["abs_llr_calibrated"], 0.213)
-        self.assertEqual(reader.backend_validation_status, "passed")
-        self.assertEqual(reader.requested[0][0:2], ("mammalian", "21"))
+        self.assertEqual(reader.backend_validation_status, "passed:mammalian")
+        self.assertEqual(
+            reader.requested[0],
+            ("mammalian", "21", (5_010_129,)),
+        )
         self.assertEqual(reader.requested[1][0:2], ("mammalian", "1"))
 
-    def test_missing_official_sentinel_becomes_provider_error_not_absence(self) -> None:
+    def test_vertebrate_exact_dataset_card_sentinel_is_preserved(self) -> None:
+        reader = _ValidatedFakePolarsReader()
+        reader.query(GPN_STAR_SCORE_SETS[0], [])
+        # Empty user queries intentionally skip remote access.
+        self.assertEqual(reader.backend_validation_status, "pending")
+        from comavi.domain import GenomeBuild, GenomicAllele
+
+        allele = GenomicAllele(
+            genome_build=GenomeBuild.GRCH38,
+            chromosome="1",
+            position_1based=1_425_822,
+            reference="C",
+            alternate="G",
+        )
+        reader.query(GPN_STAR_SCORE_SETS[0], [allele])
+        self.assertEqual(reader.backend_validation_status, "passed:vertebrate")
+        self.assertEqual(
+            reader.requested[0],
+            ("vertebrate", "21", (5_010_065,)),
+        )
+
+    def test_primate_uses_model_specific_boundary_sentinel(self) -> None:
+        reader = _ValidatedFakePolarsReader()
+        from comavi.domain import GenomeBuild, GenomicAllele
+
+        allele = GenomicAllele(
+            genome_build=GenomeBuild.GRCH38,
+            chromosome="1",
+            position_1based=1_425_822,
+            reference="C",
+            alternate="G",
+        )
+        reader.query(GPN_STAR_SCORE_SETS[2], [allele])
+        self.assertEqual(reader.backend_validation_status, "passed:primate")
+        self.assertEqual(
+            reader.requested[0],
+            ("primate", "21", (5_010_129,)),
+        )
+
+    def test_missing_model_specific_sentinel_is_provider_error(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             normalized = _normalization_bundle(root)
@@ -572,5 +722,23 @@ class GPNStarBackendRegressionTests(unittest.TestCase):
                 reader=_MissingSentinelPolarsReader(),
             )
         self.assertEqual(bundle.results[0].status.value, "provider_error")
-        self.assertIn("sentinel", bundle.results[0].failure_reason)
+        self.assertIn("mammalian", bundle.results[0].failure_reason)
         self.assertEqual(bundle.issues[0].code, "gpn_star_query_failed")
+
+    def test_incomplete_three_alternate_sentinel_is_provider_error(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            normalized = _normalization_bundle(root)
+            alleles = load_verified_genomic_alleles(normalized)
+            bundle = annotate_gpn_star(
+                alleles,
+                input_manifest_sha256=alleles.manifest_sha256,
+                score_sets=(GPN_STAR_SCORE_SETS[2],),
+                reader=_IncompleteSentinelPolarsReader(),
+            )
+        self.assertEqual(bundle.results[0].status.value, "provider_error")
+        self.assertIn("three alternate-allele rows", bundle.results[0].failure_reason)
+
+
+if __name__ == "__main__":
+    unittest.main()

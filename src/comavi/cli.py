@@ -25,6 +25,7 @@ from .annotations import (
     annotate_gpn_star,
     installed_polars_version,
     polars_version_is_validated,
+    probe_gpn_star_remote,
     load_verified_genomic_alleles,
     load_verified_protein_substitutions,
     score_sets_from_names,
@@ -1040,6 +1041,14 @@ def _build_parser() -> argparse.ArgumentParser:
         "doctor",
         help="Report optional runtime capabilities without exposing secrets",
     )
+    doctor.add_argument(
+        "--live-gpn-star",
+        action="store_true",
+        help=(
+            "Run the pinned model-specific GPN-Star remote sentinel checks; "
+            "this performs network reads but does not annotate user variants"
+        ),
+    )
     doctor.add_argument("--json", action="store_true")
     return parser
 
@@ -1998,6 +2007,38 @@ def _run_doctor(args: argparse.Namespace) -> int:
     key_present = bool(os.environ.get(ALPHAGENOME_API_KEY_ENV))
     polars_version = installed_polars_version()
     alphagenome_installed = importlib.util.find_spec("alphagenome") is not None
+    gpn_capability: dict[str, object] = {
+        "available": polars_version_is_validated(polars_version),
+        "polars_version": polars_version,
+        "status": (
+            "installed_requires_live_sentinel_test"
+            if polars_version_is_validated(polars_version)
+            else (
+                "unsupported_polars_version"
+                if polars_version is not None
+                else "install_optional_annotations_extra"
+            )
+        ),
+    }
+    live_gpn_status: str | None = None
+    if args.live_gpn_star:
+        try:
+            live_probe = probe_gpn_star_remote()
+        except AnnotationError as exc:
+            live_probe = {
+                "status": "fail",
+                "failure_reason": str(exc),
+                "score_sets": [],
+            }
+        live_gpn_status = str(live_probe.get("status", "fail"))
+        gpn_capability["live_probe"] = live_probe
+        gpn_capability["available"] = live_gpn_status == "pass"
+        gpn_capability["status"] = (
+            "live_model_specific_sentinels_passed"
+            if live_gpn_status == "pass"
+            else "live_model_specific_sentinel_failed"
+        )
+
     report = {
         "engine_version": ENGINE_VERSION,
         "python_version": sys.version.split()[0],
@@ -2009,19 +2050,7 @@ def _run_doctor(args: argparse.Namespace) -> int:
                 "path_disclosed": False,
                 "status": "inspect_runtime_before_scoring",
             },
-            "gpn_star_remote": {
-                "available": polars_version_is_validated(polars_version),
-                "polars_version": polars_version,
-                "status": (
-                    "installed_requires_live_sentinel_test"
-                    if polars_version_is_validated(polars_version)
-                    else (
-                        "unsupported_polars_version"
-                        if polars_version is not None
-                        else "install_optional_annotations_extra"
-                    )
-                ),
-            },
+            "gpn_star_remote": gpn_capability,
             "alphamissense_import": {
                 "available": True,
                 "status": "ready_for_exact_local_export",
@@ -2052,7 +2081,7 @@ def _run_doctor(args: argparse.Namespace) -> int:
         print(f"COMAVI doctor: {ENGINE_VERSION}")
         for name, details in report["capabilities"].items():
             print(f"- {name}: {details['status']}")
-    return 0
+    return 3 if args.live_gpn_star and live_gpn_status != "pass" else 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:

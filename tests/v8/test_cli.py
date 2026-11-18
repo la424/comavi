@@ -34,7 +34,7 @@ class CliTests(unittest.TestCase):
         )
         self.assertEqual(
             payload["gpn_star_specification"],
-            "GPN-Star-precomputed-GRCh38-SNV-v1",
+            "GPN-Star-precomputed-GRCh38-SNV-v2",
         )
         self.assertEqual(
             payload["alphagenome_atlas_specification"],

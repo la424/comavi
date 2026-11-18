@@ -113,7 +113,8 @@ The active foundation now establishes:
 48. Optional AlphaGenome Atlas annotation through the official client, with
     long-form track metadata and explicit missing-credential behavior.
 49. A capability doctor that reports optional dependencies without exposing
-    executable paths, API keys, or secret values.
+    executable paths, API keys, or secret values, with an opt-in
+    `--live-gpn-star` check for all three model-specific remote sentinels.
 50. An eight-variant PDB 6LTJ BAF pilot that runs five ARP-module variants
     through the verified protein FoldX contract and retains DNA geometry only
     for three ATPase-region variants.

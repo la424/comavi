@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Accepted, as amended by ADR 0018.
 
 ## Context
 
@@ -22,6 +22,6 @@ absence.
 ## Consequences
 
 - Remote lookups fail closed when compatibility is uncertain.
-- Polars 2.x is temporarily excluded until validated explicitly.
+- Compatibility is established by a live, score-set-specific sentinel rather than by a cross-model example.
 - Annotation provenance records the backend and compatibility state.
 - Local mirrors remain supported but are not mislabeled as remotely validated.

@@ -38,6 +38,14 @@ context; they are not pathogenicity classifications or experimental truth.
 AlphaMissense and Franklin import paths passed. AlphaGenome correctly returned
 its explicit missing-credential state because no API key was present.
 
+
+> **PR-15 correction:** The allele `21:5010065 T>A` is an exact vertebrate
+> example, not a mammalian sentinel. The release manifest places the mammalian
+> chr21 lower bound at `5,010,129`. The empty PR-13 and PR-14 mammalian queries
+> were therefore correct cross-model absences, not evidence of a Polars 2.x or
+> Polars 1.44.x read defect. ADR 0018 supersedes the version-blocking conclusion
+> below while preserving this document as the historical PR-14 review record.
+
 ## GPN-Star finding and correction
 
 The PR-13 runner installed Polars 2.1.0 under the broad original dependency

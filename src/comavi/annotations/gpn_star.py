@@ -33,10 +33,19 @@ GPN_STAR_RELEASE_REVISION = "cdaa131f2a105fae804ffdba9c67a7f128e69f70"
 GPN_STAR_PARQUET_REVISION = "5c799b2ec6aa089f0caa8294ae72adb4510f81ae"
 # Backwards-compatible name used by the initial v8 provider API.
 GPN_STAR_DATASET_REVISION = GPN_STAR_PARQUET_REVISION
-GPN_STAR_PROVIDER_VERSION = "2"
+GPN_STAR_PROVIDER_VERSION = "3"
+GPN_STAR_RELEASE_MANIFEST_SHA256 = (
+    "4c118ecd2deeeaa43b5a1cc6f90c510183a2feda9ba47862201437ec28f4033e"
+)
 GPN_STAR_VALIDATED_POLARS_MIN = (1, 42, 1)
-GPN_STAR_VALIDATED_POLARS_MAX_EXCLUSIVE = (2, 0, 0)
+# Compatibility is decided by a live, score-set-specific sentinel.  The first
+# failed external runs used a sentinel from the vertebrate table against the
+# mammalian table; they did not demonstrate a Polars 2 incompatibility.
+GPN_STAR_VALIDATED_POLARS_MAX_EXCLUSIVE = (3, 0, 0)
+# Backwards-compatible exact example from the official dataset card.  This row
+# belongs to the vertebrate score set, whose chr21 shard starts at 5,010,065.
 GPN_STAR_SENTINEL = {
+    "score_set": "vertebrate",
     "chrom": "21",
     "pos": 5_010_065,
     "ref": "T",
@@ -76,6 +85,109 @@ GPN_STAR_SCORE_SETS = (
         evolutionary_scope="243-species primate",
     ),
 )
+
+
+@dataclass(frozen=True, slots=True)
+class GPNStarRemoteSentinel:
+    """One score-set-specific remote Parquet read-path check.
+
+    The official release manifest shows that the three human models do not
+    begin at the same chr21 coordinate.  A sentinel is therefore tied to one
+    score set and can never be reused across models.
+    """
+
+    score_set_short_name: str
+    chromosome: str
+    position_1based: int
+    shard_sha256: str
+    shard_size: int
+    shard_rows: int
+    coordinate_min: int
+    coordinate_max: int
+    exact_reference: str | None = None
+    exact_alternate: str | None = None
+    exact_llr_calibrated: float | None = None
+    exact_abs_llr_calibrated: float | None = None
+
+    @property
+    def has_exact_value_contract(self) -> bool:
+        values = (
+            self.exact_reference,
+            self.exact_alternate,
+            self.exact_llr_calibrated,
+            self.exact_abs_llr_calibrated,
+        )
+        return all(value is not None for value in values)
+
+
+GPN_STAR_REMOTE_SENTINELS = {
+    "vertebrate": GPNStarRemoteSentinel(
+        score_set_short_name="vertebrate",
+        chromosome="21",
+        position_1based=5_010_065,
+        shard_sha256=(
+            "fe6afc3fb2bbe874286ab21dbbd4ea180a6475fbed51c764b3e586f56f60aac3"
+        ),
+        shard_size=795_947_127,
+        shard_rows=120_246_273,
+        coordinate_min=5_010_065,
+        coordinate_max=46_699_919,
+        exact_reference="T",
+        exact_alternate="A",
+        exact_llr_calibrated=-1.774,
+        exact_abs_llr_calibrated=1.774,
+    ),
+    "mammalian": GPNStarRemoteSentinel(
+        score_set_short_name="mammalian",
+        chromosome="21",
+        position_1based=5_010_129,
+        shard_sha256=(
+            "9993101c6d69d15f2bb21a9ebf19271ccb42ffda862a8d574ab333b1e4c8e9b3"
+        ),
+        shard_size=799_372_052,
+        shard_rows=120_226_689,
+        coordinate_min=5_010_129,
+        coordinate_max=46_699_855,
+    ),
+    "primate": GPNStarRemoteSentinel(
+        score_set_short_name="primate",
+        chromosome="21",
+        position_1based=5_010_129,
+        shard_sha256=(
+            "b47629bf1386d3561466d42bd24e77463065aea0213d4004d3977c41b2aedd56"
+        ),
+        shard_size=797_107_386,
+        shard_rows=120_226_689,
+        coordinate_min=5_010_129,
+        coordinate_max=46_699_855,
+    ),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class GPNStarRemoteProbeResult:
+    """One score-set-specific live remote health result."""
+
+    score_set_short_name: str
+    model_name: str
+    status: str
+    chromosome: str
+    position_1based: int
+    row_count: int
+    exact_value_contract: bool
+    failure_reason: str | None = None
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "score_set": self.score_set_short_name,
+            "model": self.model_name,
+            "status": self.status,
+            "chromosome": self.chromosome,
+            "position_1based": self.position_1based,
+            "row_count": self.row_count,
+            "exact_value_contract": self.exact_value_contract,
+            "failure_reason": self.failure_reason,
+        }
 
 
 @dataclass(frozen=True, slots=True)
@@ -205,13 +317,13 @@ class GPNStarCSVReader(GPNStarReader):
 
 
 class GPNStarPolarsReader(GPNStarReader):
-    """Query canonical Parquet shards with a validated Polars 1.x backend.
+    """Query canonical Parquet shards behind model-specific live sentinels.
 
-    The first public macOS validation installed Polars 2.1.0 and returned an
-    empty exact-allele match for a row that is present in the official GPN-Star
-    release.  Until Polars 2.x is validated against the immutable sentinel row,
-    COMAVI fails closed rather than converting a backend problem into a false
-    ``not_available`` result.
+    The first external checks accidentally queried the official vertebrate
+    example against the mammalian shard.  Because the model windows produce
+    different chromosome bounds, that cross-model lookup was correctly empty.
+    Every remote score set now validates its own pinned shard boundary before
+    user absence can be interpreted as ``not_available``.
     """
 
     backend_name = "polars_parquet"
@@ -242,7 +354,8 @@ class GPNStarPolarsReader(GPNStarReader):
         self.dataset_revision = dataset_revision
         self.polars_version = version
         self.validate_remote_backend = bool(validate_remote_backend)
-        self._backend_validated = False
+        self._validated_score_sets: set[str] = set()
+        self._sentinel_scores: dict[str, tuple[GPNStarScore, ...]] = {}
 
     @property
     def is_remote(self) -> bool:
@@ -252,7 +365,10 @@ class GPNStarPolarsReader(GPNStarReader):
     def backend_validation_status(self) -> str:
         if not self.is_remote:
             return "local_source_not_remote_sentinel_tested"
-        return "passed" if self._backend_validated else "pending"
+        if not self._validated_score_sets:
+            return "pending"
+        validated = ",".join(sorted(self._validated_score_sets))
+        return f"passed:{validated}"
 
     def query(
         self,
@@ -262,7 +378,7 @@ class GPNStarPolarsReader(GPNStarReader):
         if not alleles:
             return {}
         if self.is_remote and self.validate_remote_backend:
-            self._validate_remote_sentinel()
+            self.validate_remote_score_set(score_set)
 
         by_chromosome: dict[str, list[GenomicAllele]] = {}
         for allele in alleles:
@@ -318,50 +434,36 @@ class GPNStarPolarsReader(GPNStarReader):
             raise AnnotationError("GPN-Star Polars backend returned a non-list result")
         return rows
 
-    def _validate_remote_sentinel(self) -> None:
-        if self._backend_validated:
-            return
-        score_set = next(
-            item for item in GPN_STAR_SCORE_SETS if item.short_name == "mammalian"
-        )
-        sentinel = GPN_STAR_SENTINEL
+    def validate_remote_score_set(
+        self,
+        score_set: GPNStarScoreSet,
+    ) -> tuple[GPNStarScore, ...]:
+        """Validate and return the pinned sentinel rows for one remote model."""
+
+        if not self.is_remote:
+            raise AnnotationError(
+                "remote GPN-Star validation requires an hf:// or canonical "
+                "remote source"
+            )
+        if score_set.short_name in self._validated_score_sets:
+            return self._sentinel_scores[score_set.short_name]
+        try:
+            sentinel = GPN_STAR_REMOTE_SENTINELS[score_set.short_name]
+        except KeyError as exc:
+            raise AnnotationError(
+                "no pinned remote sentinel is declared for GPN-Star score set "
+                f"{score_set.short_name!r}"
+            ) from exc
         rows = self._read_score_rows(
             score_set,
-            str(sentinel["chrom"]),
-            [int(sentinel["pos"])],
+            sentinel.chromosome,
+            [sentinel.position_1based],
         )
-        exact = _index_score_rows(rows)
-        key = (
-            str(sentinel["chrom"]),
-            int(sentinel["pos"]),
-            str(sentinel["ref"]),
-            str(sentinel["alt"]),
-        )
-        score = exact.get(key)
-        if score is None:
-            raise AnnotationError(
-                "GPN-Star remote backend self-test failed: the official "
-                "mammalian sentinel 21:5010065 T>A was not returned. This is "
-                "a backend/read-path failure, not evidence that a requested "
-                "variant is absent."
-            )
-        if not math.isclose(
-            score.llr_calibrated,
-            float(sentinel["llr_calibrated"]),
-            rel_tol=0.0,
-            abs_tol=0.002,
-        ) or not math.isclose(
-            score.abs_llr_calibrated,
-            float(sentinel["abs_llr_calibrated"]),
-            rel_tol=0.0,
-            abs_tol=0.002,
-        ):
-            raise AnnotationError(
-                "GPN-Star remote backend self-test returned unexpected sentinel "
-                "values; refusing annotation until the pinned release is "
-                "revalidated"
-            )
-        self._backend_validated = True
+        scores = tuple(_index_score_rows(rows).values())
+        _validate_remote_sentinel_rows(score_set, sentinel, scores)
+        self._validated_score_sets.add(score_set.short_name)
+        self._sentinel_scores[score_set.short_name] = scores
+        return scores
 
     def _parquet_path(self, score_set: GPNStarScoreSet, chromosome: str) -> str:
         relative = Path(
@@ -391,6 +493,85 @@ class GPNStarPolarsReader(GPNStarReader):
 
 
 
+def _validate_remote_sentinel_rows(
+    score_set: GPNStarScoreSet,
+    sentinel: GPNStarRemoteSentinel,
+    scores: Sequence[GPNStarScore],
+) -> None:
+    """Validate one remote shard without conflating different model bounds."""
+
+    if sentinel.score_set_short_name != score_set.short_name:
+        raise AnnotationError(
+            "GPN-Star remote sentinel was assigned to the wrong score set"
+        )
+    if sentinel.position_1based != sentinel.coordinate_min:
+        raise AnnotationError(
+            "GPN-Star remote sentinel must use the pinned shard minimum "
+            "coordinate"
+        )
+    if len(scores) != 3:
+        raise AnnotationError(
+            "GPN-Star remote backend self-test failed for "
+            f"{score_set.short_name}: expected three alternate-allele rows at "
+            f"{sentinel.chromosome}:{sentinel.position_1based}, found "
+            f"{len(scores)}. This is a backend/read-path failure, not evidence "
+            "that a requested variant is absent."
+        )
+    expected_locus = (sentinel.chromosome, sentinel.position_1based)
+    observed_loci = {
+        (score.chromosome, score.position_1based) for score in scores
+    }
+    if observed_loci != {expected_locus}:
+        raise AnnotationError(
+            "GPN-Star remote backend self-test returned rows from an "
+            "unexpected chromosome or position"
+        )
+    references = {score.reference for score in scores}
+    if len(references) != 1:
+        raise AnnotationError(
+            "GPN-Star remote backend self-test returned inconsistent reference "
+            "alleles at one position"
+        )
+    reference = next(iter(references))
+    expected_alternates = {"A", "C", "G", "T"} - {reference}
+    observed_alternates = {score.alternate for score in scores}
+    if observed_alternates != expected_alternates:
+        raise AnnotationError(
+            "GPN-Star remote backend self-test did not return the complete "
+            "three-alternate SNV set"
+        )
+    if sentinel.has_exact_value_contract:
+        key = (
+            sentinel.chromosome,
+            sentinel.position_1based,
+            str(sentinel.exact_reference),
+            str(sentinel.exact_alternate),
+        )
+        exact = {score.key: score for score in scores}.get(key)
+        if exact is None:
+            raise AnnotationError(
+                "GPN-Star remote backend self-test did not return the pinned "
+                "exact sentinel allele"
+            )
+        assert sentinel.exact_llr_calibrated is not None
+        assert sentinel.exact_abs_llr_calibrated is not None
+        if not math.isclose(
+            exact.llr_calibrated,
+            sentinel.exact_llr_calibrated,
+            rel_tol=0.0,
+            abs_tol=0.002,
+        ) or not math.isclose(
+            exact.abs_llr_calibrated,
+            sentinel.exact_abs_llr_calibrated,
+            rel_tol=0.0,
+            abs_tol=0.002,
+        ):
+            raise AnnotationError(
+                "GPN-Star remote backend self-test returned unexpected exact "
+                "sentinel values"
+            )
+
+
 def _validate_polars_version(version: str) -> None:
     try:
         numeric = tuple(int(part) for part in version.split(".")[:3])
@@ -405,10 +586,9 @@ def _validate_polars_version(version: str) -> None:
         < GPN_STAR_VALIDATED_POLARS_MAX_EXCLUSIVE
     ):
         raise AnnotationError(
-            "GPN-Star remote lookup is validated with "
-            "polars>=1.42.1,<2. The installed version is "
-            f"{version}. Polars 2.x is blocked because live validation showed "
-            "a false missing-allele result for an official sentinel row."
+            "GPN-Star remote lookup requires polars>=1.42.1,<3 and a passing "
+            "score-set-specific live sentinel. The installed version is "
+            f"{version}."
         )
 
 
@@ -485,6 +665,67 @@ def _select_reader(
         root_text,
         dataset_revision=dataset_revision,
     )
+
+
+def probe_gpn_star_remote(
+    *,
+    score_sets: Sequence[GPNStarScoreSet] = GPN_STAR_SCORE_SETS,
+    reader: GPNStarPolarsReader | None = None,
+) -> dict[str, object]:
+    """Run every requested model-specific remote health contract.
+
+    This function performs no user annotation and never converts a failed
+    transport check into allele absence.
+    """
+
+    selected = tuple(score_sets)
+    if not selected:
+        raise AnnotationError("at least one GPN-Star score set is required")
+    if reader is None:
+        reader = GPNStarPolarsReader()
+    records: list[GPNStarRemoteProbeResult] = []
+    for score_set in selected:
+        sentinel = GPN_STAR_REMOTE_SENTINELS[score_set.short_name]
+        try:
+            scores = reader.validate_remote_score_set(score_set)
+        except AnnotationError as exc:
+            records.append(
+                GPNStarRemoteProbeResult(
+                    score_set_short_name=score_set.short_name,
+                    model_name=score_set.model_name,
+                    status="fail",
+                    chromosome=sentinel.chromosome,
+                    position_1based=sentinel.position_1based,
+                    row_count=0,
+                    exact_value_contract=sentinel.has_exact_value_contract,
+                    failure_reason=str(exc),
+                )
+            )
+            continue
+        records.append(
+            GPNStarRemoteProbeResult(
+                score_set_short_name=score_set.short_name,
+                model_name=score_set.model_name,
+                status="pass",
+                chromosome=sentinel.chromosome,
+                position_1based=sentinel.position_1based,
+                row_count=len(scores),
+                exact_value_contract=sentinel.has_exact_value_contract,
+            )
+        )
+    overall = "pass" if all(item.status == "pass" for item in records) else "fail"
+    return {
+        "status": overall,
+        "provider": "GPN-Star",
+        "provider_version": GPN_STAR_PROVIDER_VERSION,
+        "dataset": GPN_STAR_DATASET,
+        "release_revision": GPN_STAR_RELEASE_REVISION,
+        "release_manifest_sha256": GPN_STAR_RELEASE_MANIFEST_SHA256,
+        "parquet_revision": reader.dataset_revision,
+        "backend": reader.backend_name,
+        "polars_version": reader.polars_version,
+        "score_sets": [item.to_dict() for item in records],
+    }
 
 
 def annotate_gpn_star(
@@ -632,12 +873,14 @@ def annotate_gpn_star(
             ("specification", GPN_STAR_SPECIFICATION),
             ("backend", reader.backend_name),
             ("release_revision", GPN_STAR_RELEASE_REVISION),
+            ("release_manifest_sha256", GPN_STAR_RELEASE_MANIFEST_SHA256),
             ("parquet_revision", dataset_revision),
             ("polars_version", str(getattr(reader, "polars_version", "not_used"))),
             (
                 "backend_validation",
                 str(getattr(reader, "backend_validation_status", "not_applicable")),
             ),
+            ("remote_sentinel_strategy", "score_set_specific_shard_boundary_v1"),
             ("score_sets", ",".join(item.score_set for item in selected)),
             ("coordinate_system", "GRCh38 one-based"),
             ("join_keys", "chrom,pos,ref,alt"),

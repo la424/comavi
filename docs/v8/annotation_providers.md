@@ -38,12 +38,22 @@ scores separately. The signed calibrated LLR and calibrated absolute LLR are
 also retained separately; the latter is not reconstructed as the absolute
 value of the signed score.
 
-Remote access uses an explicitly tested Polars 1.x range and validates an
-immutable official sentinel row before accepting any query result. A failed
+Remote access supports Polars `>=1.42.1,<3` and validates each requested
+model against its own immutable shard-boundary sentinel before accepting any
+query result. The vertebrate, mammalian, and primate chr21 shards begin at
+different coordinates, so sentinels are never reused across models. A failed
 sentinel query is a provider error and cannot become a false `not_available`
 allele. `comavi doctor` reports whether the installed backend is eligible for
 the live sentinel test; package presence alone is not represented as provider
-readiness. See `GPN_STAR_BACKEND_VALIDATION.md` and ADR 0016.
+readiness. Run all three model-specific remote checks explicitly with:
+
+```bash
+comavi doctor --live-gpn-star --json
+```
+
+The command returns a nonzero status if any model-specific read-path contract
+fails. It performs no user-variant annotation. See
+`GPN_STAR_BACKEND_VALIDATION.md`, ADR 0016, and ADR 0018.
 
 For an air-gapped installation, pass a local score root:
 
