@@ -122,6 +122,9 @@ The active foundation now establishes:
     subprocesses, geometry evidence, reporting, and semantic tamper rejection.
 52. A thin public Colab workflow that invokes the same package and CLI rather
     than maintaining a second analysis implementation.
+53. Exact AlphaMissense and Franklin CSV/TSV import providers with source-file
+    hashing, isoform-aware matching, explicit missing values, and no clinical
+    reinterpretation.
 
 No frozen benchmark score, published value, ISDS-v1 definition, or DNA/RNA
 energy result is changed in these tranches. Fresh protein-only execution and
@@ -319,8 +322,9 @@ bounded:
    attested FoldX binary and live GPN-Star data;
 2. obtain source-verified BAF and CHD genomic alleles and rerun provider
    annotations on those identities;
-3. add AlphaMissense, ClinVar, and Franklin-import providers to the same
-   long-form contract;
+3. add a credential-free ClinVar normalization provider and optional Franklin
+   API adapter while retaining the validated local AlphaMissense and Franklin
+   import paths;
 4. build a generic project/report orchestrator around the existing verified
    stages; and
 5. create a measured protein-DNA mutation validation set before enabling any
