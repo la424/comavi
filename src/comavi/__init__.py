@@ -7,6 +7,7 @@ remains under ``scripts/comavi_v7`` and is intentionally not imported here.
 from __future__ import annotations
 
 from .version import (
+    DNA_CONTACT_GEOMETRY_SPECIFICATION,
     ENGINE_VERSION,
     FROZEN_V7_COMMIT_PREFIX,
     FROZEN_V7_RELEASE,
@@ -17,6 +18,7 @@ from .version import (
 
 __all__ = [
     "ENGINE_VERSION",
+    "DNA_CONTACT_GEOMETRY_SPECIFICATION",
     "SCHEMA_VERSION",
     "STRUCTURAL_SCORE_SPECIFICATION",
     "PROTEIN_DNA_SPECIFICATION",

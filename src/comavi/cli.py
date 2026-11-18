@@ -9,6 +9,13 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from .dna import (
+    ProteinDNAGeometryError,
+    ProteinDNAGeometryOutputExistsError,
+    ProteinDNAGeometryParameters,
+    analyze_protein_dna_contacts,
+    write_protein_dna_geometry,
+)
 from .foldx import (
     FoldXExecutionError,
     FoldXExecutionOutputExistsError,
@@ -45,6 +52,7 @@ from .structures import (
     write_structure_inspection,
 )
 from .version import (
+    DNA_CONTACT_GEOMETRY_SPECIFICATION,
     ENGINE_VERSION,
     FROZEN_V7_COMMIT_PREFIX,
     FROZEN_V7_RELEASE,
@@ -591,6 +599,81 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Print the runtime-attestation summary as JSON",
     )
+
+    dna = subparsers.add_parser(
+        "dna",
+        help="Evaluate explicitly declared protein-DNA geometry",
+    )
+    dna_commands = dna.add_subparsers(dest="dna_command", required=True)
+    contacts = dna_commands.add_parser(
+        "contacts",
+        help=(
+            "Calculate independent heavy-atom contact geometry from a verified "
+            "DNA-containing analysis view"
+        ),
+    )
+    contacts.add_argument(
+        "--view",
+        type=Path,
+        required=True,
+        help="Verified directory produced by `comavi structure prepare-view`",
+    )
+    contacts.add_argument(
+        "--direct-cutoff",
+        type=float,
+        default=4.0,
+        help="Heavy-atom direct-contact cutoff in angstroms; default: 4.0",
+    )
+    contacts.add_argument(
+        "--nearby-cutoff",
+        type=float,
+        default=8.0,
+        help="Nearby-residue cutoff in angstroms; default: 8.0",
+    )
+    contacts.add_argument(
+        "--polar-cutoff",
+        type=float,
+        default=3.5,
+        help=(
+            "Distance screen for polar close contacts in angstroms; "
+            "default: 3.5"
+        ),
+    )
+    contacts.add_argument(
+        "--salt-bridge-cutoff",
+        type=float,
+        default=4.0,
+        help=(
+            "Distance screen for cationic-sidechain/phosphate-oxygen contacts; "
+            "default: 4.0"
+        ),
+    )
+    contacts.add_argument(
+        "--include-hydrogens",
+        action="store_true",
+        help="Include H/D atoms when present; default: heavy atoms only",
+    )
+    contacts.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="Output directory for the atomic geometry bundle",
+    )
+    contacts.add_argument(
+        "--force",
+        action="store_true",
+        help="Replace a verified prior geometry bundle",
+    )
+    contacts.add_argument(
+        "--allow-review",
+        action="store_true",
+        help="Return success when warnings remain in the geometry bundle",
+    )
+    contacts.add_argument(
+        "--json",
+        action="store_true",
+        help="Print the geometry summary as JSON",
+    )
     return parser
 
 
@@ -600,6 +683,7 @@ def _schema_info() -> dict[str, object]:
         "schema_version": SCHEMA_VERSION,
         "structural_score_specification": STRUCTURAL_SCORE_SPECIFICATION,
         "protein_dna_specification": PROTEIN_DNA_SPECIFICATION,
+        "dna_contact_geometry_specification": DNA_CONTACT_GEOMETRY_SPECIFICATION,
         "frozen_v7_release": FROZEN_V7_RELEASE,
         "frozen_v7_commit_prefix": FROZEN_V7_COMMIT_PREFIX,
     }
@@ -1113,6 +1197,64 @@ def _run_foldx_attest_protein_runtime(args: argparse.Namespace) -> int:
         return 3
     return 0
 
+
+def _run_dna_contacts(args: argparse.Namespace) -> int:
+    try:
+        parameters = ProteinDNAGeometryParameters(
+            direct_contact_cutoff_angstrom=args.direct_cutoff,
+            nearby_cutoff_angstrom=args.nearby_cutoff,
+            polar_close_contact_cutoff_angstrom=args.polar_cutoff,
+            salt_bridge_compatible_cutoff_angstrom=args.salt_bridge_cutoff,
+            include_hydrogens=args.include_hydrogens,
+        )
+        bundle = analyze_protein_dna_contacts(args.view, parameters=parameters)
+        output = write_protein_dna_geometry(
+            bundle,
+            args.out,
+            overwrite=args.force,
+        )
+    except (
+        ProteinDNAGeometryError,
+        ProteinDNAGeometryOutputExistsError,
+        OSError,
+        ValueError,
+    ) as exc:
+        print(f"COMAVI protein-DNA geometry error: {exc}", file=sys.stderr)
+        return 2
+
+    summary = bundle.result.summary() | {"output_directory": str(output)}
+    if args.json:
+        print(json.dumps(summary, indent=2, sort_keys=True))
+    else:
+        print(
+            f"Protein-DNA geometry: {summary['geometry_id']}; "
+            f"status={summary['status']}"
+        )
+        print(
+            "Geometry evidence: "
+            f"{summary['contact_pair_count']} direct atom pair(s), "
+            f"{summary['residue_summary_count']} target residue(s), "
+            f"{summary['nucleotide_summary_count']} nucleotide(s)"
+        )
+        print(
+            "Review: "
+            f"{summary['error_count']} error(s), "
+            f"{summary['warning_count']} warning(s), "
+            f"{summary['info_count']} informational observation(s)"
+        )
+        print(f"Output: {output}")
+    if summary.get("status") == "blocked":
+        return 3
+    if summary.get("status") == "review_required" and not args.allow_review:
+        print(
+            "The geometry bundle was written, but warnings require review. "
+            "Rerun with --allow-review only after accepting those limitations.",
+            file=sys.stderr,
+        )
+        return 3
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -1138,6 +1280,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_foldx_verify_historical(args)
     if args.command == "foldx" and args.foldx_command == "attest-protein-runtime":
         return _run_foldx_attest_protein_runtime(args)
+    if args.command == "dna" and args.dna_command == "contacts":
+        return _run_dna_contacts(args)
 
     parser.print_help()
     return 0

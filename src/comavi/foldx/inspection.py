@@ -35,7 +35,9 @@ _PROBE_COMMANDS = (
     "DNAContact",
 )
 _ADVERTISED_COMMANDS = (*_PROBE_COMMANDS, "DNAScan", "RNAScan")
-_REQUIRED_COMMANDS = frozenset({"RepairPDB", "BuildModel", "Stability", "AnalyseComplex"})
+_REQUIRED_COMMANDS = frozenset(
+    {"RepairPDB", "BuildModel", "Stability", "AnalyseComplex"}
+)
 _CAPABILITY_TOKENS = {
     "complexWithDNA": "--complexWithDNA",
     "complexWithRNA": "--complexWithRNA",
@@ -227,13 +229,33 @@ def inspect_foldx_runtime(
                 )
             )
         elif capture.summary.return_code != 0:
+            probe_text = f"{capture.stdout}\n{capture.stderr}"
+            valid_version_output = (
+                capture.summary.probe_name == "version"
+                and _VERSION_RE.search(probe_text) is not None
+            )
             issues.append(
                 FoldXRuntimeIssue(
-                    severity=FoldXIssueSeverity.WARNING,
-                    code="metadata_probe_nonzero_exit",
+                    severity=(
+                        FoldXIssueSeverity.INFO
+                        if valid_version_output
+                        else FoldXIssueSeverity.WARNING
+                    ),
+                    code=(
+                        "version_probe_nonzero_exit_with_valid_output"
+                        if valid_version_output
+                        else "metadata_probe_nonzero_exit"
+                    ),
                     message=(
-                        f"metadata probe {capture.summary.probe_name} returned "
-                        f"status {capture.summary.return_code}"
+                        "FoldX returned a nonzero status for --version but emitted "
+                        "a parseable version string; scoring compatibility is "
+                        "determined by the validated help surface and fresh "
+                        "execution attestation"
+                        if valid_version_output
+                        else (
+                            f"metadata probe {capture.summary.probe_name} returned "
+                            f"status {capture.summary.return_code}"
+                        )
                     ),
                     probe_name=capture.summary.probe_name,
                 )
@@ -340,7 +362,10 @@ def _run_probe(
     started = time.monotonic()
     return_code: int | None = None
     timed_out = False
-    with tempfile.TemporaryFile() as stdout_handle, tempfile.TemporaryFile() as stderr_handle:
+    with (
+        tempfile.TemporaryFile() as stdout_handle,
+        tempfile.TemporaryFile() as stderr_handle,
+    ):
         try:
             completed = subprocess.run(
                 [str(binary_path), *arguments],

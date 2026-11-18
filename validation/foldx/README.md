@@ -28,3 +28,12 @@ comavi foldx attest-protein-runtime \
 This is a runtime-parity fixture, not a general structure-preparation example
 and not an independent energetic validation dataset. A passing result leaves
 `scientifically_validated=false` and does not validate DNA-aware execution.
+
+
+## PR-09 real-runtime adjudication
+
+`pr09_real_runtime_adjudication.json` records the reviewed macOS FoldX 5.1
+parity evidence and the narrow correction to the `--version` metadata-probe
+rule. The associated Markdown file provides a human-readable review. The
+source archive is identified by SHA-256 but is not committed because it contains
+complete transient execution bundles.

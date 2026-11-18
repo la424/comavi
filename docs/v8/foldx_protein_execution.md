@@ -1,9 +1,11 @@
 # Protein-only FoldX execution in COMAVI v8
 
 PR-07 introduced the bounded execution adapter for protein missense variants.
-PR-08 strengthens its real-output contract and adds fresh runtime attestation. It
-is downstream of structure inspection, reference mapping, biological-assembly
-realization, analysis-view preparation, and FoldX runtime inspection.
+PR-08 strengthens its real-output contract and adds fresh runtime attestation.
+PR-09 adjudicates the observed FoldX 5.1 `--version` exit convention after a
+successful real-runtime parity run. The adapter is downstream of structure
+inspection, reference mapping, biological-assembly realization, analysis-view
+preparation, and FoldX runtime inspection.
 
 ## Required inputs
 
@@ -138,8 +140,9 @@ scientifically_validated
 - Pairwise protein-protein groups only.
 - No DNA/RNA energy commands.
 - No automatic promotion of a runtime to scientifically validated status.
-- The real FoldX 5.1 macOS smoke comparison remains required before scientific
-  use.
+- The real FoldX 5.1 macOS fixture reproduced all pinned protein metrics with
+  zero repeat spread. A PR-09 rerun remains required to emit the corrected
+  machine-readable `pass` attestation under the updated metadata-probe rule.
 
 ## Real-output verification and runtime attestation
 
@@ -164,3 +167,18 @@ comavi foldx attest-protein-runtime \
 
 A passing runtime attestation is an execution-compatibility result for one exact
 binary and fixture. It is not a scientific or clinical validation result.
+
+
+## PR-09 real-runtime result
+
+The uploaded macOS run tested the exact executable with SHA-256
+`f8bf39841cba549a76c4ebc0b772c8aa32ea0693a557f9dd29ac26bd65796c50`.
+Four fresh executions completed, two for each pinned view. Monomer, complex-fold,
+and protein-protein binding values were identical across repeats and matched the
+historical fixture. The only prior warning was caused by a valid `FoldX 5.1`
+version string being followed by exit status 255. ADR 0011 records why this is
+metadata information rather than evidence of a scoring incompatibility.
+
+This result establishes protein execution parity for that exact binary and
+fixture. `scientifically_validated` remains false, and no FoldX DNA command has
+been attested.

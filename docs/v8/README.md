@@ -19,7 +19,7 @@ The path-based boundary is enforced by:
 python scripts/verify_frozen_v7_boundary.py
 ```
 
-## Current scope: PR-00 through PR-08
+## Current scope: PR-00 through PR-09
 
 The active foundation now establishes:
 
@@ -76,10 +76,22 @@ The active foundation now establishes:
     contexts without inferring missing runtime provenance.
 31. Fresh repeated protein-runtime attestation with separate execution,
     repeatability, historical-parity, and scientific-validation gates.
+32. Real macOS FoldX 5.1 parity evidence showing four successful runs, zero
+    repeat spread, and exact reproduction of all pinned protein metrics.
+33. Explicit handling of the observed FoldX `--version` convention: a nonzero
+    exit is informational only when an unambiguous version string is emitted.
+34. Independent, deterministic protein-DNA heavy-atom contact geometry from a
+    verified, explicitly DNA-containing prepared view.
+35. Per-atom, per-residue, and per-nucleotide geometry evidence with exact
+    minimum DNA distance for every required variant residue.
+36. Atomic geometry bundles with cryptographic and semantic cross-record
+    validation and an explicit non-energetic scientific contract.
 
 No frozen benchmark score, published value, ISDS-v1 definition, or DNA/RNA
-energy result is changed in these tranches. Protein-only execution remains an alpha capability until the exact FoldX 5.1
-runtime passes the fresh attestation described in `PR08_REVIEW.md`.
+energy result is changed in these tranches. Fresh protein-only execution and
+historical parity have been observed for the exact FoldX 5.1 binary. One PR-09
+rerun is still required to emit the corrected machine-readable `pass` bundle.
+The geometry layer does not invoke FoldX and is not a DNA binding-energy score.
 
 ## Install and test
 
@@ -135,9 +147,11 @@ comavi foldx inspect \
 
 An external `rotabase.txt` can be supplied with `--rotabase`. For FoldX 5,
 absence of an external file is represented as an automatic-generation strategy.
-PR-08 verifies captured real FoldX 5.1 output contracts and can run a fresh,
-repeated protein-runtime attestation. The runtime remains unattested until that
-command passes on the macOS host with the actual binary.
+PR-08 verifies captured real FoldX 5.1 output contracts and runs a fresh,
+repeated protein-runtime attestation. The uploaded macOS run reproduced every
+pinned protein metric exactly. PR-09 corrects the metadata-only warning caused
+by this FoldX build returning status 255 after printing a valid version string;
+a fresh PR-09 rerun is required to write the corrected `pass` bundle.
 
 ## Protein-only FoldX execution
 
@@ -154,6 +168,19 @@ The adapter requires an exact binary hash match, a PASS residue gate, an explici
 axis, and explicit pairwise partner groups. It never substitutes unrepaired
 coordinates after RepairPDB failure. See `foldx_protein_execution.md` for the
 run specification, result bundle, resume rules, and current limitations.
+
+## Independent protein-DNA geometry
+
+```bash
+comavi dna contacts \
+  --view work/prepared_view \
+  --out work/dna_geometry
+```
+
+The view must name the target protein and every DNA component and must declare
+`contact_geometry`. The output reports deterministic coordinate geometry only:
+it does not invoke FoldX, mutate the structure, estimate binding energy, or
+score pathogenicity. See `protein_dna_contact_geometry.md` and ADR 0012.
 
 ## Design principles
 
@@ -175,27 +202,21 @@ run specification, result bundle, resume rules, and current limitations.
 
 ## Planned next tranche
 
-The immediate external validation gate is to run:
+The immediate external validation gates are:
 
-```bash
-comavi foldx attest-protein-runtime \
-  --fixture zic3_foldx_parity_fixture \
-  --binary /path/to/foldx \
-  --repeats 2 \
-  --out foldx_runtime_attestation
-```
+1. rerun the pinned ZIC3 protein fixture with COMAVI 8.0.0a9 so that the
+   corrected version-probe rule produces a machine-readable attestation;
+2. run a real 6LTJ mmCIF inspection and biological-assembly preflight; and
+3. review the BAF component, isoform, residue, and view definitions before any
+   BAF energy calculation.
 
-Only a verified passing bundle should mark this exact FoldX binary as
-execution-attested. See `PR08_REVIEW.md` and ADR 0010.
+After those checks, DNA development proceeds in separate, reviewable steps:
 
-After the standard protein path is attested, DNA development proceeds in
-separate, reviewable steps:
-
-1. independent protein-DNA contact geometry;
-2. `DNAContact` execution and parsing;
-3. controlled `complexWithDNA` tests;
-4. a dedicated `DNA-axis-beta1` validation set;
-5. BAF/nucleosome pilot calculations.
+1. compare the independent geometry layer with FoldX `DNAContact` output;
+2. implement and validate a bounded `DNAContact` execution adapter;
+3. perform controlled `complexWithDNA` comparisons;
+4. build a dedicated `DNA-axis-beta1` validation set; and
+5. run the BAF/nucleosome pilot.
 
 GPN-Star and AlphaGenome providers can be developed in parallel once exact
 normalized genomic alleles are available. A legacy v7 YAML inventory importer

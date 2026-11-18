@@ -129,6 +129,21 @@ jobs:
           test -s "$view/prepared_view.pdb"
           grep -q '^ATOM' "$view/prepared_view.pdb"
           grep -q '^END$' "$view/prepared_view.pdb"
+          geometry="$root/dna-geometry"
+          comavi dna contacts --view "$view" --out "$geometry"
+          test -s "$geometry/protein_dna_geometry_manifest.json"
+          test -s "$geometry/contact_pairs.jsonl"
+          test -s "$geometry/residue_geometry.jsonl"
+          python - "$geometry/protein_dna_geometry.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          result = json.loads(Path(sys.argv[1]).read_text())
+          assert result["status"] == "complete"
+          assert result["required_residue_count"] == 1
+          assert result["nucleotide_summary_count"] == 2
+          PY
       - name: Smoke-test FoldX runtime inspection
         run: |
           root="$(mktemp -d)"

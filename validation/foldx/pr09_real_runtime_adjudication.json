@@ -1,0 +1,63 @@
+{
+  "scope": "comavi_v8_pr09_real_foldx_runtime_adjudication_v1",
+  "source_archive": {
+    "file_name": "comavi_v8_foldx_parity_20261102_225516.zip",
+    "sha256": "5dd71b96b33e20a112972236f144722a407812e9df80576951669c4438a69702",
+    "captured_utc": "2026-11-03T03:55:19Z"
+  },
+  "runtime": {
+    "reported_version": "FoldX 5.1",
+    "binary_name": "foldx_20270131",
+    "binary_sha256": "f8bf39841cba549a76c4ebc0b772c8aa32ea0693a557f9dd29ac26bd65796c50",
+    "binary_format": "Mach-O 64-bit executable x86_64",
+    "host_architecture": "arm64",
+    "rotabase_strategy": "foldx5_auto_generated"
+  },
+  "execution_evidence": {
+    "repeats_per_view": 2,
+    "successful_run_count": 4,
+    "fresh_execution_observed": true,
+    "all_metrics_repeatable": true,
+    "all_metrics_match_historical_fixture": true,
+    "metrics": [
+      {
+        "metric_name": "ddg_monomer",
+        "expected_value": 13.1689,
+        "observed_mean": 13.1689,
+        "maximum_repeat_difference": 0.0,
+        "absolute_historical_difference": 0.0,
+        "units": "kcal/mol"
+      },
+      {
+        "metric_name": "ddg_fold_mdfi",
+        "expected_value": 18.2999,
+        "observed_mean": 18.2999,
+        "maximum_repeat_difference": 0.0,
+        "absolute_historical_difference": 0.0,
+        "units": "kcal/mol"
+      },
+      {
+        "metric_name": "ddg_binding_mdfi",
+        "expected_value": 0.0893,
+        "observed_mean": 0.08929999999999794,
+        "maximum_repeat_difference": 0.0,
+        "absolute_historical_difference": 2.067790383364354e-15,
+        "units": "kcal/mol"
+      }
+    ]
+  },
+  "original_attestation": {
+    "status": "review_required",
+    "runtime_execution_attested": false,
+    "warning_count": 1,
+    "warning_code": "runtime_compatibility_review_required"
+  },
+  "adjudication": {
+    "root_cause": "The exact FoldX build emitted a valid, parseable version string for --version and then exited with status 255. All scientific scoring commands succeeded.",
+    "pr09_policy": "A nonzero version-probe exit is informational when the emitted FoldX version is unambiguous; all other metadata and scoring failures remain fail-closed.",
+    "conclusion": "protein_runtime_execution_parity_established_pending_pr09_bundle_rerun",
+    "requires_fresh_pr09_attestation": true,
+    "scientifically_validated": false,
+    "dna_execution_attested": false
+  }
+}

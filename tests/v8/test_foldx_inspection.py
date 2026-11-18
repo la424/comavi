@@ -28,6 +28,7 @@ class FoldXInspectionTests(unittest.TestCase):
         include_stability: bool = True,
         version: str = "5.1",
         slow_version: bool = False,
+        version_exit_code: int = 0,
     ) -> Path:
         commands = ["RepairPDB", "BuildModel", "AnalyseComplex", "DNAContact"]
         if include_stability:
@@ -49,7 +50,7 @@ done
 if [ "$#" -eq 1 ] && [ "$1" = '--version' ]; then
     {sleep_block}
     printf '%s\n' 'FoldX {version}'
-    exit 0
+    exit {version_exit_code}
 fi
 
 if [ "$has_help" = true ] && [ -z "$command_name" ]; then
@@ -123,6 +124,29 @@ exit 2
                 hashlib.sha256(binary.read_bytes()).hexdigest(),
             )
             self.assertEqual(runtime.rotabase.file_name, "rotabase.txt")
+
+    def test_valid_version_output_with_nonzero_exit_is_informational(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            binary = self._mock_foldx(root, version_exit_code=255)
+            bundle = inspect_foldx_runtime(binary)
+
+        runtime = bundle.runtime
+        self.assertIs(
+            runtime.compatibility_status,
+            FoldXCompatibilityStatus.COMPATIBLE,
+        )
+        self.assertTrue(runtime.runtime_prerequisites_ready)
+        self.assertTrue(
+            any(
+                issue.code == "version_probe_nonzero_exit_with_valid_output"
+                and issue.severity.value == "info"
+                for issue in runtime.issues
+            )
+        )
+        self.assertFalse(
+            any(issue.code == "metadata_probe_nonzero_exit" for issue in runtime.issues)
+        )
 
     def test_foldx5_missing_rotabase_uses_documented_auto_generation(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

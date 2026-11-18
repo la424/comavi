@@ -217,6 +217,48 @@ class FoldXRuntimeParityTests(unittest.TestCase):
             )
         )
 
+    def test_valid_version_output_with_exit_255_still_attests(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            binary = root / "mock_foldx_exit_255.sh"
+            script = SCORING_MOCK.read_text(encoding="utf-8")
+            original = (
+                'if [ "$#" -eq 1 ] && [ "$1" = "--version" ]; then\n'
+                "    printf '%s\\n' 'FoldX 5.1'\n"
+                "    exit 0\n"
+                "fi"
+            )
+            replacement = original.replace("exit 0", "exit 255")
+            self.assertIn(original, script)
+            binary.write_text(
+                script.replace(original, replacement, 1),
+                encoding="utf-8",
+            )
+            binary.chmod(0o755)
+            fixture = _build_fixture(root, include_binding=False)
+            outcome = attest_foldx_protein_runtime(
+                fixture_directory=fixture,
+                binary=binary,
+                output_directory=root / "attestation",
+                repeats=2,
+            )
+            report = json.loads(
+                (
+                    root
+                    / "attestation"
+                    / "foldx_runtime_attestation.json"
+                ).read_text(encoding="utf-8")
+            )
+
+        self.assertEqual(outcome.summary["status"], "pass")
+        self.assertTrue(outcome.summary["runtime_execution_attested"])
+        self.assertFalse(
+            any(
+                item["code"] == "runtime_compatibility_review_required"
+                for item in report["issues"]
+            )
+        )
+
     def test_controlled_execution_exception_still_writes_failed_bundle(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -306,6 +348,35 @@ class FoldXRuntimeParityTests(unittest.TestCase):
             )
         self.assertEqual(blocked, 3)
         self.assertEqual(allowed, 0)
+
+
+class FoldXRealRuntimeAdjudicationRecordTests(unittest.TestCase):
+    def test_pr09_adjudication_record_preserves_real_parity_boundaries(self) -> None:
+        record_path = (
+            Path(__file__).parents[2]
+            / "validation"
+            / "foldx"
+            / "pr09_real_runtime_adjudication.json"
+        )
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        evidence = record["execution_evidence"]
+        adjudication = record["adjudication"]
+
+        self.assertEqual(evidence["successful_run_count"], 4)
+        self.assertTrue(evidence["fresh_execution_observed"])
+        self.assertTrue(evidence["all_metrics_repeatable"])
+        self.assertTrue(evidence["all_metrics_match_historical_fixture"])
+        self.assertEqual(
+            {item["metric_name"] for item in evidence["metrics"]},
+            {"ddg_monomer", "ddg_fold_mdfi", "ddg_binding_mdfi"},
+        )
+        self.assertEqual(
+            adjudication["conclusion"],
+            "protein_runtime_execution_parity_established_pending_pr09_bundle_rerun",
+        )
+        self.assertTrue(adjudication["requires_fresh_pr09_attestation"])
+        self.assertFalse(adjudication["scientifically_validated"])
+        self.assertFalse(adjudication["dna_execution_attested"])
 
 
 if __name__ == "__main__":
