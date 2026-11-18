@@ -19,7 +19,7 @@ The path-based boundary is enforced by:
 python scripts/verify_frozen_v7_boundary.py
 ```
 
-## Current scope: PR-00 through PR-10
+## Current scope: PR-00 through PR-11
 
 The active foundation now establishes:
 
@@ -97,6 +97,14 @@ The active foundation now establishes:
     views and eight residue-level preflight gates.
 41. The first real BAF protein-DNA geometry result, retaining the histone
     octamer and both DNA strands.
+42. Strict parsing of real FoldX 5.1 `DNAContact` outputs as independent
+    protein and DNA residue sets.
+43. Reversible mapping of every FoldX contact token to the reviewed analysis
+    view, with prepared and repaired coordinate states retained separately.
+44. Independent 4 A geometry comparison, `RepairPDB` displacement analysis,
+    and required-residue evidence for the pinned 6LTJ capture.
+45. An atomic, semantically verified `FoldX-DNAContact-membership-v1` bundle
+    with an explicit non-pairwise and non-energetic scientific contract.
 
 No frozen benchmark score, published value, ISDS-v1 definition, or DNA/RNA
 energy result is changed in these tranches. Fresh protein-only execution and
@@ -198,6 +206,20 @@ The view must name the target protein and every DNA component and must declare
 it does not invoke FoldX, mutate the structure, estimate binding energy, or
 score pathogenicity. See `protein_dna_contact_geometry.md` and ADR 0012.
 
+## FoldX DNAContact membership verification
+
+```bash
+comavi dna verify-foldx-contact-capture capture.zip \
+  --view work/prepared_view \
+  --geometry work/dna_geometry \
+  --out work/dnacontact_verification \
+  --allow-review
+```
+
+The command interprets FoldX output only as independent protein- and DNA-
+residue sets. It does not infer residue pairs, distances, energies, or mutation
+effects. See `foldx_dnacontact_membership.md` and ADR 0014.
+
 ## Design principles
 
 - **Fail closed.** Missing chains, residues, mappings, or biological partners
@@ -219,17 +241,18 @@ score pathogenicity. See `protein_dna_contact_geometry.md` and ADR 0012.
 ## Planned next tranche
 
 The standard protein runtime, real cryo-EM preflight, BAF reference mapping,
-explicit view construction, and independent DNA geometry gates are complete.
-DNA development now proceeds in separate reviewable steps:
+explicit view construction, independent DNA geometry, and real `DNAContact`
+membership gates are complete. DNA development now proceeds in separate
+reviewable steps:
 
-1. capture real FoldX `DNAContact` output from the pinned 6LTJ ATPase-
-   nucleosome view;
-2. implement a bounded `DNAContact` adapter and compare its contacts with the
-   independent geometry bundle;
-3. perform controlled `complexWithDNA` comparisons on small validation
-   fixtures before the large BAF assembly;
+1. capture the raw FoldX `AnalyseComplex --complexWithDNA=true` output without
+   interpreting it as a mutation effect;
+2. validate its output schema and protein/DNA group semantics on controlled
+   fixtures;
+3. compare prepared and repaired wild-type values before adding mutants;
 4. build a dedicated `DNA-axis-beta1` validation set; and
-5. run BAF DNA-energy calculations only after that validation gate passes.
+5. run BAF mutant DNA-energy calculations only after that validation gate
+   passes.
 
 GPN-Star and AlphaGenome providers can be developed in parallel once exact
 normalized genomic alleles are source verified. Their outputs remain separate

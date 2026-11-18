@@ -24,6 +24,10 @@ class CliTests(unittest.TestCase):
         self.assertEqual(payload["schema_version"], SCHEMA_VERSION)
         self.assertEqual(payload["structural_score_specification"], "ISDS-v1")
         self.assertEqual(payload["protein_dna_specification"], "DNA-axis-beta1")
+        self.assertEqual(
+            payload["foldx_dna_contact_specification"],
+            "FoldX-DNAContact-membership-v1",
+        )
 
     def test_no_command_prints_help_without_error(self) -> None:
         output = io.StringIO()

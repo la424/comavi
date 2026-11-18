@@ -7,3 +7,11 @@ class ProteinDNAGeometryError(ValueError):
 
 class ProteinDNAGeometryOutputExistsError(ValueError):
     """Raised when a geometry bundle cannot be replaced safely."""
+
+
+class FoldXDNAContactError(ValueError):
+    """Raised when a FoldX DNAContact capture or output is invalid."""
+
+
+class FoldXDNAContactOutputExistsError(ValueError):
+    """Raised when a DNAContact verification bundle cannot be replaced safely."""

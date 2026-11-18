@@ -1,7 +1,7 @@
 {
   "accession": "6LTJ",
   "assembly_id": "1",
-  "engine_version": "8.0.0a10",
+  "engine_version": "8.0.0a11",
   "expected_geometry_contact_pair_count": 10,
   "expected_pilot_required_residue_count": 8,
   "expected_view_count": 4,

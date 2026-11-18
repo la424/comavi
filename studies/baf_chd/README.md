@@ -35,5 +35,5 @@ different structure, a predicted model, or nomenclature resolution.
   live transcript resolution.
 - FoldX protein calculations are not launched by the 6LTJ preparation script.
 - DNA geometry is non-energetic and uses wild-type coordinates.
-- FoldX `DNAContact` and `complexWithDNA` remain separately validated steps.
+- FoldX `DNAContact` is validated as qualitative residue-set membership; `complexWithDNA` remains a separate unvalidated energetic step.
 - GPN-Star and AlphaGenome require source-verified genomic alleles.

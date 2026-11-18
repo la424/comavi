@@ -1,0 +1,38 @@
+{
+  "analysis_view_manifest_sha256": "b32479c93f64c12bb81422d096256d84f0a0949895c3155d14f1e8bced537719",
+  "capture_scope": "comavi_6ltj_dnacontact_output_capture_v1",
+  "capture_zip_sha256": "47fdd03cf693e77c8d74920634154de89e6092ac661d60efb73583e0c7a20bae",
+  "direct_contact_cutoff_angstrom": 4.0,
+  "engine_version": "8.0.0a11",
+  "foldx_binary_sha256": "f8bf39841cba549a76c4ebc0b772c8aa32ea0693a557f9dd29ac26bd65796c50",
+  "geometry_manifest_sha256": "61e8328cf86fbc898172cbc12bf6be7b572ce4ee33f27af135b6cd1cd16137b2",
+  "primary_coordinate_state": "repaired",
+  "required_residues": {
+    "P51532:A826": {
+      "prepared_foldx_contact": false,
+      "prepared_minimum_distance_angstrom": 23.948938723876676,
+      "repaired_foldx_contact": false,
+      "repaired_minimum_distance_angstrom": 23.948938723876676
+    },
+    "P51532:T859": {
+      "prepared_foldx_contact": false,
+      "prepared_minimum_distance_angstrom": 11.21206394915762,
+      "repaired_foldx_contact": false,
+      "repaired_minimum_distance_angstrom": 11.21206394915762
+    },
+    "P51532:T894": {
+      "prepared_foldx_contact": false,
+      "prepared_minimum_distance_angstrom": 13.08889831116428,
+      "repaired_foldx_contact": false,
+      "repaired_minimum_distance_angstrom": 13.12989150754871
+    }
+  },
+  "specification": "FoldX-DNAContact-membership-v1",
+  "status": "review_required",
+  "target_contact_sets": {
+    "prepared": ["P51532:M1040", "P51532:M1105"],
+    "prepared_repaired_jaccard": 0.25,
+    "repaired": ["P51532:K502", "P51532:R842", "P51532:M1105"]
+  },
+  "validation_scope": "real_6ltj_foldx_dnacontact_membership_v1"
+}
