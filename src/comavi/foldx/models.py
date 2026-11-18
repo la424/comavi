@@ -36,6 +36,14 @@ class FoldXCompatibilityStatus(str, Enum):
     INCOMPATIBLE = "incompatible"
 
 
+class FoldXRotabaseStrategy(str, Enum):
+    """How FoldX parameter data will be supplied for a future scoring run."""
+
+    EXTERNAL_VERIFIED = "external_verified"
+    FOLDX5_AUTO_GENERATED = "foldx5_auto_generated"
+    UNRESOLVED = "unresolved"
+
+
 @dataclass(frozen=True, slots=True)
 class FoldXRuntimeIssue(JsonRecordMixin):
     """One machine-readable runtime compatibility observation."""
@@ -135,18 +143,26 @@ class FoldXRuntimeInspection(JsonRecordMixin):
     probes: tuple[FoldXProbeSummary, ...]
     issues: tuple[FoldXRuntimeIssue, ...]
     rotabase: FoldXDataFileProvenance | None
+    rotabase_strategy: FoldXRotabaseStrategy
     host_system: str
     host_release: str
     host_machine: str
     python_version: str
     timeout_seconds: float
     output_limit_bytes: int
+    scoring_smoke_tested: bool = False
+    dna_scoring_smoke_tested: bool = False
 
     def __post_init__(self) -> None:
         status = coerce_enum(
             self.compatibility_status,
             FoldXCompatibilityStatus,
             "compatibility_status",
+        )
+        rotabase_strategy = coerce_enum(
+            self.rotabase_strategy,
+            FoldXRotabaseStrategy,
+            "rotabase_strategy",
         )
         binary_format = require_nonempty(self.binary_format, "binary_format")
         architectures = tuple(
@@ -180,7 +196,26 @@ class FoldXRuntimeInspection(JsonRecordMixin):
             raise DomainValidationError("timeout_seconds must be finite and positive")
         if self.output_limit_bytes <= 0:
             raise DomainValidationError("output_limit_bytes must be positive")
+        if self.dna_scoring_smoke_tested and not self.scoring_smoke_tested:
+            raise DomainValidationError(
+                "dna_scoring_smoke_tested requires the base scoring smoke test"
+            )
+        if (
+            rotabase_strategy is FoldXRotabaseStrategy.EXTERNAL_VERIFIED
+            and self.rotabase is None
+        ):
+            raise DomainValidationError(
+                "external_verified rotabase strategy requires rotabase provenance"
+            )
+        if (
+            rotabase_strategy is not FoldXRotabaseStrategy.EXTERNAL_VERIFIED
+            and self.rotabase is not None
+        ):
+            raise DomainValidationError(
+                "rotabase provenance is only valid for external_verified strategy"
+            )
         object.__setattr__(self, "compatibility_status", status)
+        object.__setattr__(self, "rotabase_strategy", rotabase_strategy)
         object.__setattr__(self, "binary_format", binary_format)
         object.__setattr__(self, "binary_architectures", architectures)
         object.__setattr__(self, "tested_version", tested)
@@ -218,16 +253,30 @@ class FoldXRuntimeInspection(JsonRecordMixin):
         )
 
     @property
-    def execution_ready(self) -> bool:
+    def runtime_prerequisites_ready(self) -> bool:
+        """Whether metadata prerequisites permit a controlled scoring smoke test."""
+
         return (
             not self.has_errors
             and self.base_commands_ready
-            and self.rotabase is not None
+            and self.rotabase_strategy is not FoldXRotabaseStrategy.UNRESOLVED
         )
 
     @property
+    def execution_ready(self) -> bool:
+        """Whether the runtime passed prerequisites and a controlled smoke test."""
+
+        return self.runtime_prerequisites_ready and self.scoring_smoke_tested
+
+    @property
     def dna_execution_ready(self) -> bool:
-        return self.execution_ready and self.dna_capable
+        """Whether DNA execution passed metadata and dedicated smoke-test gates."""
+
+        return (
+            self.execution_ready
+            and self.dna_capable
+            and self.dna_scoring_smoke_tested
+        )
 
     def summary(self) -> dict[str, object]:
         return {
@@ -243,7 +292,12 @@ class FoldXRuntimeInspection(JsonRecordMixin):
             "base_commands_ready": self.base_commands_ready,
             "dna_capable": self.dna_capable,
             "rotabase_available": self.rotabase is not None,
+            "rotabase_strategy": self.rotabase_strategy.value,
+            "runtime_prerequisites_ready": self.runtime_prerequisites_ready,
+            "scoring_smoke_tested": self.scoring_smoke_tested,
             "execution_ready": self.execution_ready,
+            "scientifically_validated": False,
+            "dna_scoring_smoke_tested": self.dna_scoring_smoke_tested,
             "dna_execution_ready": self.dna_execution_ready,
             "available_commands": list(self.available_commands),
             "capabilities": list(self.capabilities),

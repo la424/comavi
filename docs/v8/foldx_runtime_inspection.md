@@ -8,14 +8,26 @@ COMAVI permits any scoring command.
 ```bash
 comavi foldx inspect \
   --binary /path/to/foldx \
-  --rotabase /path/to/rotabase.txt \
   --out foldx_runtime \
   --json
 ```
 
-`--binary` may be omitted when `FOLDX_BINARY` is set. `--rotabase` may be
-omitted when `FOLDX_ROTABASE` is set or exactly one `rotabase.txt` is found
-beside the executable or in the current working directory.
+`--binary` may be omitted when `FOLDX_BINARY` is set.
+
+An external rotabase may be supplied with `--rotabase`. If it is omitted,
+COMAVI checks `FOLDX_ROTABASE`, the executable directory, and the current
+working directory. More than one external candidate is an error because the
+parameter-data identity would be ambiguous.
+
+For FoldX 5, the official manual states that `rotabase.txt` is automatically
+created. COMAVI therefore records `foldx5_auto_generated` when no external file
+is found. This permits a controlled scoring smoke test, but it does not make the
+runtime execution-ready. The later smoke-test stage must hash the generated
+file before scientific use.
+
+Official source:
+
+- https://foldxsuite.crg.eu/documentation
 
 Absolute paths, executables, and rotabase contents are not copied into the
 output bundle.
@@ -43,12 +55,19 @@ timeouts, and truncation remain visible as structured issues.
 - `base_commands_ready`: the binary advertises `RepairPDB`, `BuildModel`,
   `Stability`, and `AnalyseComplex`.
 - `dna_capable`: the binary advertises `DNAContact` and `--complexWithDNA`.
-- `execution_ready`: base commands are present, no compatibility error exists,
-  and a rotabase file is pinned.
-- `dna_execution_ready`: execution readiness plus the advertised DNA surface.
+- `rotabase_strategy`: one of `external_verified`,
+  `foldx5_auto_generated`, or `unresolved`.
+- `runtime_prerequisites_ready`: the metadata contract permits a controlled
+  scoring smoke test.
+- `scoring_smoke_tested`: a later base-scoring smoke test succeeded.
+- `execution_ready`: metadata prerequisites and the base smoke test both pass.
+- `dna_scoring_smoke_tested`: a dedicated DNA command smoke test succeeded.
+- `dna_execution_ready`: base execution readiness, advertised DNA support, and
+  the DNA smoke test all pass.
 
 These are software-readiness statements, not evidence that a particular
-structure or variant is scientifically evaluable.
+structure or variant is scientifically evaluable. `scientifically_validated`
+remains false until a separate validation record exists.
 
 ## Output bundle
 

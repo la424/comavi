@@ -64,6 +64,71 @@ jobs:
             --out "$mapping"
           test -s "$mapping/reference_mapping_manifest.json"
           test -s "$mapping/residue_sequence_mappings.csv"
+      - name: Smoke-test biological assembly and explicit analysis view
+        run: |
+          root="$(mktemp -d)"
+          source="tests/v8/fixtures/minimal_cryo_em.cif"
+          preflight="$root/structure-preflight"
+          mapping="$root/reference-mapping"
+          assembly="$root/assembly"
+          view="$root/prepared-view"
+          spec="$root/analysis-view.json"
+          comavi structure inspect "$source" --assembly 1 --out "$preflight"
+          comavi structure map "$preflight" \
+            --fasta tests/v8/fixtures/reference_sequences.fasta \
+            --assignments tests/v8/fixtures/component_references.csv \
+            --out "$mapping"
+          comavi structure assemble "$source" \
+            --inspection "$preflight" \
+            --out "$assembly"
+          python - "$assembly/assembly_components.jsonl" "$spec" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          rows = [
+              json.loads(line)
+              for line in Path(sys.argv[1]).read_text().splitlines()
+              if line.strip()
+          ]
+          by_asym = {row["source_asym_id"]: row for row in rows}
+          payload = {
+              "name": "ci_dna_view",
+              "included_component_ids": [
+                  by_asym[key]["assembly_component_id"]
+                  for key in ("A", "C", "D")
+              ],
+              "supported_axes": ["contact_geometry", "protein_dna_binding"],
+              "target_component_id": by_asym["A"]["assembly_component_id"],
+              "partner_groups": [],
+              "nucleic_acid_component_ids": [
+                  by_asym[key]["assembly_component_id"] for key in ("C", "D")
+              ],
+              "retained_nonpolymer_ids": [],
+              "required_reference_residues": [
+                  {
+                      "assembly_component_id": by_asym["A"][
+                          "assembly_component_id"
+                      ],
+                      "protein_accession": "P12345",
+                      "reference_position": 3,
+                      "expected_amino_acid": "A",
+                  }
+              ],
+          }
+          Path(sys.argv[2]).write_text(json.dumps(payload, indent=2) + "\n")
+          PY
+          comavi structure prepare-view "$source" \
+            --inspection "$preflight" \
+            --assembly "$assembly" \
+            --mapping "$mapping" \
+            --spec "$spec" \
+            --out "$view"
+          test -s "$assembly/assembly_realization_manifest.json"
+          test -s "$view/analysis_view_manifest.json"
+          test -s "$view/prepared_view.pdb"
+          grep -q '^ATOM' "$view/prepared_view.pdb"
+          grep -q '^END$' "$view/prepared_view.pdb"
       - name: Smoke-test FoldX runtime inspection
         run: |
           root="$(mktemp -d)"

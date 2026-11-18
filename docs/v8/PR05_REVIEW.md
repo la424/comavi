@@ -3,10 +3,14 @@
 ## Intended changes
 
 - Add `comavi foldx inspect` without introducing any scoring command.
-- Hash the exact executable and rotabase file without copying either asset.
+- Hash the exact executable and any explicitly supplied rotabase file without
+  copying either asset.
 - Detect the FoldX version and required command surface through bounded probes.
 - Detect advertised `DNAContact` and `--complexWithDNA` support separately from
   numerical validation.
+- Represent either a verified external rotabase or the documented FoldX 5
+  automatic-generation strategy.
+- Separate metadata prerequisites from base and DNA scoring smoke tests.
 - Sanitize absolute local paths from all generated artifacts.
 - Write an atomic, cryptographically hashed runtime-inspection bundle.
 - Add a metadata-only FoldX mock for CI.
@@ -15,6 +19,7 @@
 
 - No changes under `scripts/comavi_v7/`.
 - No FoldX `RepairPDB`, `BuildModel`, `Stability`, or `AnalyseComplex` run.
+- No generated rotabase is yet captured or promoted for scientific execution.
 - No structure conversion or analysis-view export.
 - No protein-DNA energy or contact result.
 - No change to ISDS-v1, benchmark outputs, or CHD results.
@@ -27,8 +32,11 @@
       provenance concepts.
 - [x] FoldX 5.1 is the initial tested compatibility target.
 - [x] Missing required commands are errors.
-- [x] Missing rotabase prevents execution readiness.
-- [x] Multiple rotabase candidates fail closed.
+- [x] FoldX 5 automatic rotabase generation is represented separately from a
+      verified external file.
+- [x] An unresolved parameter-data strategy blocks runtime prerequisites.
+- [x] Metadata prerequisites do not imply scoring execution readiness.
+- [x] Multiple external rotabase candidates fail closed.
 - [x] Help/version probes are bounded by timeout and output limits.
 - [x] Absolute local paths are removed from outputs.
 - [x] DNA command discovery is not described as scientific validation.

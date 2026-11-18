@@ -21,6 +21,7 @@ from .models import (
     FoldXDataFileProvenance,
     FoldXIssueSeverity,
     FoldXProbeSummary,
+    FoldXRotabaseStrategy,
     FoldXRuntimeInspection,
     FoldXRuntimeIssue,
 )
@@ -250,9 +251,10 @@ def inspect_foldx_runtime(
                 )
             )
 
-    rotabase_record, rotabase_issues = _resolve_rotabase(
+    rotabase_record, rotabase_strategy, rotabase_issues = _resolve_rotabase(
         binary_path=binary_path,
         explicit=rotabase,
+        detected_version=detected_version,
     )
     issues.extend(rotabase_issues)
 
@@ -287,6 +289,7 @@ def inspect_foldx_runtime(
         probes=tuple(item.summary for item in probes),
         issues=tuple(issues),
         rotabase=rotabase_record,
+        rotabase_strategy=rotabase_strategy,
         host_system=platform.system() or "unknown",
         host_release=platform.release() or "unknown",
         host_machine=platform.machine() or "unknown",
@@ -482,7 +485,20 @@ def _resolve_rotabase(
     *,
     binary_path: Path,
     explicit: str | Path | None,
-) -> tuple[FoldXDataFileProvenance | None, list[FoldXRuntimeIssue]]:
+    detected_version: str | None,
+) -> tuple[
+    FoldXDataFileProvenance | None,
+    FoldXRotabaseStrategy,
+    list[FoldXRuntimeIssue],
+]:
+    """Resolve an external rotabase or declare FoldX 5 auto-generation.
+
+    FoldX 5 documentation states that ``rotabase.txt`` is generated
+    automatically.  COMAVI therefore does not require a pre-existing file for a
+    v5 metadata preflight.  A future scoring smoke test must run in an isolated
+    directory and hash any generated file before scientific use.
+    """
+
     issues: list[FoldXRuntimeIssue] = []
     explicit_value = explicit
     method = "explicit_argument"
@@ -503,9 +519,14 @@ def _resolve_rotabase(
                     message="the explicitly configured rotabase file does not exist",
                 )
             )
-            return None, issues
+            return None, FoldXRotabaseStrategy.UNRESOLVED, issues
         record = _rotabase_record(resolved, method=method, issues=issues)
-        return record, issues
+        strategy = (
+            FoldXRotabaseStrategy.EXTERNAL_VERIFIED
+            if record is not None
+            else FoldXRotabaseStrategy.UNRESOLVED
+        )
+        return record, strategy, issues
 
     candidates: dict[Path, str] = {}
     for candidate, candidate_method in (
@@ -528,21 +549,50 @@ def _resolve_rotabase(
                 ),
             )
         )
-        return None, issues
+        return None, FoldXRotabaseStrategy.UNRESOLVED, issues
     if len(candidates) == 1:
         path, candidate_method = next(iter(candidates.items()))
-        return _rotabase_record(path, method=candidate_method, issues=issues), issues
+        record = _rotabase_record(path, method=candidate_method, issues=issues)
+        strategy = (
+            FoldXRotabaseStrategy.EXTERNAL_VERIFIED
+            if record is not None
+            else FoldXRotabaseStrategy.UNRESOLVED
+        )
+        return record, strategy, issues
+
+    major_version = _major_version(detected_version)
+    if major_version is not None and major_version >= 5:
+        issues.append(
+            FoldXRuntimeIssue(
+                severity=FoldXIssueSeverity.INFO,
+                code="foldx5_rotabase_auto_generation_expected",
+                message=(
+                    "no external rotabase.txt was resolved; FoldX 5 documents "
+                    "automatic generation. A controlled scoring smoke test must "
+                    "hash the generated file before scientific execution."
+                ),
+            )
+        )
+        return None, FoldXRotabaseStrategy.FOLDX5_AUTO_GENERATED, issues
+
     issues.append(
         FoldXRuntimeIssue(
             severity=FoldXIssueSeverity.WARNING,
-            code="rotabase_not_resolved",
+            code="rotabase_strategy_unresolved",
             message=(
-                "no rotabase.txt was resolved; metadata inspection is complete, "
-                "but FoldX execution must remain disabled until one is supplied"
+                "no rotabase.txt was resolved and automatic generation cannot be "
+                "established for the detected FoldX version"
             ),
         )
     )
-    return None, issues
+    return None, FoldXRotabaseStrategy.UNRESOLVED, issues
+
+
+def _major_version(version: str | None) -> int | None:
+    if version is None:
+        return None
+    match = re.match(r"^(\d+)", version)
+    return int(match.group(1)) if match else None
 
 
 def _rotabase_record(

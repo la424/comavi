@@ -22,12 +22,19 @@ from .inputs import (
     write_variant_bundle,
 )
 from .structures import (
+    AnalysisViewOutputExistsError,
+    AnalysisViewPreparationError,
+    AssemblyOutputExistsError,
     MappingOutputExistsError,
     ReferenceMappingError,
     StructureInspectionError,
     StructureOutputExistsError,
     inspect_mmcif,
     map_structure_references,
+    prepare_analysis_view,
+    realize_biological_assembly,
+    write_assembly_realization,
+    write_prepared_analysis_view,
     write_reference_mapping,
     write_structure_inspection,
 )
@@ -232,6 +239,104 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Print the reference-mapping summary as JSON",
     )
 
+    assemble_structure = structure_commands.add_parser(
+        "assemble",
+        help="Realize the biological assembly selected during structure inspection",
+    )
+    assemble_structure.add_argument(
+        "input",
+        type=Path,
+        help="Original mmCIF source used for structure inspection",
+    )
+    assemble_structure.add_argument(
+        "--inspection",
+        type=Path,
+        required=True,
+        help="Verified directory produced by `comavi structure inspect`",
+    )
+    assemble_structure.add_argument(
+        "--max-instances",
+        type=int,
+        default=4096,
+        help="Explicit safety bound for realized component copies; default: 4096",
+    )
+    assemble_structure.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="Output directory for assembly operators and physical component copies",
+    )
+    assemble_structure.add_argument(
+        "--allow-partial",
+        action="store_true",
+        help="Return success while retaining structured assembly errors",
+    )
+    assemble_structure.add_argument(
+        "--force",
+        action="store_true",
+        help="Replace a recognized prior assembly-realization bundle",
+    )
+    assemble_structure.add_argument(
+        "--json",
+        action="store_true",
+        help="Print the biological-assembly realization summary as JSON",
+    )
+
+    prepare_view = structure_commands.add_parser(
+        "prepare-view",
+        help="Prepare an explicit, residue-gated FoldX-compatible PDB view",
+    )
+    prepare_view.add_argument(
+        "input",
+        type=Path,
+        help="Original mmCIF source used for structure inspection",
+    )
+    prepare_view.add_argument(
+        "--inspection",
+        type=Path,
+        required=True,
+        help="Verified structure-inspection bundle",
+    )
+    prepare_view.add_argument(
+        "--assembly",
+        type=Path,
+        required=True,
+        help="Verified biological-assembly realization bundle",
+    )
+    prepare_view.add_argument(
+        "--mapping",
+        type=Path,
+        required=True,
+        help="Verified reference-sequence mapping bundle",
+    )
+    prepare_view.add_argument(
+        "--spec",
+        type=Path,
+        required=True,
+        help="Reviewed JSON analysis-view specification",
+    )
+    prepare_view.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="Output directory for the chain map, residue map, and optional PDB",
+    )
+    prepare_view.add_argument(
+        "--allow-partial",
+        action="store_true",
+        help="Return success when the review bundle is blocked and no PDB is emitted",
+    )
+    prepare_view.add_argument(
+        "--force",
+        action="store_true",
+        help="Replace a recognized prior analysis-view bundle",
+    )
+    prepare_view.add_argument(
+        "--json",
+        action="store_true",
+        help="Print the analysis-view preparation summary as JSON",
+    )
+
     foldx = subparsers.add_parser(
         "foldx",
         help="Inspect a locally supplied FoldX runtime without running a score",
@@ -252,7 +357,11 @@ def _build_parser() -> argparse.ArgumentParser:
     inspect_foldx.add_argument(
         "--rotabase",
         type=Path,
-        help="rotabase.txt; default: FOLDX_ROTABASE or unambiguous local discovery",
+        help=(
+            "Optional external rotabase.txt; otherwise use FOLDX_ROTABASE, "
+            "unambiguous local discovery, or the documented FoldX 5 automatic "
+            "generation strategy"
+        ),
     )
     inspect_foldx.add_argument(
         "--timeout",
@@ -458,6 +567,112 @@ def _run_structure_map(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_structure_assemble(args: argparse.Namespace) -> int:
+    try:
+        bundle = realize_biological_assembly(
+            args.input,
+            args.inspection,
+            maximum_instances=args.max_instances,
+        )
+        output = write_assembly_realization(
+            bundle,
+            args.out,
+            overwrite=args.force,
+        )
+    except (
+        StructureInspectionError,
+        AssemblyOutputExistsError,
+        OSError,
+        ValueError,
+    ) as exc:
+        print(f"COMAVI biological-assembly error: {exc}", file=sys.stderr)
+        return 2
+
+    summary = bundle.summary() | {"output_directory": str(output)}
+    if args.json:
+        print(json.dumps(summary, indent=2, sort_keys=True))
+    else:
+        print(
+            f"Realized assembly: {summary['assembly_id']} for "
+            f"{summary['structure_id']}"
+        )
+        print(
+            "Components: "
+            f"{summary['assembly_component_count']} physical copy/copies; "
+            f"{summary['transformed_component_count']} transformed"
+        )
+        print(
+            "Assembly review: "
+            f"{summary['error_count']} error(s), "
+            f"{summary['warning_count']} warning(s), "
+            f"{summary['info_count']} informational observation(s)"
+        )
+        print(f"Output: {output}")
+    if bundle.has_errors and not args.allow_partial:
+        print(
+            "Assembly output was written for review, but realization errors were "
+            "detected. Correct them or rerun with --allow-partial.",
+            file=sys.stderr,
+        )
+        return 3
+    return 0
+
+
+def _run_structure_prepare_view(args: argparse.Namespace) -> int:
+    try:
+        artifacts = prepare_analysis_view(
+            args.input,
+            args.inspection,
+            args.assembly,
+            args.mapping,
+            args.spec,
+        )
+        output = write_prepared_analysis_view(
+            artifacts,
+            args.out,
+            overwrite=args.force,
+        )
+    except (
+        AnalysisViewPreparationError,
+        AnalysisViewOutputExistsError,
+        StructureInspectionError,
+        ReferenceMappingError,
+        OSError,
+        ValueError,
+    ) as exc:
+        print(f"COMAVI analysis-view error: {exc}", file=sys.stderr)
+        return 2
+
+    prepared = artifacts.prepared_view
+    summary = prepared.summary() | {"output_directory": str(output)}
+    if args.json:
+        print(json.dumps(summary, indent=2, sort_keys=True))
+    else:
+        print(f"Prepared view: {summary['view_name']} ({summary['view_id']})")
+        print(
+            "Export: "
+            f"{summary['included_component_count']} component(s), "
+            f"{summary['pdb_atom_count']} atom(s), "
+            f"status={summary['view_status']}"
+        )
+        print(
+            "View review: "
+            f"{summary['error_count']} error(s), "
+            f"{summary['warning_count']} warning(s), "
+            f"{summary['info_count']} informational observation(s)"
+        )
+        print(f"PDB emitted: {prepared.pdb_sha256 is not None}")
+        print(f"Output: {output}")
+    if prepared.has_errors and not args.allow_partial:
+        print(
+            "The view review bundle was written, but the view is blocked and no "
+            "PDB was emitted. Correct it or rerun with --allow-partial.",
+            file=sys.stderr,
+        )
+        return 3
+    return 0
+
+
 def _run_foldx_inspect(args: argparse.Namespace) -> int:
     try:
         bundle = inspect_foldx_runtime(
@@ -489,10 +704,18 @@ def _run_foldx_inspect(args: argparse.Namespace) -> int:
             f"compatibility: {summary['compatibility_status']}"
         )
         print(
-            "Readiness: "
+            "Capabilities: "
             f"base commands={summary['base_commands_ready']}, "
-            f"DNA capability={summary['dna_capable']}, "
-            f"rotabase={summary['rotabase_available']}"
+            f"DNA surface={summary['dna_capable']}, "
+            f"rotabase strategy={summary['rotabase_strategy']}"
+        )
+        print(
+            "Execution gates: "
+            f"metadata prerequisites={summary['runtime_prerequisites_ready']}, "
+            f"base smoke test={summary['scoring_smoke_tested']}, "
+            f"execution ready={summary['execution_ready']}, "
+            f"DNA smoke test={summary['dna_scoring_smoke_tested']}, "
+            f"DNA execution ready={summary['dna_execution_ready']}"
         )
         print(
             "Inspection review: "
@@ -524,6 +747,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_structure_inspect(args)
     if args.command == "structure" and args.structure_command == "map":
         return _run_structure_map(args)
+    if args.command == "structure" and args.structure_command == "assemble":
+        return _run_structure_assemble(args)
+    if args.command == "structure" and args.structure_command == "prepare-view":
+        return _run_structure_prepare_view(args)
     if args.command == "foldx" and args.foldx_command == "inspect":
         return _run_foldx_inspect(args)
 

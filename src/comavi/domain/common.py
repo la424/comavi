@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from dataclasses import asdict, is_dataclass
 from datetime import date, datetime
@@ -72,7 +73,17 @@ def _jsonable(value: Any) -> Any:
         return {key: _jsonable(item) for key, item in asdict(value).items()}
     if isinstance(value, dict):
         return {str(key): _jsonable(item) for key, item in value.items()}
-    if isinstance(value, (tuple, list, set, frozenset)):
+    if isinstance(value, (set, frozenset)):
+        items = [_jsonable(item) for item in value]
+        return sorted(
+            items,
+            key=lambda item: json.dumps(
+                item,
+                sort_keys=True,
+                separators=(",", ":"),
+            ),
+        )
+    if isinstance(value, (tuple, list)):
         return [_jsonable(item) for item in value]
     return value
 

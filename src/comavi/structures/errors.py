@@ -7,3 +7,7 @@ class StructureInspectionError(ValueError):
 
 class ReferenceMappingError(ValueError):
     """Fatal error that prevents a defensible reference-sequence mapping."""
+
+
+class AnalysisViewPreparationError(ValueError):
+    """Fatal error that prevents a defensible analysis-view preparation."""

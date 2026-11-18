@@ -7,6 +7,7 @@ from .models import (
     FoldXDataFileProvenance,
     FoldXIssueSeverity,
     FoldXProbeSummary,
+    FoldXRotabaseStrategy,
     FoldXRuntimeInspection,
     FoldXRuntimeIssue,
 )
@@ -20,6 +21,7 @@ __all__ = [
     "FoldXIssueSeverity",
     "FoldXOutputExistsError",
     "FoldXProbeSummary",
+    "FoldXRotabaseStrategy",
     "FoldXRuntimeInspection",
     "FoldXRuntimeIssue",
     "inspect_foldx_runtime",

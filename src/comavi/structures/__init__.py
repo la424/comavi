@@ -1,7 +1,24 @@
-"""Public structure-inspection and reference-mapping interface."""
+"""Structure inspection, mapping, assembly realization, and view preparation."""
 
+from .assembly import compose_operators, parse_operator_expression, realize_biological_assembly
+from .assembly_bundle_io import assembly_manifest_sha256, load_assembly_realization
+from .assembly_models import (
+    AssemblyComponentInstance,
+    AssemblyRealizationBundle,
+    AssemblyRealizationIssue,
+    CartesianOperator,
+)
+from .assembly_output import AssemblyOutputExistsError, write_assembly_realization
 from .bundle_io import inspection_manifest_sha256, load_structure_inspection
-from .errors import ReferenceMappingError, StructureInspectionError
+from .errors import (
+    AnalysisViewPreparationError,
+    ReferenceMappingError,
+    StructureInspectionError,
+)
+from .mapping_bundle_io import (
+    load_reference_mapping,
+    reference_mapping_manifest_sha256,
+)
 from .mapping_models import (
     ComponentReferenceAssignment,
     ComponentSequenceMapping,
@@ -24,30 +41,84 @@ from .models import (
 )
 from .output import StructureOutputExistsError, write_structure_inspection
 from .reference_mapping import map_structure_references
+from .view_bundle_io import (
+    analysis_view_manifest_sha256,
+    load_prepared_analysis_view,
+)
+from .view_models import (
+    AltlocPolicy,
+    AltlocSelection,
+    AnalysisViewSpecification,
+    ExportedResidue,
+    FoldXChainAssignment,
+    PreparedAnalysisView,
+    RequiredReferenceResidue,
+    RequiredResidueCheck,
+    ViewPreparationIssue,
+)
+from .view_output import (
+    AnalysisViewOutputExistsError,
+    write_prepared_analysis_view,
+)
+from .view_preparation import (
+    PreparedViewArtifacts,
+    load_analysis_view_specification,
+    prepare_analysis_view,
+)
 
 __all__ = [
+    "AltlocPolicy",
+    "AltlocSelection",
+    "AnalysisViewOutputExistsError",
+    "AnalysisViewPreparationError",
+    "AnalysisViewSpecification",
+    "AssemblyComponentInstance",
     "AssemblyDefinition",
     "AssemblyGenerator",
+    "AssemblyOutputExistsError",
+    "AssemblyRealizationBundle",
+    "AssemblyRealizationIssue",
+    "CartesianOperator",
     "ComponentReferenceAssignment",
     "ComponentSequenceMapping",
+    "ExportedResidue",
+    "FoldXChainAssignment",
     "InspectedComponent",
     "MappingIssue",
     "MappingOutputExistsError",
     "NonpolymerClass",
     "ObservedResidue",
+    "PreparedAnalysisView",
+    "PreparedViewArtifacts",
     "ReferenceMappingBundle",
     "ReferenceMappingError",
     "ReferenceSequence",
+    "RequiredReferenceResidue",
+    "RequiredResidueCheck",
     "ResidueSequenceMapping",
     "StructureInspectionBundle",
     "StructureInspectionError",
     "StructureIssue",
     "StructureIssueSeverity",
     "StructureOutputExistsError",
+    "ViewPreparationIssue",
+    "analysis_view_manifest_sha256",
+    "assembly_manifest_sha256",
+    "compose_operators",
     "inspect_mmcif",
     "inspection_manifest_sha256",
+    "load_analysis_view_specification",
+    "load_prepared_analysis_view",
+    "load_assembly_realization",
+    "load_reference_mapping",
     "load_structure_inspection",
     "map_structure_references",
+    "parse_operator_expression",
+    "prepare_analysis_view",
+    "realize_biological_assembly",
+    "reference_mapping_manifest_sha256",
+    "write_assembly_realization",
+    "write_prepared_analysis_view",
     "write_reference_mapping",
     "write_structure_inspection",
 ]
