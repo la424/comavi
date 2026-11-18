@@ -19,7 +19,7 @@ The path-based boundary is enforced by:
 python scripts/verify_frozen_v7_boundary.py
 ```
 
-## Current scope: PR-00 through PR-14
+## Current scope: PR-00 through PR-16
 
 The active foundation now establishes:
 
@@ -137,6 +137,20 @@ The active foundation now establishes:
 57. A read-only benchmark-drift audit that distinguishes shared v7 engine,
     CHD/public execution, benchmark execution, benchmark analysis, v8,
     documentation, and local worktree changes.
+58. Model-specific GPN-Star remote sentinels (vertebrate `21:5,010,065`;
+    mammalian and primate `21:5,010,129`) with per-score-set backend state
+    and `comavi doctor --live-gpn-star` (PR-15).
+59. v8 integrated into Git as one commit per PR on branch `comavi-v8`, with
+    path-scoped `.gitignore` exceptions so that `src/comavi/foldx`,
+    `src/comavi/structures` and the real FoldX fixtures are tracked. The legacy
+    rules had dropped 124 of 346 v8 files. FoldX binaries and `rotabase.txt`
+    stay ignored (PR-16).
+60. The frozen-v7 guard rebaselined to the audited `v7.7-finalize` commit and
+    bound to its passing drift-audit evidence (ADR 0019, PR-16).
+61. A repository-native live checkpoint runner,
+    `scripts/run_live_gpn_star_checkpoint_macos.sh`, that installs COMAVI
+    with its dependencies into an isolated venv and records every step's exit
+    code (PR-16).
 
 No frozen benchmark score, published value, ISDS-v1 definition, or DNA/RNA
 energy result is changed in these tranches. Fresh protein-only execution and

@@ -1,6 +1,13 @@
 {
-  "baseline_ref": "v3.0.1-methods",
-  "baseline_commit_prefix": "63c67fe",
+  "baseline_ref": "7f60a4e93576591b16734ac8c9c61a7786e27c20",
+  "baseline_commit_prefix": "7f60a4e",
+  "baseline_label": "v7.7-finalize @ 7f60a4e, cleared by the benchmark drift audit",
+  "baseline_evidence": "validation/benchmark/v7_7_finalize_drift_gate.json",
+  "historical_methods_baseline": {
+    "ref": "v3.0.1-methods",
+    "commit": "63c67fe33b6983d9e76b464a3ee12223dd98a9ff"
+  },
+  "decision_record": "docs/v8/adr/0019-rebaseline-frozen-v7-guard.md",
   "protected_paths": [
     "scripts/comavi_v7/",
     "scripts/run_live.py",

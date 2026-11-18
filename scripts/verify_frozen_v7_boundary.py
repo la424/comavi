@@ -97,7 +97,53 @@ def verify_boundary(repo: Path, manifest_path: Path) -> list[str]:
                 f"with the pinned prefix {expected_prefix}"
             )
 
+    evidence_path = manifest.get("baseline_evidence")
+    if evidence_path is not None:
+        _verify_baseline_evidence(repo, evidence_path, baseline_commit)
+
     return _changed_paths(repo, baseline_ref, protected_paths)
+
+
+_EVIDENCE_FALSE_FIELDS = (
+    "shared_calculation_engine_changed",
+    "chd_public_execution_surface_changed",
+    "benchmark_execution_surface_changed",
+)
+
+
+def _verify_baseline_evidence(
+    repo: Path, evidence_path: object, baseline_commit: str
+) -> None:
+    """Require a passing drift audit that certifies exactly the guarded commit.
+
+    A rebaselined guard is only as trustworthy as the audit that cleared the new
+    baseline.  Binding the two prevents the guard from silently protecting a
+    benchmark state that no audit has classified.
+    """
+
+    if not isinstance(evidence_path, str) or not evidence_path.strip():
+        raise GuardError("baseline_evidence must be null or a non-empty string")
+    path = repo / evidence_path.strip()
+    try:
+        evidence = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise GuardError(f"baseline evidence not found: {evidence_path}") from exc
+    except json.JSONDecodeError as exc:
+        raise GuardError(f"invalid JSON in baseline evidence {evidence_path}: {exc}") from exc
+    if not isinstance(evidence, dict):
+        raise GuardError("baseline evidence must be a JSON object")
+    if evidence.get("status") != "pass":
+        raise GuardError(f"baseline evidence {evidence_path} does not record status 'pass'")
+    if evidence.get("head_commit") != baseline_commit:
+        raise GuardError(
+            f"baseline evidence certifies {evidence.get('head_commit')!r}, "
+            f"but the guard baseline resolves to {baseline_commit}"
+        )
+    for field in _EVIDENCE_FALSE_FIELDS:
+        if evidence.get(field) is not False:
+            raise GuardError(
+                f"baseline evidence {evidence_path} must record {field} = false"
+            )
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -141,9 +187,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     if changed:
+        manifest_data = _load_manifest(manifest)
+        label = manifest_data.get("baseline_label") or manifest_data["baseline_ref"]
         print(
             "ERROR: protected COMAVI v7 benchmark assets differ from the frozen "
-            "v3.0.1-methods baseline:",
+            f"baseline ({label}):",
             file=sys.stderr,
         )
         for path in changed:
