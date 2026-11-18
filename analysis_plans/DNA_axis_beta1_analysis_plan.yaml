@@ -1,0 +1,156 @@
+analysis_id: COMAVI-DNA-axis-beta1-2026-11-17
+status: draft_pending_PI_lock
+# Lock procedure: the PI reviews this file and ADR 0020. At lock, `status`
+# becomes locked_before_validation_run and the SHA-256 of this file and of the
+# curated validation set are recorded under `lock`. No mutant protein-DNA FoldX
+# calculation on the validation set may run before the lock.
+lock:
+  plan_sha256: null
+  validation_set_sha256: null
+  locked_by: null
+  locked_at: null
+
+purpose:
+  question: >-
+    Does FoldX 5.1 mutant-minus-wild-type protein-DNA interaction energy,
+    computed in COMAVI's explicit-group, repaired-state contract, track
+    experimentally measured changes in protein-DNA binding free energy for
+    single protein missense substitutions well enough to be reported as a
+    separate mechanism axis?
+  scope_boundary: >-
+    The axis estimates modeled DNA-binding disruption (mechanism and strength).
+    It is not a pathogenicity score and never enters ISDS-v1.
+
+axis_definition:
+  name: dna_binding
+  specification: FoldX-AnalyseComplex-protein-DNA-mutant-v1
+  groups: explicit reviewed protein group(s) versus explicit DNA chain group (ADR 0015)
+  primary_state: repaired coordinates (RepairPDB on the complete analysis view)
+  sensitivity_state: prepared (unrepaired) coordinates, mandatory
+  mutant_models: FoldX BuildModel in the DNA-bound view, numberOfRuns = 5
+  wild_type_reference: matched BuildModel WT_ models of the same run index
+  per_replicate_value: IE(mutant_i) - IE(WT_i), kcal/mol
+  reported_value: mean over 5 replicates, with SD
+  sign_convention: positive = weaker binding (mutant less favourable than wild type)
+  multi_protein_views: >-
+    Energy is the retained protein ensemble versus DNA (ADR 0015), not an
+    isolated target-subunit binding energy.
+  companion_axis:
+    name: complex_folding_with_dna
+    definition: BuildModel total-energy delta in the DNA-bound view
+    validation_status: reported only; binding-affinity data cannot validate a fold axis
+  interface_gate:
+    definition: >-
+      Mutated residue is in FoldX DNAContact membership or has a heavy atom
+      within 4.0 Angstrom of any DNA heavy atom (existing COMAVI geometry).
+    role: stratification and, under decision rule D2, a reporting gate
+
+measured_outcome:
+  quantity: ddG_exp = R * T * ln(Kd_mutant / Kd_wild_type), kcal/mol
+  temperature: reported assay temperature, else 298.15 K
+  sign_convention: positive = weaker binding
+  censoring: >-
+    A mutant reported as non-binding at the assay limit is assigned
+    ddG_exp >= R*T*ln(Kd_limit / Kd_wt). It is retained as disruptive in the
+    binary endpoint and assigned its bound in rank analyses.
+
+populations:
+  inclusion:
+    - single amino-acid substitution in the protein; no DNA mutations
+    - double-stranded DNA ligand
+    - experimental structure of the same protein-DNA complex (X-ray <= 3.0 A or
+      cryo-EM <= 3.5 A) containing the mutated residue and the bound site
+    - wild-type and mutant Kd (or dG) from the same publication, method and conditions
+    - quantitative method in {EMSA, filter binding, fluorescence anisotropy or
+      polarization, SPR, ITC, BLI}
+  exclusion:
+    - relative-only measurements (PBM, HT-SELEX, reporter assays)
+    - mutated residue unresolved in the structure
+    - RNA ligands, modified or single-stranded DNA
+  targets:
+    variants_min: 60
+    systems_min: 8
+    variants_per_system_min: 3
+    disruptive_class_min: 15   # ddG_exp >= 1.0
+    non_disruptive_class_min: 15
+  strata_reported_separately:
+    - interface versus distal (interface_gate)
+    - alanine versus non-alanine substitutions (alanine scans dominate public data)
+    - CHD transcription factors (NKX2-5, TBX5, TBX20, GATA4/GATA family), if available
+  underpowered_policy: >-
+    If the targets are not met, report every metric with its interval, label
+    the result underpowered, and apply decision rule D3 (keep disabled).
+
+primary_endpoints:
+  continuous: Spearman rho between FoldX ddG_bind (repaired) and ddG_exp
+  binary:
+    positive: ddG_exp >= 1.0 kcal/mol (MAVIS operating threshold)
+    score: continuous FoldX ddG_bind
+    metric: roc_auc
+  threshold_sensitivity_kcal_mol: [1.5, 2.0]
+
+comparators:
+  geometry:
+    - heavy-atom contact count with DNA (4.0 A)
+    - minimum heavy-atom distance to DNA
+    - interface_gate membership alone
+  sequence_or_chemistry:
+    - Grantham distance
+    - loss of Arg/Lys (charge-loss indicator)
+  context_only_not_binding_predictors:
+    - AlphaMissense (reported, never used in the gate)
+
+secondary_metrics:
+  - Pearson r and RMSE (reported for literature comparability only)
+  - average precision
+  - paired AUROC difference, FoldX minus each comparator
+  - partial Spearman rho of FoldX ddG_bind given contact count
+  - per-system Spearman rho
+  - sign agreement for |ddG_exp| >= 1.0
+
+bootstrap:
+  resampling_unit: protein-DNA system
+  draws: 10000
+  interval: percentile
+  seed: 20261117
+  invalid_draw_policy: omit draws lacking either binary class; report valid draw count
+
+decision_rules:
+  gates:
+    G1: Spearman rho >= 0.30 and bootstrap 95% lower bound > 0
+    G2: AUROC >= 0.65 and bootstrap 95% lower bound > 0.50
+    G3: rho > 0 and AUROC > 0.50 in every leave-one-system-out fold
+    G4: Spearman(prepared ddG_bind, repaired ddG_bind) >= 0.60
+    G5: median replicate SD <= 0.5 kcal/mol
+    G6: paired AUROC difference versus contact count >= 0 (point estimate)
+  D1_enable_beta: >-
+    All of G1-G6 pass in the full population: emit dna_binding as quantitative
+    beta evidence behind --enable-dna-axis-beta1, with this report cited.
+  D2_enable_interface_only: >-
+    G1-G6 fail in the full population but all pass within the interface
+    stratum: emit dna_binding only for interface-gated residues; distal values
+    are computed but reported as not interpretable.
+  D3_keep_disabled: >-
+    Otherwise. Mutant DNA energetics stay disabled. DNA context remains
+    geometry plus qualitative DNAContact membership, and the result is
+    reported as a negative or underpowered validation.
+  threshold_rationale: >-
+    Physics- and structure-based predictors typically reach Pearson r of
+    about 0.2-0.4 on independent protein-mutation sets (e.g. FoldX 0.17 on a
+    blind set in the SAMPDI-3D study; PremPDI 0.36 in the SAMPDI-3Dv2
+    comparison). G1 therefore asks FoldX to reach the upper part of that
+    range, with uncertainty that excludes no association.
+
+software_fields:
+  - comavi engine version and commit
+  - FoldX binary SHA-256 and reported version (runtime attestation, ADR 0010/0011)
+  - analysis-view identity and coordinate hashes per system
+  - validation-set SHA-256 and provenance ledger SHA-256
+
+disclosure:
+  development_status: >-
+    FoldX is not trained on these data and COMAVI exposes no tunable DNA-axis
+    parameter. The validation set is curated and hashed before any mutant
+    FoldX run on it. Published performance of other predictors on overlapping
+    data was read while setting the gate thresholds.
+  validation_status: Retrospective validation against literature measurements; not prospective.
