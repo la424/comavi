@@ -1,0 +1,53 @@
+{
+  "analysis_view_manifest_sha256": "b32479c93f64c12bb81422d096256d84f0a0949895c3155d14f1e8bced537719",
+  "automatic_explicit_equivalent": true,
+  "capture_zip_sha256": "537807600b5baa7add8c9c69c672f3f6f119ab9602dacb486ce072faf000a129",
+  "dna_chain_group": "JK",
+  "foldx_binary_sha256": "f8bf39841cba549a76c4ebc0b772c8aa32ea0693a557f9dd29ac26bd65796c50",
+  "interface_jaccard": 0.8044444444444444,
+  "prepared_interaction_energy": 55.4182,
+  "prepared_interface_residue_count": 207,
+  "prepared_target_interface_tokens": [
+    "AI1158",
+    "EI861",
+    "KI502",
+    "MI1040",
+    "MI1105",
+    "QI1104",
+    "RI1157",
+    "RI842",
+    "TI1106",
+    "YI862"
+  ],
+  "protein_chain_group": "ABCDEFGHI",
+  "repaired_interaction_energy": -9.27312,
+  "repaired_interface_residue_count": 199,
+  "repaired_target_interface_tokens": [
+    "AI1158",
+    "EI861",
+    "KI502",
+    "MI1040",
+    "MI1105",
+    "QI1104",
+    "RI1157",
+    "RI842",
+    "RI885",
+    "TI1038",
+    "TI1106",
+    "YI862"
+  ],
+  "required_issue_codes": [
+    "assembly_level_energy_not_target_specific",
+    "automatic_grouping_matches_explicit",
+    "dna_axis_not_validated",
+    "repair_changes_interaction_energy_sign",
+    "repair_changes_interface_membership",
+    "repair_changes_target_interface_membership",
+    "repaired_coordinates_primary",
+    "wildtype_contract_only"
+  ],
+  "specification": "FoldX-AnalyseComplex-protein-DNA-wildtype-v1",
+  "status": "review_required",
+  "target_foldx_chain_id": "I",
+  "target_interface_jaccard": 0.8333333333333334
+}

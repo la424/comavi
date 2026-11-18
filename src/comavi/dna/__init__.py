@@ -7,6 +7,23 @@ from .errors import (
     ProteinDNAGeometryError,
     ProteinDNAGeometryOutputExistsError,
 )
+from .foldx_complex_bundle_io import (
+    foldx_complex_manifest_sha256,
+    load_foldx_complex_verification,
+)
+from .foldx_complex_capture import verify_foldx_complex_capture
+from .foldx_complex_models import (
+    FoldXComplexCaptureBundle,
+    FoldXComplexCaptureResult,
+    FoldXComplexCoordinateSensitivity,
+    FoldXComplexCoordinateState,
+    FoldXComplexEnergyTerm,
+    FoldXComplexGroupingComparison,
+    FoldXComplexGroupingMode,
+    FoldXComplexIssue,
+    FoldXComplexVerificationStatus,
+    FoldXProteinDNAComplexRun,
+)
 from .foldx_contact_bundle_io import (
     foldx_dnacontact_manifest_sha256,
     load_foldx_dnacontact_verification,
@@ -42,6 +59,16 @@ from .models import (
 from .output import write_protein_dna_geometry
 
 __all__ = [
+    "FoldXComplexCaptureBundle",
+    "FoldXComplexCaptureResult",
+    "FoldXComplexCoordinateSensitivity",
+    "FoldXComplexCoordinateState",
+    "FoldXComplexEnergyTerm",
+    "FoldXComplexGroupingComparison",
+    "FoldXComplexGroupingMode",
+    "FoldXComplexIssue",
+    "FoldXComplexVerificationStatus",
+    "FoldXProteinDNAComplexRun",
     "FoldXContactCoordinateSensitivity",
     "FoldXContactMappedResidue",
     "FoldXDNAContactCaptureBundle",
@@ -70,9 +97,12 @@ __all__ = [
     "ResidueProximityClass",
     "analyze_protein_dna_contacts",
     "classify_dna_atom_region",
+    "foldx_complex_manifest_sha256",
     "foldx_dnacontact_manifest_sha256",
+    "load_foldx_complex_verification",
     "load_foldx_dnacontact_verification",
     "load_protein_dna_geometry",
+    "verify_foldx_complex_capture",
     "verify_foldx_dnacontact_capture",
     "write_protein_dna_geometry",
 ]

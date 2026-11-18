@@ -105,6 +105,9 @@ The active foundation now establishes:
     and required-residue evidence for the pinned 6LTJ capture.
 45. An atomic, semantically verified `FoldX-DNAContact-membership-v1` bundle
     with an explicit non-pairwise and non-energetic scientific contract.
+46. A real-output-backed `FoldX-AnalyseComplex-protein-DNA-wildtype-v1`
+    verifier that cross-checks automatic DNA grouping against explicit reviewed
+    chain groups and retains prepared-versus-repaired sensitivity.
 
 No frozen benchmark score, published value, ISDS-v1 definition, or DNA/RNA
 energy result is changed in these tranches. Fresh protein-only execution and
@@ -220,6 +223,21 @@ The command interprets FoldX output only as independent protein- and DNA-
 residue sets. It does not infer residue pairs, distances, energies, or mutation
 effects. See `foldx_dnacontact_membership.md` and ADR 0014.
 
+## FoldX protein-DNA wild-type verification
+
+```bash
+comavi dna verify-foldx-complex-capture capture.zip \
+  --view work/prepared_view \
+  --out work/protein_dna_wildtype \
+  --allow-review
+```
+
+This command verifies wild-type `AnalyseComplex` output only. It compares
+automatic `complexWithDNA=true` grouping with explicit reviewed groups and
+retains prepared and repaired coordinate states. It does not calculate a
+mutation effect, validate the DNA energy axis, or modify ISDS-v1. See
+`foldx_protein_dna_wildtype.md` and ADR 0015.
+
 ## Design principles
 
 - **Fail closed.** Missing chains, residues, mappings, or biological partners
@@ -245,11 +263,10 @@ explicit view construction, independent DNA geometry, and real `DNAContact`
 membership gates are complete. DNA development now proceeds in separate
 reviewable steps:
 
-1. capture the raw FoldX `AnalyseComplex --complexWithDNA=true` output without
-   interpreting it as a mutation effect;
-2. validate its output schema and protein/DNA group semantics on controlled
-   fixtures;
-3. compare prepared and repaired wild-type values before adding mutants;
+1. select controlled protein-DNA mutation fixtures with measured or otherwise
+   independently supported effects;
+2. run mutant and matched wild-type calculations with explicit reviewed groups;
+3. quantify replicate, structure-preparation, and view-definition sensitivity;
 4. build a dedicated `DNA-axis-beta1` validation set; and
 5. run BAF mutant DNA-energy calculations only after that validation gate
    passes.

@@ -63,3 +63,22 @@ compressed and uncompressed source-byte identities.
 - Global cryo-EM resolution is not a residue-level side-chain confidence score.
 - The geometry result is wild-type and non-energetic.
 - FoldX `DNAContact` and `complexWithDNA` remain separate validation gates.
+
+## FoldX protein-DNA wild-type contract
+
+The real 6LTJ capture establishes that automatic `complexWithDNA=true` grouping
+and explicit `ABCDEFGHI,JK` grouping produce equivalent FoldX 5.1 outputs for
+the reviewed ATPase-nucleosome view. `RepairPDB` changes the interaction energy
+from +55.4182 to -9.27312 kcal/mol and changes interface membership; the result
+is therefore retained as `review_required`. The energy describes the complete
+retained protein ensemble versus DNA and is not an isolated SMARCA4-DNA energy.
+
+The pinned study verifier is:
+
+```bash
+PYTHONPATH=src python studies/baf_chd/verify_6ltj_complexwithdna.py \
+  capture.zip \
+  --study work/baf_6ltj \
+  --out work/baf_6ltj_complexwithdna \
+  --json
+```

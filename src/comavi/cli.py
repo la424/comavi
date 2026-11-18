@@ -16,6 +16,7 @@ from .dna import (
     ProteinDNAGeometryOutputExistsError,
     ProteinDNAGeometryParameters,
     analyze_protein_dna_contacts,
+    verify_foldx_complex_capture,
     verify_foldx_dnacontact_capture,
     write_protein_dna_geometry,
 )
@@ -61,6 +62,7 @@ from .version import (
     DNA_CONTACT_GEOMETRY_SPECIFICATION,
     ENGINE_VERSION,
     FOLDX_DNA_CONTACT_SPECIFICATION,
+    FOLDX_PROTEIN_DNA_COMPLEX_SPECIFICATION,
     FROZEN_V7_COMMIT_PREFIX,
     FROZEN_V7_RELEASE,
     PROTEIN_DNA_SPECIFICATION,
@@ -777,6 +779,46 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Print the DNAContact verification summary as JSON",
     )
+
+    verify_complex = dna_commands.add_parser(
+        "verify-foldx-complex-capture",
+        help=(
+            "Verify captured wild-type FoldX protein-DNA AnalyseComplex "
+            "outputs and coordinate-state sensitivity"
+        ),
+    )
+    verify_complex.add_argument(
+        "capture",
+        type=Path,
+        help="Integrity-checked complexWithDNA capture directory or ZIP",
+    )
+    verify_complex.add_argument(
+        "--view",
+        type=Path,
+        required=True,
+        help="Verified prepared analysis-view bundle used by the capture",
+    )
+    verify_complex.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="Output directory for the atomic protein-DNA verification bundle",
+    )
+    verify_complex.add_argument(
+        "--allow-review",
+        action="store_true",
+        help="Return success when coordinate-sensitivity warnings remain",
+    )
+    verify_complex.add_argument(
+        "--force",
+        action="store_true",
+        help="Replace a verified prior protein-DNA verification bundle",
+    )
+    verify_complex.add_argument(
+        "--json",
+        action="store_true",
+        help="Print the protein-DNA verification summary as JSON",
+    )
     return parser
 
 
@@ -788,6 +830,9 @@ def _schema_info() -> dict[str, object]:
         "protein_dna_specification": PROTEIN_DNA_SPECIFICATION,
         "dna_contact_geometry_specification": DNA_CONTACT_GEOMETRY_SPECIFICATION,
         "foldx_dna_contact_specification": FOLDX_DNA_CONTACT_SPECIFICATION,
+        "foldx_protein_dna_complex_specification": (
+            FOLDX_PROTEIN_DNA_COMPLEX_SPECIFICATION
+        ),
         "frozen_v7_release": FROZEN_V7_RELEASE,
         "frozen_v7_commit_prefix": FROZEN_V7_COMMIT_PREFIX,
     }
@@ -1463,6 +1508,68 @@ def _run_dna_verify_foldx_contact_capture(
     return 0
 
 
+def _run_dna_verify_foldx_complex_capture(
+    args: argparse.Namespace,
+) -> int:
+    try:
+        outcome = verify_foldx_complex_capture(
+            args.capture,
+            prepared_view_directory=args.view,
+            output_directory=args.out,
+            overwrite=args.force,
+        )
+    except (
+        FoldXDNAContactError,
+        FoldXDNAContactOutputExistsError,
+        OSError,
+        ValueError,
+    ) as exc:
+        print(
+            f"COMAVI FoldX protein-DNA verification error: {exc}",
+            file=sys.stderr,
+        )
+        return 2
+
+    summary = outcome.summary | {"output_directory": outcome.output_directory}
+    if args.json:
+        print(json.dumps(summary, indent=2, sort_keys=True))
+    else:
+        print(
+            f"FoldX protein-DNA verification: {summary['result_id']}; "
+            f"status={summary['status']}"
+        )
+        print(
+            "Grouping contract: "
+            f"automatic/explicit equivalent="
+            f"{summary['automatic_explicit_equivalent']}"
+        )
+        print(
+            "Coordinate sensitivity: "
+            f"prepared={summary['prepared_interaction_energy']}, "
+            f"repaired={summary['repaired_interaction_energy']}, "
+            f"change={summary['interaction_energy_change']}, "
+            f"interface Jaccard={summary['interface_jaccard']}"
+        )
+        print(
+            "Review: "
+            f"{summary['error_count']} error(s), "
+            f"{summary['warning_count']} warning(s), "
+            f"{summary['info_count']} informational observation(s)"
+        )
+        print(f"Output: {outcome.output_directory}")
+    if summary.get("status") == "failed":
+        return 3
+    if summary.get("status") == "review_required" and not args.allow_review:
+        print(
+            "The verification bundle was written, but RepairPDB or interface "
+            "sensitivity requires review. Rerun with --allow-review only after "
+            "accepting those limitations.",
+            file=sys.stderr,
+        )
+        return 3
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -1500,6 +1607,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         and args.dna_command == "verify-foldx-contact-capture"
     ):
         return _run_dna_verify_foldx_contact_capture(args)
+    if (
+        args.command == "dna"
+        and args.dna_command == "verify-foldx-complex-capture"
+    ):
+        return _run_dna_verify_foldx_complex_capture(args)
 
     parser.print_help()
     return 0

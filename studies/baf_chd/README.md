@@ -35,5 +35,20 @@ different structure, a predicted model, or nomenclature resolution.
   live transcript resolution.
 - FoldX protein calculations are not launched by the 6LTJ preparation script.
 - DNA geometry is non-energetic and uses wild-type coordinates.
-- FoldX `DNAContact` is validated as qualitative residue-set membership; `complexWithDNA` remains a separate unvalidated energetic step.
+- FoldX `DNAContact` is validated as qualitative residue-set membership.
+- FoldX protein-DNA `AnalyseComplex` has a verified wild-type output contract,
+  but mutant energetics and `DNA-axis-beta1` remain unvalidated.
 - GPN-Star and AlphaGenome require source-verified genomic alleles.
+
+## Pinned FoldX protein-DNA wild-type verification
+
+```bash
+PYTHONPATH=src python studies/baf_chd/verify_6ltj_complexwithdna.py \
+  /path/to/comavi_6ltj_complexwithdna_capture.zip \
+  --study work/baf_6ltj \
+  --out work/baf_6ltj_complexwithdna \
+  --json
+```
+
+This verifies the real FoldX output contract and coordinate sensitivity only.
+It does not run or interpret mutant DNA-binding calculations.

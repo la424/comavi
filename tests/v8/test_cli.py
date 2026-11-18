@@ -28,6 +28,10 @@ class CliTests(unittest.TestCase):
             payload["foldx_dna_contact_specification"],
             "FoldX-DNAContact-membership-v1",
         )
+        self.assertEqual(
+            payload["foldx_protein_dna_complex_specification"],
+            "FoldX-AnalyseComplex-protein-DNA-wildtype-v1",
+        )
 
     def test_no_command_prints_help_without_error(self) -> None:
         output = io.StringIO()

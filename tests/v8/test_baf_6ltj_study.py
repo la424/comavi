@@ -16,6 +16,14 @@ from studies.baf_chd.prepare_6ltj import (
 ROOT = Path(__file__).resolve().parents[2]
 LOCK = ROOT / "studies" / "baf_chd" / "structures" / "6LTJ.lock.json"
 PILOT = ROOT / "studies" / "baf_chd" / "variants" / "6ltj_pilot.csv"
+COMPLEX_EXPECTED = (
+    ROOT
+    / "validation"
+    / "foldx"
+    / "dna"
+    / "6ltj_complexwithdna_v1"
+    / "expected_result.json"
+)
 
 
 class BAF6LTJStudyTests(unittest.TestCase):
@@ -99,6 +107,19 @@ class BAF6LTJStudyTests(unittest.TestCase):
         del assembly["S"]
         with self.assertRaises(BAF6LTJPreparationError):
             _build_view_specifications(assembly)
+
+    def test_complexwithdna_golden_is_explicitly_review_required(self) -> None:
+        expected = json.loads(COMPLEX_EXPECTED.read_text(encoding="utf-8"))
+        self.assertEqual(expected["status"], "review_required")
+        self.assertTrue(expected["automatic_explicit_equivalent"] )
+        self.assertEqual(expected["protein_chain_group"], "ABCDEFGHI")
+        self.assertEqual(expected["dna_chain_group"], "JK")
+        self.assertGreater(expected["prepared_interaction_energy"], 0)
+        self.assertLess(expected["repaired_interaction_energy"], 0)
+        self.assertIn(
+            "assembly_level_energy_not_target_specific",
+            expected["required_issue_codes"],
+        )
 
 
 if __name__ == "__main__":
