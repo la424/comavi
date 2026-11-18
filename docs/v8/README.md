@@ -19,7 +19,7 @@ The path-based boundary is enforced by:
 python scripts/verify_frozen_v7_boundary.py
 ```
 
-## Current scope: PR-00 through PR-07
+## Current scope: PR-00 through PR-08
 
 The active foundation now establishes:
 
@@ -69,11 +69,17 @@ The active foundation now establishes:
     raw outputs, and structured failure bundles.
 27. Integrity-checked resume for identical successful runs and safe replacement
     of recognized untampered bundles.
+28. Cross-validation of real FoldX BuildModel `Dif`, `Raw`, and `PdbList`
+    output surfaces.
+29. Exact AnalyseComplex chain-group validation against reviewed partner pairs.
+30. Integrity and numerical verification of captured historical FoldX smoke
+    contexts without inferring missing runtime provenance.
+31. Fresh repeated protein-runtime attestation with separate execution,
+    repeatability, historical-parity, and scientific-validation gates.
 
 No frozen benchmark score, published value, ISDS-v1 definition, or DNA/RNA
-energy result is changed in these tranches. Protein-only execution remains an
-alpha capability until the exact FoldX 5.1 runtime passes the real-machine smoke
-comparison described in `PR07_REVIEW.md`.
+energy result is changed in these tranches. Protein-only execution remains an alpha capability until the exact FoldX 5.1
+runtime passes the fresh attestation described in `PR08_REVIEW.md`.
 
 ## Install and test
 
@@ -129,9 +135,9 @@ comavi foldx inspect \
 
 An external `rotabase.txt` can be supplied with `--rotabase`. For FoldX 5,
 absence of an external file is represented as an automatic-generation strategy.
-PR-07 can execute a controlled protein-only run, but the runtime remains
-unvalidated until the real-machine smoke comparison confirms the actual FoldX
-5.1 filenames, tables, mutant structures, and numerical repeatability.
+PR-08 verifies captured real FoldX 5.1 output contracts and can run a fresh,
+repeated protein-runtime attestation. The runtime remains unattested until that
+command passes on the macOS host with the actual binary.
 
 ## Protein-only FoldX execution
 
@@ -169,16 +175,20 @@ run specification, result bundle, resume rules, and current limitations.
 
 ## Planned next tranche
 
-The immediate validation tranche is the real FoldX 5.1 macOS smoke comparison:
+The immediate external validation gate is to run:
 
-1. capture one known-successful v7 smoke-run context;
-2. execute PR-07 against the same binary and prepared protein system;
-3. verify real output names, columns, replicate counts, mutation addresses,
-   generated rotabase behavior, and selected energies;
-4. repeat the run and compare scientific outputs;
-5. issue a runtime attestation only when the comparison passes.
+```bash
+comavi foldx attest-protein-runtime \
+  --fixture zic3_foldx_parity_fixture \
+  --binary /path/to/foldx \
+  --repeats 2 \
+  --out foldx_runtime_attestation
+```
 
-After the standard protein path is validated, DNA development proceeds in
+Only a verified passing bundle should mark this exact FoldX binary as
+execution-attested. See `PR08_REVIEW.md` and ADR 0010.
+
+After the standard protein path is attested, DNA development proceeds in
 separate, reviewable steps:
 
 1. independent protein-DNA contact geometry;

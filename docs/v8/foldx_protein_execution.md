@@ -1,6 +1,7 @@
 # Protein-only FoldX execution in COMAVI v8
 
-PR-07 introduces a bounded execution adapter for protein missense variants. It
+PR-07 introduced the bounded execution adapter for protein missense variants.
+PR-08 strengthens its real-output contract and adds fresh runtime attestation. It
 is downstream of structure inspection, reference mapping, biological-assembly
 realization, analysis-view preparation, and FoldX runtime inspection.
 
@@ -38,7 +39,7 @@ requested axis absent from the view.
 
 `folding_axis` may be `monomer_stability`, `complex_folding`, or `null`.
 Protein-protein binding is requested only through explicit
-`partner_group_ids`. PR-07 accepts pairwise protein groups; larger groups are
+`partner_group_ids`. The current adapter accepts pairwise protein groups; larger groups are
 rejected pending a separately tested grouping contract.
 
 The `requirement_id` comes from the prepared view. COMAVI resolves it to the
@@ -139,3 +140,27 @@ scientifically_validated
 - No automatic promotion of a runtime to scientifically validated status.
 - The real FoldX 5.1 macOS smoke comparison remains required before scientific
   use.
+
+## Real-output verification and runtime attestation
+
+PR-08 requires BuildModel `Dif`, `Raw`, and `PdbList` evidence to agree and
+requires AnalyseComplex group fields to match the requested pair. Captured v7
+outputs can be checked with:
+
+```bash
+comavi foldx verify-historical captured_smoke.zip \
+  --out historical_verification
+```
+
+Fresh execution, repeatability, and historical parity are tested separately:
+
+```bash
+comavi foldx attest-protein-runtime \
+  --fixture zic3_foldx_parity_fixture \
+  --binary "$FOLDX_BINARY" \
+  --repeats 2 \
+  --out runtime_attestation
+```
+
+A passing runtime attestation is an execution-compatibility result for one exact
+binary and fixture. It is not a scientific or clinical validation result.

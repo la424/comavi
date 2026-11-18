@@ -1,0 +1,2 @@
+{"assembly_component_id": "acmp_1bce2bf6548a94b61475", "chain_assignment_id": "chain_a38ed6c47e07dc562781", "chain_order": 1, "foldx_chain_id": "A", "operator_ids": ["identity"], "polymer_type": "protein", "source_asym_id": "A", "source_component_id": "cmp_5434e4c1f1e9a458f25f"}
+{"assembly_component_id": "acmp_4e88d6162525f500b0d4", "chain_assignment_id": "chain_5bdc15e7e01f23b8063b", "chain_order": 2, "foldx_chain_id": "B", "operator_ids": ["identity"], "polymer_type": "protein", "source_asym_id": "B", "source_component_id": "cmp_67f46ff2bbec33822df8"}

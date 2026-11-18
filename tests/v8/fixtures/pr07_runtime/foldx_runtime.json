@@ -9,8 +9,8 @@
   "binary": {
     "binary_name": "mock_foldx_scoring.sh",
     "reported_version": "FoldX 5.1",
-    "sha256": "c4f5294ed94c8c2ea74bd3d3ee29b5f5cfa4a3ad1bd1e3acba0695bcd48f47f8",
-    "size_bytes": 6165
+    "sha256": "b85bed9c673a0d340c399875d1f1a1751b9fc3a8e6f4e06f1794042b1bb856ee",
+    "size_bytes": 7002
   },
   "binary_architectures": [],
   "binary_format": "script",
@@ -43,7 +43,7 @@
       "arguments": [
         "--help"
       ],
-      "duration_seconds": 0.0042231639999954496,
+      "duration_seconds": 0.0016922719987633172,
       "probe_name": "general_help",
       "return_code": 0,
       "stderr_bytes": 0,
@@ -56,7 +56,7 @@
       "arguments": [
         "--version"
       ],
-      "duration_seconds": 0.0037962910000715056,
+      "duration_seconds": 0.0014069030003156513,
       "probe_name": "version",
       "return_code": 0,
       "stderr_bytes": 0,
@@ -70,7 +70,7 @@
         "--help",
         "--command=RepairPDB"
       ],
-      "duration_seconds": 0.004122559999814257,
+      "duration_seconds": 0.0014189409994287416,
       "probe_name": "help_RepairPDB",
       "return_code": 0,
       "stderr_bytes": 0,
@@ -84,7 +84,7 @@
         "--help",
         "--command=BuildModel"
       ],
-      "duration_seconds": 0.00805124400085333,
+      "duration_seconds": 0.0014628160006395774,
       "probe_name": "help_BuildModel",
       "return_code": 0,
       "stderr_bytes": 0,
@@ -98,7 +98,7 @@
         "--help",
         "--command=Stability"
       ],
-      "duration_seconds": 0.003959372999815969,
+      "duration_seconds": 0.0013521900000341702,
       "probe_name": "help_Stability",
       "return_code": 0,
       "stderr_bytes": 0,
@@ -112,7 +112,7 @@
         "--help",
         "--command=AnalyseComplex"
       ],
-      "duration_seconds": 0.003743493000001763,
+      "duration_seconds": 0.0016807840002002195,
       "probe_name": "help_AnalyseComplex",
       "return_code": 0,
       "stderr_bytes": 0,
@@ -126,7 +126,7 @@
         "--help",
         "--command=DNAContact"
       ],
-      "duration_seconds": 0.003779700999984925,
+      "duration_seconds": 0.0015843490000406746,
       "probe_name": "help_DNAContact",
       "return_code": 0,
       "stderr_bytes": 0,

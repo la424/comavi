@@ -1,0 +1,15 @@
+{
+  "alternate_amino_acid": "F",
+  "folding_axis": "monomer_stability",
+  "ionic_strength": 0.05,
+  "move_neighbours": true,
+  "name": "zic3_monomer_parity_view C297F parity run",
+  "number_of_runs": 1,
+  "partner_group_ids": [],
+  "ph": 7.0,
+  "requirement_id": "reqres_bae3d8b938a2498430db",
+  "run_stability_crosscheck": false,
+  "system_id": "zic3_monomer",
+  "temperature_kelvin": 298.0,
+  "variant_id": "ZIC3:C297F"
+}

@@ -1,0 +1,2 @@
+severity,code,message,assembly_component_id,observed_residue_id
+info,historical_runtime_parity_fixture,Prepared directly from a captured v7 FoldX smoke input for runtime parity; not produced by the general mmCIF structure-preparation path.,acmp_0cd53a7218a49b1832c1,obsres_e2406f4f4d714741429a

@@ -14,8 +14,10 @@ from .foldx import (
     FoldXExecutionOutputExistsError,
     FoldXInspectionError,
     FoldXOutputExistsError,
+    attest_foldx_protein_runtime,
     inspect_foldx_runtime,
     run_foldx_protein,
+    verify_historical_context,
     write_foldx_inspection,
 )
 from .inputs import (
@@ -480,6 +482,115 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Print the execution summary as JSON",
     )
+
+    verify_historical = foldx_commands.add_parser(
+        "verify-historical",
+        help=(
+            "Verify checksums, FoldX output relationships, and recoverable "
+            "runtime provenance in a captured v7 smoke context"
+        ),
+    )
+    verify_historical.add_argument(
+        "context",
+        type=Path,
+        help="Captured historical context directory or ZIP archive",
+    )
+    verify_historical.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="Output directory for the atomic verification report",
+    )
+    verify_historical.add_argument(
+        "--allow-review",
+        action="store_true",
+        help="Return success for review_required while preserving all warnings",
+    )
+    verify_historical.add_argument(
+        "--force",
+        action="store_true",
+        help="Replace a verified prior historical-context report",
+    )
+    verify_historical.add_argument(
+        "--json",
+        action="store_true",
+        help="Print the historical-context summary as JSON",
+    )
+
+    attest_protein = foldx_commands.add_parser(
+        "attest-protein-runtime",
+        help=(
+            "Run a pinned protein-only fixture repeatedly and compare the fresh "
+            "results with historical FoldX values"
+        ),
+    )
+    attest_protein.add_argument(
+        "--fixture",
+        type=Path,
+        required=True,
+        help="Pinned parity-fixture directory",
+    )
+    attest_protein.add_argument(
+        "--binary",
+        type=Path,
+        help="FoldX executable; default: FOLDX_BINARY",
+    )
+    attest_protein.add_argument(
+        "--rotabase",
+        type=Path,
+        help="Optional verified external rotabase.txt",
+    )
+    attest_protein.add_argument(
+        "--repeats",
+        type=int,
+        default=2,
+        help="Fresh executions per view; minimum 2; default: 2",
+    )
+    attest_protein.add_argument(
+        "--expected-tolerance",
+        type=float,
+        default=0.001,
+        help="Maximum absolute difference from pinned historical values",
+    )
+    attest_protein.add_argument(
+        "--repeat-tolerance",
+        type=float,
+        default=0.001,
+        help="Maximum range across fresh repeats",
+    )
+    attest_protein.add_argument(
+        "--timeout",
+        type=float,
+        default=1800.0,
+        help="Maximum seconds for each FoldX scoring command; default: 1800",
+    )
+    attest_protein.add_argument(
+        "--output-limit",
+        type=int,
+        default=5_000_000,
+        help="Maximum retained bytes per stdout or stderr stream",
+    )
+    attest_protein.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="Output directory for the atomic runtime-attestation bundle",
+    )
+    attest_protein.add_argument(
+        "--allow-review",
+        action="store_true",
+        help="Return success for review_required while preserving all warnings",
+    )
+    attest_protein.add_argument(
+        "--force",
+        action="store_true",
+        help="Replace a verified prior runtime-attestation bundle",
+    )
+    attest_protein.add_argument(
+        "--json",
+        action="store_true",
+        help="Print the runtime-attestation summary as JSON",
+    )
     return parser
 
 
@@ -883,6 +994,125 @@ def _run_foldx_protein(args: argparse.Namespace) -> int:
     return 0
 
 
+
+def _run_foldx_verify_historical(args: argparse.Namespace) -> int:
+    try:
+        outcome = verify_historical_context(
+            args.context,
+            args.out,
+            overwrite=args.force,
+        )
+    except (
+        FoldXExecutionError,
+        FoldXExecutionOutputExistsError,
+        OSError,
+        ValueError,
+    ) as exc:
+        print(f"COMAVI historical FoldX verification error: {exc}", file=sys.stderr)
+        return 2
+
+    summary = outcome.summary | {"output_directory": str(outcome.output_directory)}
+    if args.json:
+        print(json.dumps(summary, indent=2, sort_keys=True))
+    else:
+        print(
+            f"Historical FoldX context: {summary['context_id']}; "
+            f"status={summary['status']}"
+        )
+        print(
+            "Recovered evidence: "
+            f"{summary['checksums_verified']} checksum(s), "
+            f"metrics={summary['metrics']}"
+        )
+        print(
+            "Historical runtime identity: "
+            f"exact binary hash known={summary['executed_binary_sha256_known']}"
+        )
+        print(f"Output: {outcome.output_directory}")
+    if summary.get("status") == "fail":
+        print(
+            "The report was written, but the captured historical context failed "
+            "one or more integrity or numerical checks.",
+            file=sys.stderr,
+        )
+        return 3
+    if summary.get("status") == "review_required" and not args.allow_review:
+        print(
+            "The report was written and numerical checks passed, but provenance "
+            "warnings require review. Rerun with --allow-review only after "
+            "accepting those limitations.",
+            file=sys.stderr,
+        )
+        return 3
+    return 0
+
+
+def _run_foldx_attest_protein_runtime(args: argparse.Namespace) -> int:
+    binary = args.binary or os.environ.get("FOLDX_BINARY")
+    if not binary:
+        print(
+            "COMAVI FoldX attestation error: --binary or FOLDX_BINARY is required",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        outcome = attest_foldx_protein_runtime(
+            fixture_directory=args.fixture,
+            binary=binary,
+            rotabase=args.rotabase,
+            repeats=args.repeats,
+            expected_tolerance=args.expected_tolerance,
+            repeat_tolerance=args.repeat_tolerance,
+            timeout_seconds=args.timeout,
+            output_limit_bytes=args.output_limit,
+            output_directory=args.out,
+            overwrite=args.force,
+        )
+    except (
+        FoldXExecutionError,
+        FoldXExecutionOutputExistsError,
+        FoldXInspectionError,
+        FoldXOutputExistsError,
+        OSError,
+        ValueError,
+    ) as exc:
+        print(f"COMAVI FoldX attestation error: {exc}", file=sys.stderr)
+        return 2
+
+    summary = outcome.summary | {"output_directory": str(outcome.output_directory)}
+    if args.json:
+        print(json.dumps(summary, indent=2, sort_keys=True))
+    else:
+        print(
+            f"FoldX protein-runtime attestation: {summary['attestation_id']}; "
+            f"status={summary['status']}"
+        )
+        print(
+            "Execution gates: "
+            f"fresh={summary['fresh_execution_observed']}, "
+            f"repeatable/attested={summary['runtime_execution_attested']}, "
+            f"historical parity={summary['historical_parity_established']}, "
+            f"scientifically validated={summary['scientifically_validated']}"
+        )
+        print(f"Metrics: {summary['metrics']}")
+        print(f"Output: {outcome.output_directory}")
+    if summary.get("status") == "fail":
+        print(
+            "The attestation bundle was written, but fresh execution, "
+            "repeatability, or result extraction failed.",
+            file=sys.stderr,
+        )
+        return 3
+    if summary.get("status") == "review_required" and not args.allow_review:
+        print(
+            "Fresh execution completed, but compatibility or historical-parity "
+            "warnings require review. Rerun with --allow-review only after "
+            "accepting those limitations.",
+            file=sys.stderr,
+        )
+        return 3
+    return 0
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -904,6 +1134,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_foldx_inspect(args)
     if args.command == "foldx" and args.foldx_command == "run-protein":
         return _run_foldx_protein(args)
+    if args.command == "foldx" and args.foldx_command == "verify-historical":
+        return _run_foldx_verify_historical(args)
+    if args.command == "foldx" and args.foldx_command == "attest-protein-runtime":
+        return _run_foldx_attest_protein_runtime(args)
 
     parser.print_help()
     return 0

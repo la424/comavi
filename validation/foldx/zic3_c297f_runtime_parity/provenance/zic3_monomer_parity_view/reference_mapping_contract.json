@@ -1,0 +1,10 @@
+{
+  "pdb_chain": "A",
+  "pdb_residue_number": 297,
+  "protein_accession": "ZIC3",
+  "reference_amino_acid": "C",
+  "reference_position": 297,
+  "scope": "legacy_v7_runtime_parity_reference_mapping_v1",
+  "source_sha256": "b2d3e91ab34015759d386fd0b9d2c5fbd90d98a12918f1fd44c35325ef95ae64",
+  "status": "exact"
+}

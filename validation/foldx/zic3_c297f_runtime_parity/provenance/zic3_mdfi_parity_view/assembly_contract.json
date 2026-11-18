@@ -1,0 +1,11 @@
+{
+  "components": [
+    "acmp_1bce2bf6548a94b61475",
+    "acmp_4e88d6162525f500b0d4"
+  ],
+  "operators": [
+    "identity"
+  ],
+  "scope": "legacy_v7_runtime_parity_identity_assembly_v1",
+  "source_sha256": "a60903e46e67e9a22aaa466c08ffd1947b5a69b69ff9cd54005a7acbb8e10b93"
+}

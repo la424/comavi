@@ -1,0 +1,2 @@
+requirement_id,assembly_component_id,status,message,observed_residue_id,exported_residue_id,reference_identity_confirmed,backbone_complete,sidechain_complete
+reqres_9d3be3be1a172ac9c113,acmp_1bce2bf6548a94b61475,pass,captured PDB contains complete CYS A297 coordinates,obsres_80780bc434a84dcdb50b,xres_04313f268faed645eaf0,true,true,true

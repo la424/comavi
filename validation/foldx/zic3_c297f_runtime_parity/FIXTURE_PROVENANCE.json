@@ -1,0 +1,62 @@
+{
+  "historical_context": "zic3_mdfi_C297F one-replicate smoke",
+  "historical_metrics_kcal_per_mol": {
+    "ddg_binding_mdfi": 0.0893,
+    "ddg_fold_mdfi": 18.2999,
+    "ddg_monomer": 13.1689
+  },
+  "limitations": [
+    "The fixture imports captured v7 PDB inputs solely for FoldX runtime parity testing.",
+    "It does not replace mmCIF-first preparation for new scientific analyses.",
+    "A matching numerical result does not independently validate FoldX energetics."
+  ],
+  "metric_expectations": [
+    {
+      "axis": "monomer_stability",
+      "expected_value": 13.1689,
+      "metric_name": "ddg_monomer",
+      "partner_group_id": null,
+      "units": "kcal/mol",
+      "view_name": "zic3_monomer_parity_view"
+    },
+    {
+      "axis": "complex_folding",
+      "expected_value": 18.2999,
+      "metric_name": "ddg_fold_mdfi",
+      "partner_group_id": null,
+      "units": "kcal/mol",
+      "view_name": "zic3_mdfi_parity_view"
+    },
+    {
+      "axis": "protein_protein_binding",
+      "expected_value": 0.0893,
+      "metric_name": "ddg_binding_mdfi",
+      "partner_group_id": "pg_dc8aaf33f772f9db7164",
+      "units": "kcal/mol",
+      "view_name": "zic3_mdfi_parity_view"
+    }
+  ],
+  "scope": "comavi_v8_real_foldx_runtime_parity_fixture_v1",
+  "views": [
+    {
+      "partner_group_ids": [],
+      "requirement_id": "reqres_bae3d8b938a2498430db",
+      "run_spec": "zic3_monomer_parity_view_run_spec.json",
+      "source_name": "fold_zic3_model_0.pdb",
+      "source_sha256": "b2d3e91ab34015759d386fd0b9d2c5fbd90d98a12918f1fd44c35325ef95ae64",
+      "view_id": "view_54573bb548fedc70ab07",
+      "view_name": "zic3_monomer_parity_view"
+    },
+    {
+      "partner_group_ids": [
+        "pg_dc8aaf33f772f9db7164"
+      ],
+      "requirement_id": "reqres_9d3be3be1a172ac9c113",
+      "run_spec": "zic3_mdfi_parity_view_run_spec.json",
+      "source_name": "fold_zic3_mdfi_model_0.pdb",
+      "source_sha256": "a60903e46e67e9a22aaa466c08ffd1947b5a69b69ff9cd54005a7acbb8e10b93",
+      "view_id": "view_d62fea25d9aa1d2e0d64",
+      "view_name": "zic3_mdfi_parity_view"
+    }
+  ]
+}

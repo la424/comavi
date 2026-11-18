@@ -10,8 +10,8 @@
   "binary_architectures": [],
   "binary_format": "script",
   "binary_name": "mock_foldx_scoring.sh",
-  "binary_sha256": "c4f5294ed94c8c2ea74bd3d3ee29b5f5cfa4a3ad1bd1e3acba0695bcd48f47f8",
-  "binary_size_bytes": 6165,
+  "binary_sha256": "b85bed9c673a0d340c399875d1f1a1751b9fc3a8e6f4e06f1794042b1bb856ee",
+  "binary_size_bytes": 7002,
   "capabilities": [
     "analyseComplexChains",
     "complexWithDNA",

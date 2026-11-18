@@ -1,0 +1,38 @@
+{
+  "altloc_policy": "highest_residue_occupancy",
+  "included_component_ids": [
+    "acmp_1bce2bf6548a94b61475",
+    "acmp_4e88d6162525f500b0d4"
+  ],
+  "name": "zic3_mdfi_parity_view",
+  "notes": [
+    "Runtime-parity fixture reconstructed from the captured v7 ZIC3-MDFI smoke input.",
+    "This fixture is for FoldX execution compatibility testing, not new biological interpretation."
+  ],
+  "nucleic_acid_component_ids": [],
+  "partner_groups": [
+    {
+      "label": "ZIC3-MDFI explicit pair",
+      "member_component_ids": [
+        "acmp_1bce2bf6548a94b61475",
+        "acmp_4e88d6162525f500b0d4"
+      ]
+    }
+  ],
+  "require_all_protein_mappings": true,
+  "required_reference_residues": [
+    {
+      "assembly_component_id": "acmp_1bce2bf6548a94b61475",
+      "expected_amino_acid": "C",
+      "label": "historical ZIC3 C297F runtime-parity site",
+      "protein_accession": "ZIC3",
+      "reference_position": 297
+    }
+  ],
+  "retained_nonpolymer_ids": [],
+  "supported_axes": [
+    "complex_folding",
+    "protein_protein_binding"
+  ],
+  "target_component_id": "acmp_1bce2bf6548a94b61475"
+}

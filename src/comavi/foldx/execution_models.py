@@ -17,7 +17,7 @@ from ..domain.common import (
     validate_sha256,
 )
 from ..domain.provenance import BinaryProvenance, FileProvenance
-from .models import FoldXDataFileProvenance
+from .models import FoldXDataFileProvenance, FoldXRotabaseStrategy
 
 _CANONICAL_AA = frozenset("ACDEFGHIKLMNPQRSTVWY")
 _SAFE_CODE_RE = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -429,6 +429,7 @@ class FoldXProteinExecution(JsonRecordMixin):
     runtime_manifest_sha256: str
     binary: BinaryProvenance
     rotabase: FoldXDataFileProvenance | None
+    rotabase_strategy: FoldXRotabaseStrategy
     commands: tuple[FoldXCommandRecord, ...]
     observations: tuple[FoldXEnergyObservation, ...]
     results: tuple[StructuralAxisResult, ...]
@@ -454,6 +455,22 @@ class FoldXProteinExecution(JsonRecordMixin):
             self.runtime_manifest_sha256,
             "runtime_manifest_sha256",
         )
+        rotabase_strategy = coerce_enum(
+            self.rotabase_strategy,
+            FoldXRotabaseStrategy,
+            "rotabase_strategy",
+        )
+        if (
+            rotabase_strategy is FoldXRotabaseStrategy.EXTERNAL_VERIFIED
+            and self.rotabase is None
+        ):
+            raise DomainValidationError(
+                "external_verified rotabase strategy requires rotabase provenance"
+            )
+        if rotabase_strategy is FoldXRotabaseStrategy.UNRESOLVED:
+            raise DomainValidationError(
+                "protein-only FoldX execution cannot use an unresolved rotabase strategy"
+            )
         step_ids = [item.step_id for item in self.commands]
         if len(step_ids) != len(set(step_ids)):
             raise DomainValidationError("FoldX command step IDs must be unique")
@@ -499,6 +516,7 @@ class FoldXProteinExecution(JsonRecordMixin):
         object.__setattr__(self, "view_id", view_id)
         object.__setattr__(self, "view_manifest_sha256", view_manifest_sha)
         object.__setattr__(self, "runtime_manifest_sha256", runtime_manifest_sha)
+        object.__setattr__(self, "rotabase_strategy", rotabase_strategy)
 
     @property
     def has_errors(self) -> bool:
@@ -529,6 +547,8 @@ class FoldXProteinExecution(JsonRecordMixin):
             "runtime_execution_ready_before_run": (
                 self.runtime_execution_ready_before_run
             ),
+            "rotabase_strategy": self.rotabase_strategy.value,
+            "rotabase_materialized": self.rotabase is not None,
             "successful_execution_observed": self.status is FoldXRunStatus.SUCCESS,
             "scientifically_validated": self.scientifically_validated,
             "error_count": issue_counts[FoldXExecutionSeverity.ERROR.value],

@@ -1,0 +1,30 @@
+{
+  "altloc_selection_count": 0,
+  "error_count": 0,
+  "exported_residue_count": 1,
+  "included_component_count": 2,
+  "info_count": 1,
+  "model_number": 1,
+  "nucleic_acid_component_count": 0,
+  "pdb_atom_count": 5285,
+  "pdb_sha256": "a60903e46e67e9a22aaa466c08ffd1947b5a69b69ff9cd54005a7acbb8e10b93",
+  "protein_component_count": 2,
+  "removed_component_count": 0,
+  "required_residue_check_count": 1,
+  "required_residue_status_counts": {
+    "caution": 0,
+    "fail": 0,
+    "not_assessed": 0,
+    "pass": 1
+  },
+  "retained_nonpolymer_count": 0,
+  "structure_id": "st_42f8adb14b03aa1286c1",
+  "supported_axes": [
+    "complex_folding",
+    "protein_protein_binding"
+  ],
+  "view_id": "view_d62fea25d9aa1d2e0d64",
+  "view_name": "zic3_mdfi_parity_view",
+  "view_status": "complete",
+  "warning_count": 0
+}

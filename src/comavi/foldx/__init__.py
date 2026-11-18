@@ -28,6 +28,17 @@ from .execution_spec import (
     load_protein_run_specification,
     resolve_protein_execution_inputs,
 )
+from .historical import (
+    HistoricalBuildModelEvidence,
+    HistoricalContextIssue,
+    HistoricalContextReport,
+    HistoricalContextStatus,
+    HistoricalIssueSeverity,
+    HistoricalMetric,
+    HistoricalRuntimeIdentity,
+    HistoricalVerificationOutcome,
+    verify_historical_context,
+)
 from .inspection import FoldXInspectionBundle, inspect_foldx_runtime
 from .models import (
     FoldXCompatibilityStatus,
@@ -39,11 +50,28 @@ from .models import (
     FoldXRuntimeIssue,
 )
 from .output import write_foldx_inspection
+from .parity import attest_foldx_protein_runtime
+from .parity_models import (
+    FoldXParityIssue,
+    FoldXParityMetric,
+    FoldXParityRun,
+    FoldXParitySeverity,
+    FoldXParityStatus,
+    FoldXRuntimeAttestation,
+    FoldXRuntimeAttestationOutcome,
+)
+from .parity_output import load_foldx_runtime_attestation
 from .parsers import (
+    BuildModelRawPair,
+    ParsedBuildModelContract,
     ParsedEnergyTable,
+    ParsedInteractionRecord,
+    parse_buildmodel_contract,
     parse_buildmodel_dif,
     parse_buildmodel_pdb_list,
+    parse_buildmodel_raw,
     parse_interaction_energy,
+    parse_interaction_record,
     parse_stability_energy,
 )
 from .runtime_bundle_io import (
@@ -52,6 +80,17 @@ from .runtime_bundle_io import (
 )
 
 __all__ = [
+    "BuildModelRawPair",
+    "HistoricalBuildModelEvidence",
+    "HistoricalContextIssue",
+    "HistoricalContextReport",
+    "HistoricalContextStatus",
+    "HistoricalIssueSeverity",
+    "HistoricalMetric",
+    "HistoricalRuntimeIdentity",
+    "HistoricalVerificationOutcome",
+    "ParsedBuildModelContract",
+    "ParsedInteractionRecord",
     "FoldXCommandRecord",
     "FoldXCommandStatus",
     "FoldXCompatibilityStatus",
@@ -65,6 +104,13 @@ __all__ = [
     "FoldXInspectionError",
     "FoldXIssueSeverity",
     "FoldXOutputExistsError",
+    "FoldXParityIssue",
+    "FoldXParityMetric",
+    "FoldXParityRun",
+    "FoldXParitySeverity",
+    "FoldXParityStatus",
+    "FoldXRuntimeAttestation",
+    "FoldXRuntimeAttestationOutcome",
     "FoldXProbeSummary",
     "FoldXProteinExecution",
     "FoldXProteinRunOutcome",
@@ -77,17 +123,23 @@ __all__ = [
     "ResolvedFoldXMutation",
     "ResolvedPartnerPair",
     "ResolvedProteinExecutionInputs",
+    "attest_foldx_protein_runtime",
     "foldx_runtime_manifest_sha256",
     "inspect_foldx_runtime",
     "load_foldx_execution_manifest",
     "load_foldx_inspection",
+    "load_foldx_runtime_attestation",
     "load_protein_run_specification",
+    "parse_buildmodel_contract",
     "parse_buildmodel_dif",
     "parse_buildmodel_pdb_list",
+    "parse_buildmodel_raw",
     "parse_interaction_energy",
+    "parse_interaction_record",
     "parse_stability_energy",
     "resolve_protein_execution_inputs",
     "run_foldx_protein",
     "write_foldx_inspection",
+    "verify_historical_context",
     "write_foldx_protein_execution",
 ]

@@ -45,9 +45,10 @@ from .execution_spec import (
 )
 from .models import FoldXDataFileProvenance, FoldXRotabaseStrategy
 from .parsers import (
+    parse_buildmodel_contract,
     parse_buildmodel_dif,
     parse_buildmodel_pdb_list,
-    parse_interaction_energy,
+    parse_interaction_record,
     parse_stability_energy,
 )
 from .runtime_bundle_io import (
@@ -202,15 +203,22 @@ def run_foldx_protein(
                     "foldx5_auto_generated_during_repair",
                 )
             else:
-                runtime_assets_ready = False
+                # FoldX 5 documents automatic rotabase generation, but builds may
+                # use an embedded or ephemeral representation without leaving a
+                # regular file in the working directory.  The exact executable
+                # remains cryptographically bound to the run.  We continue with a
+                # visible provenance limitation rather than silently claiming that
+                # a separately hashable force-field file was observed.
                 state.issues.append(
                     FoldXExecutionIssue(
-                        severity=FoldXExecutionSeverity.ERROR,
-                        code="auto_generated_rotabase_not_observed",
+                        severity=FoldXExecutionSeverity.WARNING,
+                        code="auto_rotabase_not_materialized",
                         message=(
-                            "FoldX 5 did not expose rotabase.txt in the isolated "
-                            "repair directory. COMAVI cannot hash the force-field "
-                            "asset, so later scoring commands were not started."
+                            "FoldX 5 completed RepairPDB without leaving a regular "
+                            "rotabase.txt file in the isolated working directory. "
+                            "Later commands will use FoldX 5 automatic rotabase "
+                            "handling; provenance is bound to the executable hash "
+                            "but no separate rotabase hash is available."
                         ),
                         step_id="001_repair",
                     )
@@ -336,6 +344,7 @@ def run_foldx_protein(
             runtime_manifest_sha256=runtime_manifest_sha,
             binary=runtime.binary,
             rotabase=rotabase_provenance,
+            rotabase_strategy=runtime.rotabase_strategy,
             commands=tuple(state.commands),
             observations=tuple(state.observations),
             results=tuple(state.results),
@@ -411,7 +420,27 @@ def _run_build_model(
             "BuildModel returned success but no unique Dif_*.fxout was present",
         )
         return (), ()
+    raw = _find_unique(build_dir, "Raw_*.fxout", "BuildModel raw file")
+    pdb_list = _find_unique(
+        build_dir,
+        "PdbList_*.fxout",
+        "BuildModel PDB list",
+    )
+    if raw is None or pdb_list is None:
+        _invalidate_command(
+            state,
+            capture.record.step_id,
+            "BuildModel returned success but its Raw and PdbList outputs were "
+            "not both uniquely present",
+        )
+        return (), ()
     try:
+        contract = parse_buildmodel_contract(
+            dif,
+            raw,
+            pdb_list,
+            expected_runs=resolved.specification.number_of_runs,
+        )
         table = parse_buildmodel_dif(
             dif,
             expected_runs=resolved.specification.number_of_runs,
@@ -433,20 +462,42 @@ def _run_build_model(
         )
         return (), ()
     _add_file_artifact(state, "buildmodel_dif.fxout", dif, "foldx_buildmodel_dif")
+    _add_file_artifact(state, "buildmodel_raw.fxout", raw, "foldx_buildmodel_raw")
+    _add_file_artifact(
+        state,
+        "buildmodel_pdb_list.fxout",
+        pdb_list,
+        "foldx_buildmodel_pdb_list",
+    )
     _add_file_artifact(
         state,
         "individual_list.txt",
         build_dir / "individual_list.txt",
         "foldx_mutation_input",
     )
-    for optional, final_name, role in (
-        ("Average_*.fxout", "buildmodel_average.fxout", "foldx_buildmodel_average"),
-        ("Raw_*.fxout", "buildmodel_raw.fxout", "foldx_buildmodel_raw"),
-        ("PdbList_*.fxout", "buildmodel_pdb_list.fxout", "foldx_buildmodel_pdb_list"),
-    ):
-        candidate = _find_unique(build_dir, optional, role, required=False)
-        if candidate is not None:
-            _add_file_artifact(state, final_name, candidate, role)
+    average = _find_unique(
+        build_dir,
+        "Average_*.fxout",
+        "BuildModel average file",
+        required=False,
+    )
+    if average is not None:
+        _add_file_artifact(
+            state,
+            "buildmodel_average.fxout",
+            average,
+            "foldx_buildmodel_average",
+        )
+    state.observations.append(
+        FoldXEnergyObservation(
+            metric_name="buildmodel_raw_contract_max_error",
+            structure_role="output_validation",
+            value=contract.maximum_raw_difference_error,
+            units="kcal/mol",
+            source_artifact="buildmodel_raw.fxout",
+            replicate_index=None,
+        )
+    )
     for index, path in enumerate(mutants, start=1):
         _add_file_artifact(
             state,
@@ -737,12 +788,23 @@ def _run_analyse_complex_one(
             "was present",
         )
         return None
+    requested_groups = tuple(item.strip() for item in chain_pair.split(","))
+    if len(requested_groups) != 2 or not all(requested_groups):
+        _invalidate_command(
+            state,
+            step_id,
+            f"invalid pairwise AnalyseComplex chain declaration: {chain_pair!r}",
+        )
+        return None
     try:
-        table = parse_interaction_energy(output)
+        record = parse_interaction_record(
+            output,
+            expected_groups=(requested_groups[0], requested_groups[1]),
+        )
     except FoldXExecutionError as exc:
         _invalidate_command(state, step_id, str(exc))
         return None
-    if table.legacy_fallback_used:
+    if record.legacy_fallback_used:
         state.issues.append(
             FoldXExecutionIssue(
                 severity=FoldXExecutionSeverity.WARNING,
@@ -757,7 +819,7 @@ def _run_analyse_complex_one(
         )
     final_name = f"{artifact_prefix}.fxout"
     _add_file_artifact(state, final_name, output, "foldx_analysecomplex_output")
-    value = table.values[0]
+    value = record.interaction_energy
     state.observations.append(
         FoldXEnergyObservation(
             metric_name="interaction_energy",

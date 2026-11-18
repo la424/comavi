@@ -91,5 +91,70 @@ class FoldXParserTests(unittest.TestCase):
         self.assertEqual(names, ("input_1_0.pdb", "input_1_1.pdb"))
 
 
+class RealFoldX51ParserContractTests(unittest.TestCase):
+    @property
+    def fixture(self) -> Path:
+        return Path(__file__).parent / "fixtures" / "real_foldx51_contract"
+
+    def test_real_monomer_buildmodel_contract(self) -> None:
+        from comavi.foldx import parse_buildmodel_contract
+
+        contract = parse_buildmodel_contract(
+            self.fixture / "monomer_Dif.fxout",
+            self.fixture / "monomer_Raw.fxout",
+            self.fixture / "monomer_PdbList.fxout",
+            expected_runs=1,
+        )
+        self.assertEqual(contract.differences, (13.1689,))
+        self.assertEqual(
+            contract.mutant_labels,
+            ("fold_zic3_model_0_Repair_1.pdb",),
+        )
+        self.assertLessEqual(contract.maximum_raw_difference_error, 0.002)
+
+    def test_real_complex_buildmodel_contract(self) -> None:
+        from comavi.foldx import parse_buildmodel_contract
+
+        contract = parse_buildmodel_contract(
+            self.fixture / "complex_Dif.fxout",
+            self.fixture / "complex_Raw.fxout",
+            self.fixture / "complex_PdbList.fxout",
+            expected_runs=1,
+        )
+        self.assertEqual(contract.differences, (18.2999,))
+        self.assertEqual(
+            contract.mutant_labels,
+            ("fold_zic3_mdfi_model_0_Repair_1.pdb",),
+        )
+
+    def test_real_analysecomplex_contract(self) -> None:
+        from comavi.foldx import parse_interaction_record
+
+        wildtype = parse_interaction_record(
+            self.fixture / "binding_wildtype_Interaction.fxout",
+            expected_groups=("A", "B"),
+        )
+        mutant = parse_interaction_record(
+            self.fixture / "binding_mutant_Interaction.fxout",
+            expected_groups=("A", "B"),
+        )
+        self.assertAlmostEqual(wildtype.interaction_energy, -21.0248, places=4)
+        self.assertAlmostEqual(mutant.interaction_energy, -20.9355, places=4)
+        self.assertAlmostEqual(
+            mutant.interaction_energy - wildtype.interaction_energy,
+            0.0893,
+            places=4,
+        )
+
+    def test_real_analysecomplex_rejects_wrong_pair(self) -> None:
+        from comavi.foldx import FoldXExecutionError, parse_interaction_record
+
+        with self.assertRaisesRegex(FoldXExecutionError, "requested pair"):
+            parse_interaction_record(
+                self.fixture / "binding_wildtype_Interaction.fxout",
+                expected_groups=("A", "C"),
+            )
+
+
 if __name__ == "__main__":
     unittest.main()

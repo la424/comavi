@@ -1,0 +1,14 @@
+{
+  "chains": [
+    "A",
+    "B"
+  ],
+  "scope": "legacy_v7_runtime_parity_source_inspection_v1",
+  "source_name": "fold_zic3_mdfi_model_0.pdb",
+  "source_sha256": "a60903e46e67e9a22aaa466c08ffd1947b5a69b69ff9cd54005a7acbb8e10b93",
+  "target": {
+    "chain": "A",
+    "residue_name": "CYS",
+    "residue_number": 297
+  }
+}

@@ -130,14 +130,29 @@ case "$command_name" in
             value=$(awk -v i="$index" 'BEGIN { printf "%.3f", 1.0 + (0.2 * i) }')
             total=$(awk -v a="$total" -v b="$value" 'BEGIN { printf "%.6f", a + b }')
             if [ "$index" -lt "$rows" ]; then
-                if [ "${MOCK_FOLDX_BAD_DIF:-}" = "nonnumeric" ] && [ "$index" -eq $((runs - 1)) ]; then
+                if [ "${MOCK_FOLDX_BAD_DIF:-}" = "nonnumeric" ] \
+                    && [ "$index" -eq $((runs - 1)) ]; then
                     printf '%s\t%s\t%s\n' "$mutant" 'not-a-number' '0.000' >> "$dif"
                 else
                     printf '%s\t%s\t%s\n' "$mutant" "$value" '0.000' >> "$dif"
                 fi
             fi
-            printf '%s\t%s\n' "$mutant" "$value" >> "$raw"
-            printf '%s\t%s\n' "WT_${pdb}" "$mutant" >> "$list"
+            raw_mutant="$mutant"
+            raw_value="$value"
+            list_mutant="$mutant"
+            if [ "${MOCK_FOLDX_BAD_RAW:-}" = "wrong_label" ] && [ "$index" -eq 0 ]; then
+                raw_mutant="wrong_${mutant}"
+            fi
+            if [ "${MOCK_FOLDX_BAD_RAW:-}" = "wrong_value" ] && [ "$index" -eq 0 ]; then
+                raw_value='9.999'
+            fi
+            if [ "${MOCK_FOLDX_BAD_PDBLIST:-}" = "wrong_label" ] && [ "$index" -eq 0 ]; then
+                list_mutant="wrong_${mutant}"
+            fi
+            printf '%s\t%s\n' "$raw_mutant" "$raw_value" >> "$raw"
+            printf '%s\t%s\n' "WT_${raw_mutant}" '0.000' >> "$raw"
+            printf '%s\n' "$list_mutant" >> "$list"
+            printf '%s\n' "WT_${list_mutant}" >> "$list"
             index=$((index + 1))
         done
         mean=$(awk -v total="$total" -v n="$runs" 'BEGIN { printf "%.3f", total / n }')
@@ -177,14 +192,19 @@ case "$command_name" in
         else
             value=$(awk -v r="$replicate" 'BEGIN { printf "%.3f", -19.0 + (0.2 * (r - 1)) }')
         fi
+        group1='A'
+        group2='B'
+        if [ "${MOCK_FOLDX_WRONG_GROUPS:-0}" = "1" ]; then
+            group2='C'
+        fi
         if [ "${MOCK_FOLDX_HEADERLESS:-0}" = "1" ]; then
             printf '%s\t%s\t%s\t%s\t%s\t%s\n' \
-                "$pdb" 'A' 'B' '0.000' '0.000' "$value" \
+                "$pdb" "$group1" "$group2" '0.000' '0.000' "$value" \
                 > "Interaction_${stem}_AC.fxout"
         else
             {
                 printf '%s\n' 'Pdb	Group1	Group2	Interaction Energy'
-                printf '%s\t%s\t%s\t%s\n' "$pdb" 'A' 'B' "$value"
+                printf '%s\t%s\t%s\t%s\n' "$pdb" "$group1" "$group2" "$value"
             } > "Interaction_${stem}_AC.fxout"
         fi
         ;;

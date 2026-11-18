@@ -1,5 +1,5 @@
 {
-  "engine_version": "8.0.0a7",
+  "engine_version": "8.0.0a8",
   "inspection_scope": "foldx_runtime_inspection_v1",
   "limitations": [
     "Command and option discovery confirms an advertised command surface, not numerical correctness.",
@@ -10,8 +10,8 @@
     "foldx_capabilities.json": "6370e0558a4df9eebdaef980edc12e88ad13c978cece31572f6f1487b7920338",
     "foldx_issues.csv": "3e6d9b6cfe63cf3a87ab8b66e2fe5c8d4be841be682537fd6038252a8ae62e4a",
     "foldx_issues.jsonl": "eda717d31ff80f9a64dd0286354d0c9e164de13b4dcfd1259228b44f314e6650",
-    "foldx_runtime.json": "785c3aba9e415a5d032c1ab4104a0272828388b4022d9225bd628e90c029b3f2",
-    "foldx_runtime_summary.json": "c31a42da073701a3c58aa258de325288eaba2df20951c9c9ffd6da665c6cc096",
+    "foldx_runtime.json": "a60d31b36600918f849715ab67128a50e134acfa03ec2de3b81839c41571c325",
+    "foldx_runtime_summary.json": "792394bf680fd0d5628164145cd9e1593168ddc1eb6a24088fc03f57e68f038d",
     "probe_general_help.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "probe_general_help.stdout.txt": "1694ac6d68a596cb82289a16b2910f1774bdb5268deb818a261acbbc1039995b",
     "probe_help_AnalyseComplex.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -46,8 +46,8 @@
     "binary_architectures": [],
     "binary_format": "script",
     "binary_name": "mock_foldx_scoring.sh",
-    "binary_sha256": "c4f5294ed94c8c2ea74bd3d3ee29b5f5cfa4a3ad1bd1e3acba0695bcd48f47f8",
-    "binary_size_bytes": 6165,
+    "binary_sha256": "b85bed9c673a0d340c399875d1f1a1751b9fc3a8e6f4e06f1794042b1bb856ee",
+    "binary_size_bytes": 7002,
     "capabilities": [
       "analyseComplexChains",
       "complexWithDNA",

@@ -240,7 +240,7 @@ def _resolve_partner_pairs(
             )
         if len(group.member_component_ids) != 2:
             raise FoldXExecutionError(
-                "PR-07 supports only explicit pairwise protein partner groups; "
+                "The current adapter supports only explicit pairwise protein partner groups; "
                 f"{group_id} contains {len(group.member_component_ids)} components"
             )
         partner = next(item for item in group.member_component_ids if item != target)

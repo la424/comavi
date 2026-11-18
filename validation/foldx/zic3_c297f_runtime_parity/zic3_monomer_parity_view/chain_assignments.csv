@@ -1,0 +1,2 @@
+chain_assignment_id,assembly_component_id,source_component_id,source_asym_id,operator_ids_application_order,polymer_type,foldx_chain_id,chain_order
+chain_05e292de21748e6f154a,acmp_0cd53a7218a49b1832c1,cmp_db922dcd45a5049a431a,A,identity,protein,A,1

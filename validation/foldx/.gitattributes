@@ -1,0 +1,2 @@
+*.fxout -text -diff
+*.pdb -text -diff

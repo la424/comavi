@@ -2,8 +2,11 @@
 set -euo pipefail
 
 LIVE_REPO="${LIVE_REPO:-$HOME/Documents/comavi-isds-release/comavi}"
-SMOKE_ROOT="${SMOKE_ROOT:-$HOME/Documents/comavi-isds-release/preflight/chd-isds-public-closeout/foldx-smoke-zic3-mdfi-c297f-v1}"
-FOLDX_BIN="${FOLDX_BINARY:-$HOME/mavis_release/foldx/foldx}"
+DEFAULT_SMOKE_PARENT="$HOME/Documents/comavi-isds-release/preflight"
+DEFAULT_SMOKE_ROOT="$DEFAULT_SMOKE_PARENT/chd-isds-public-closeout"
+DEFAULT_SMOKE_ROOT="$DEFAULT_SMOKE_ROOT/foldx-smoke-zic3-mdfi-c297f-v1"
+SMOKE_ROOT="${SMOKE_ROOT:-$DEFAULT_SMOKE_ROOT}"
+FALLBACK_FOLDX="${FOLDX_BINARY:-$HOME/mavis_release/foldx/foldx}"
 STAMP="$(date +%Y%m%d_%H%M%S)"
 STAGE="$(mktemp -d)"
 OUT="$HOME/Desktop/comavi_real_foldx_smoke_context_${STAMP}.zip"
@@ -19,12 +22,44 @@ if [[ ! -d "$SMOKE_ROOT" ]]; then
   echo "Existing FoldX smoke directory not found: $SMOKE_ROOT" >&2
   exit 1
 fi
-if [[ ! -f "$FOLDX_BIN" ]]; then
-  echo "FoldX executable not found: $FOLDX_BIN" >&2
-  exit 1
+
+RUN_LOG="$SMOKE_ROOT/run.log"
+DECLARED_FOLDX=""
+if [[ -f "$RUN_LOG" ]]; then
+  DECLARED_FOLDX="$(python3 - "$RUN_LOG" <<'PY'
+import pathlib
+import shlex
+import sys
+
+text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
+for line in text.splitlines():
+    try:
+        tokens = shlex.split(line)
+    except ValueError:
+        continue
+    for index, token in enumerate(tokens):
+        if token == "--foldx" and index + 1 < len(tokens):
+            print(tokens[index + 1])
+            raise SystemExit(0)
+        if token.startswith("--foldx="):
+            print(token.split("=", 1)[1])
+            raise SystemExit(0)
+PY
+)"
+fi
+
+FOLDX_BIN=""
+FOLDX_DISCOVERY="unresolved"
+if [[ -n "$DECLARED_FOLDX" && -f "$DECLARED_FOLDX" ]]; then
+  FOLDX_BIN="$DECLARED_FOLDX"
+  FOLDX_DISCOVERY="captured_run_command"
+elif [[ -f "$FALLBACK_FOLDX" ]]; then
+  FOLDX_BIN="$FALLBACK_FOLDX"
+  FOLDX_DISCOVERY="fallback_candidate"
 fi
 
 {
+  echo "Collector schema: comavi_real_foldx_smoke_context_v2"
   echo "Captured UTC: $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
   echo "Live repository basename: $(basename "$LIVE_REPO")"
   echo "Smoke directory basename: $(basename "$SMOKE_ROOT")"
@@ -67,37 +102,48 @@ while IFS= read -r -d '' source_file; do
 done < <(find "$SMOKE_ROOT" -type f -print0)
 
 {
-  echo "FoldX file type:"
-  file "$FOLDX_BIN"
-  echo
-  echo "FoldX SHA-256:"
-  if command -v shasum >/dev/null 2>&1; then
-    shasum -a 256 "$FOLDX_BIN"
-  else
-    sha256sum "$FOLDX_BIN"
-  fi
-  echo
-  echo "FoldX help:"
-  "$FOLDX_BIN" --help 2>&1 || true
-} > "$DEST/foldx/FOLDX_METADATA.txt"
-
-(
-  cd "$DEST"
-  find . -type f -print0 | sort -z | while IFS= read -r -d '' path; do
+  echo "Collector schema: comavi_real_foldx_smoke_context_v2"
+  echo "Run-declared FoldX path: ${DECLARED_FOLDX:-not recovered}"
+  echo "Metadata source: $FOLDX_DISCOVERY"
+  if [[ -n "$FOLDX_BIN" ]]; then
+    echo "Metadata FoldX path: $FOLDX_BIN"
+    echo
+    echo "FoldX file type:"
+    file "$FOLDX_BIN"
+    echo
+    echo "FoldX SHA-256:"
     if command -v shasum >/dev/null 2>&1; then
-      shasum -a 256 "$path"
+      shasum -a 256 "$FOLDX_BIN"
     else
-      sha256sum "$path"
+      sha256sum "$FOLDX_BIN"
     fi
-  done > SHA256SUMS.txt
-)
+    echo
+    echo "FoldX help:"
+    "$FOLDX_BIN" --help 2>&1 || true
+  else
+    echo "Metadata FoldX path: not found"
+  fi
+} > "$DEST/foldx/FOLDX_METADATA.txt"
 
 cat > "$DEST/README.txt" <<'TXT'
 This package contains selected current-COMAVI source files, selected files from
 an existing successful FoldX smoke run, repository state, FoldX help text, and
-checksums. It does not contain the FoldX executable, rotabase.txt, credentials,
-or a Git repository history.
+checksums. Collector v2 prefers the executable path recorded by the captured
+run and identifies any fallback candidate explicitly. It does not contain the
+FoldX executable, rotabase.txt, credentials, or Git repository history.
 TXT
+
+(
+  cd "$DEST"
+  find . -type f ! -name SHA256SUMS.txt -print0 | sort -z |
+    while IFS= read -r -d '' path; do
+      if command -v shasum >/dev/null 2>&1; then
+        shasum -a 256 "$path"
+      else
+        sha256sum "$path"
+      fi
+    done > SHA256SUMS.txt
+)
 
 (
   cd "$STAGE"

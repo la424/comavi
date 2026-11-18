@@ -1,0 +1,107 @@
+{
+  "altloc_selections": [],
+  "analysis_view": {
+    "included_component_ids": [
+      "acmp_1bce2bf6548a94b61475",
+      "acmp_4e88d6162525f500b0d4"
+    ],
+    "name": "zic3_mdfi_parity_view",
+    "nucleic_acid_component_ids": [],
+    "partner_groups": [
+      {
+        "label": "ZIC3-MDFI explicit pair",
+        "member_component_ids": [
+          "acmp_1bce2bf6548a94b61475",
+          "acmp_4e88d6162525f500b0d4"
+        ],
+        "partner_group_id": "pg_dc8aaf33f772f9db7164"
+      }
+    ],
+    "retained_nonpolymer_ids": [],
+    "structure_id": "st_42f8adb14b03aa1286c1",
+    "supported_axes": [
+      "complex_folding",
+      "protein_protein_binding"
+    ],
+    "target_component_id": "acmp_1bce2bf6548a94b61475",
+    "view_id": "view_d62fea25d9aa1d2e0d64"
+  },
+  "assembly_manifest_sha256": "45515501fdd6f35e67d62d1aded062fb306fc5b1653e7ff31b151e04a3578575",
+  "chain_assignments": [
+    {
+      "assembly_component_id": "acmp_1bce2bf6548a94b61475",
+      "chain_assignment_id": "chain_a38ed6c47e07dc562781",
+      "chain_order": 1,
+      "foldx_chain_id": "A",
+      "operator_ids": [
+        "identity"
+      ],
+      "polymer_type": "protein",
+      "source_asym_id": "A",
+      "source_component_id": "cmp_5434e4c1f1e9a458f25f"
+    },
+    {
+      "assembly_component_id": "acmp_4e88d6162525f500b0d4",
+      "chain_assignment_id": "chain_5bdc15e7e01f23b8063b",
+      "chain_order": 2,
+      "foldx_chain_id": "B",
+      "operator_ids": [
+        "identity"
+      ],
+      "polymer_type": "protein",
+      "source_asym_id": "B",
+      "source_component_id": "cmp_67f46ff2bbec33822df8"
+    }
+  ],
+  "exported_residues": [
+    {
+      "assembly_component_id": "acmp_1bce2bf6548a94b61475",
+      "exported_residue_id": "xres_04313f268faed645eaf0",
+      "foldx_chain_id": "A",
+      "insertion_code": null,
+      "numbering_source": "historical_v7_pdb_author_seq_id",
+      "observed_residue_id": "obsres_80780bc434a84dcdb50b",
+      "pdb_residue_number": 297,
+      "protein_accession": {
+        "accession": "ZIC3",
+        "version": null
+      },
+      "reference_amino_acid": "C",
+      "reference_position": 297,
+      "residue_name": "CYS",
+      "source_component_id": "cmp_5434e4c1f1e9a458f25f"
+    }
+  ],
+  "issues": [
+    {
+      "assembly_component_id": "acmp_1bce2bf6548a94b61475",
+      "code": "historical_runtime_parity_fixture",
+      "message": "Prepared directly from a captured v7 FoldX smoke input for runtime parity; not produced by the general mmCIF structure-preparation path.",
+      "observed_residue_id": "obsres_80780bc434a84dcdb50b",
+      "severity": "info"
+    }
+  ],
+  "model_number": 1,
+  "pdb_atom_count": 5285,
+  "pdb_sha256": "a60903e46e67e9a22aaa466c08ffd1947b5a69b69ff9cd54005a7acbb8e10b93",
+  "reference_mapping_manifest_sha256": "ba4408fef98529450b724f6bfd3cb316e1d7b62e42e0238e0f70dd5902a85d5e",
+  "removed_component_ids": [],
+  "required_residue_checks": [
+    {
+      "assembly_component_id": "acmp_1bce2bf6548a94b61475",
+      "backbone_complete": true,
+      "exported_residue_id": "xres_04313f268faed645eaf0",
+      "message": "captured PDB contains complete CYS A297 coordinates",
+      "observed_residue_id": "obsres_80780bc434a84dcdb50b",
+      "reference_identity_confirmed": true,
+      "requirement_id": "reqres_9d3be3be1a172ac9c113",
+      "sidechain_complete": true,
+      "status": "pass"
+    }
+  ],
+  "source_inspection_manifest_sha256": "bdaf39045a46002ccbf470ff0748269b88b02235be3bd671d46b461127cd6fa8",
+  "source_name": "fold_zic3_mdfi_model_0.pdb",
+  "source_sha256": "a60903e46e67e9a22aaa466c08ffd1947b5a69b69ff9cd54005a7acbb8e10b93",
+  "specification_name": "analysis_view_specification.json",
+  "specification_sha256": "b6fe786e3c12ba7d08801fa433b5be3b2002206820e98e03b48388985ef51e92"
+}
