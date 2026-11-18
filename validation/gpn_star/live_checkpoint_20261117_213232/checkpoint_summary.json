@@ -1,0 +1,38 @@
+{
+  "checkpoint": "COMAVI_live_gpn_star_checkpoint",
+  "comavi_version": "COMAVI 8.0.0a16",
+  "failed_steps": [],
+  "frozen_guard": "pass",
+  "gpn_star_live": "pass",
+  "gpn_star_models": {
+    "mammalian": {
+      "failure_reason": null,
+      "position_1based": 5010129,
+      "row_count": 3,
+      "status": "pass"
+    },
+    "primate": {
+      "failure_reason": null,
+      "position_1based": 5010129,
+      "row_count": 3,
+      "status": "pass"
+    },
+    "vertebrate": {
+      "failure_reason": null,
+      "position_1based": 5010065,
+      "row_count": 3,
+      "status": "pass"
+    }
+  },
+  "overall_status": "pass",
+  "python": "/opt/homebrew/bin/python3.11",
+  "steps": {
+    "benchmark_drift": 0,
+    "comavi_version": 0,
+    "create_venv": 0,
+    "doctor_live_gpn": 0,
+    "frozen_guard": 0,
+    "install_comavi": 0,
+    "pip_freeze": 0
+  }
+}

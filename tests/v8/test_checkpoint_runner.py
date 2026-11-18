@@ -42,6 +42,11 @@ class CheckpointRunnerTests(unittest.TestCase):
         self.assertNotIn("--system-site-packages", self.code)
         self.assertIn("[gpn-star]", self.code)
 
+    def test_runner_installs_committed_head_not_the_working_tree(self) -> None:
+        # An in-tree build left build/ in the repository on the first live run.
+        self.assertIn("archive --format=tar HEAD", self.code)
+        self.assertNotIn('"$REPO[gpn-star]"', self.code)
+
     def test_runner_records_every_step_instead_of_aborting(self) -> None:
         self.assertIsNone(re.search(r"^\s*set\s+-[a-z]*e", self.code, re.MULTILINE))
         for step in (

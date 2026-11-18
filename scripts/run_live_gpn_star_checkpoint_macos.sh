@@ -47,8 +47,14 @@ run_step() {
 
 run_step create_venv "$LOGS/create_venv.txt" "$python_bin" -m venv "$WORK/venv"
 VPY="$WORK/venv/bin/python"
+# Install from an export of the committed HEAD, never from the working tree:
+# the check then tests exactly what is committed, and an in-tree setuptools
+# build cannot leave build/ or egg-info files in the repository.
+mkdir -p "$WORK/source"
+run_step export_head "$RESULTS/source_commit.txt" \
+  bash -c 'git -C "$1" archive --format=tar HEAD | tar -x -C "$2" && git -C "$1" rev-parse HEAD' _ "$REPO" "$WORK/source"
 run_step install_comavi "$LOGS/install_comavi.txt" \
-  "$VPY" -m pip install --disable-pip-version-check "$REPO[gpn-star]"
+  "$VPY" -m pip install --disable-pip-version-check "$WORK/source[gpn-star]"
 run_step pip_freeze "$RESULTS/pip_freeze.txt" "$VPY" -m pip freeze
 run_step comavi_version "$RESULTS/comavi_version.txt" "$VPY" -m comavi --version
 run_step doctor_live_gpn "$RESULTS/doctor_live_gpn.json" \

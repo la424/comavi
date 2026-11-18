@@ -68,3 +68,4 @@ scripts/audit_deck_numbers.py
 !tests/v8/fixtures/*.fxout
 !validation/**/*.fxout
 .venv-*/
+build/

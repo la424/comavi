@@ -1,0 +1,85 @@
+{
+  "capabilities": {
+    "alphagenome_atlas": {
+      "api_key_present": false,
+      "api_key_value_disclosed": false,
+      "package_installed": false,
+      "status": "optional_dependency_or_credentials_missing"
+    },
+    "alphamissense_import": {
+      "available": true,
+      "status": "ready_for_exact_local_export"
+    },
+    "cryo_em_mmcif": {
+      "available": true,
+      "status": "validated_on_6LTJ"
+    },
+    "dna_contact_geometry": {
+      "available": true,
+      "status": "validated_on_6LTJ"
+    },
+    "foldx_protein": {
+      "configured": false,
+      "path_disclosed": false,
+      "status": "inspect_runtime_before_scoring"
+    },
+    "franklin_import": {
+      "available": true,
+      "status": "ready_for_exact_local_export"
+    },
+    "gpn_star_remote": {
+      "available": true,
+      "live_probe": {
+        "backend": "polars_parquet",
+        "dataset": "songlab/gpn-star-scores",
+        "parquet_revision": "5c799b2ec6aa089f0caa8294ae72adb4510f81ae",
+        "polars_version": "2.1.0",
+        "provider": "GPN-Star",
+        "provider_version": "3",
+        "release_manifest_sha256": "4c118ecd2deeeaa43b5a1cc6f90c510183a2feda9ba47862201437ec28f4033e",
+        "release_revision": "cdaa131f2a105fae804ffdba9c67a7f128e69f70",
+        "score_sets": [
+          {
+            "chromosome": "21",
+            "exact_value_contract": true,
+            "failure_reason": null,
+            "model": "GPN-Star Vertebrate",
+            "position_1based": 5010065,
+            "row_count": 3,
+            "score_set": "vertebrate",
+            "status": "pass"
+          },
+          {
+            "chromosome": "21",
+            "exact_value_contract": false,
+            "failure_reason": null,
+            "model": "GPN-Star Mammalian",
+            "position_1based": 5010129,
+            "row_count": 3,
+            "score_set": "mammalian",
+            "status": "pass"
+          },
+          {
+            "chromosome": "21",
+            "exact_value_contract": false,
+            "failure_reason": null,
+            "model": "GPN-Star Primate",
+            "position_1based": 5010129,
+            "row_count": 3,
+            "score_set": "primate",
+            "status": "pass"
+          }
+        ],
+        "status": "pass"
+      },
+      "polars_version": "2.1.0",
+      "status": "live_model_specific_sentinels_passed"
+    },
+    "mutant_protein_dna_energy": {
+      "available": false,
+      "status": "scientific_validation_required"
+    }
+  },
+  "engine_version": "8.0.0a16",
+  "python_version": "3.11.16"
+}
