@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "comavi"
+version = "8.0.0a5"
+description = "Complex-aware structural and genomic evidence framework for variant interpretation"
+readme = "docs/v8/README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [
+  {name = "COMAVI contributors"},
+]
+keywords = [
+  "bioinformatics",
+  "structural-biology",
+  "variant-interpretation",
+  "foldx",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+# V8 is an additive package and does not alter the frozen v7 environment.
+# Biopython is introduced in PR-03 for standards-aware mmCIF parsing.
+dependencies = [
+  "biopython>=1.83,<2",
+]
+
+[project.scripts]
+comavi = "comavi.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["comavi*"]

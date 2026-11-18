@@ -1,0 +1,2 @@
+component_id,reference_id,accession,gene,notes
+cmp_fc1dccaff7c3ede509c2,protein_ref,P12345,GENE1,first protein copy in minimal cryo-EM fixture

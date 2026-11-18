@@ -1,0 +1,15 @@
+{
+  "baseline_ref": "v3.0.1-methods",
+  "baseline_commit_prefix": "63c67fe",
+  "protected_paths": [
+    "scripts/comavi_v7/",
+    "scripts/run_live.py",
+    "scripts/apply_concordance_v5.py",
+    "scripts/comavi_v7_baseline_correct.py",
+    "configs/benchmark_systems.yaml",
+    "inputs/raw/benchmark_variants_v5.csv",
+    "inputs/raw/benchmark_variants_v6.csv",
+    "inputs/intermediate/comavi_v7_results_with_nbhd.csv",
+    "reference_outputs/"
+  ]
+}

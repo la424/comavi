@@ -1,0 +1,78 @@
+name: v8
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  frozen-v7-boundary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify the frozen v7 scientific baseline
+        run: python scripts/verify_frozen_v7_boundary.py
+
+  v8-unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the additive v8 package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+      - name: Run v8 unit tests
+        run: python -m unittest discover -s tests/v8 -p 'test_*.py' -v
+      - name: Compile the package
+        run: python -m compileall -q src/comavi
+      - name: Verify command-line metadata
+        run: |
+          comavi --version
+          comavi schema-info
+      - name: Smoke-test variant normalization
+        run: |
+          out_dir="$(mktemp -d)/normalized"
+          comavi normalize tests/v8/fixtures/legacy_variants.csv --out "$out_dir"
+          test -s "$out_dir/normalization_manifest.json"
+          test -s "$out_dir/protein_substitutions.jsonl"
+      - name: Smoke-test cryo-EM source preflight
+        run: |
+          out_dir="$(mktemp -d)/structure-preflight"
+          comavi structure inspect tests/v8/fixtures/minimal_cryo_em.cif --out "$out_dir"
+          test -s "$out_dir/structure_inspection_manifest.json"
+          test -s "$out_dir/components.jsonl"
+          test -s "$out_dir/observed_residues.jsonl"
+      - name: Smoke-test reference sequence mapping
+        run: |
+          root="$(mktemp -d)"
+          preflight="$root/structure-preflight"
+          mapping="$root/reference-mapping"
+          comavi structure inspect tests/v8/fixtures/minimal_cryo_em.cif \
+            --out "$preflight"
+          comavi structure map "$preflight" \
+            --fasta tests/v8/fixtures/reference_sequences.fasta \
+            --assignments tests/v8/fixtures/component_references.csv \
+            --out "$mapping"
+          test -s "$mapping/reference_mapping_manifest.json"
+          test -s "$mapping/residue_sequence_mappings.csv"
+      - name: Smoke-test FoldX runtime inspection
+        run: |
+          root="$(mktemp -d)"
+          chmod +x tests/v8/fixtures/mock_foldx.py
+          comavi foldx inspect \
+            --binary tests/v8/fixtures/mock_foldx.py \
+            --rotabase tests/v8/fixtures/mock_rotabase.txt \
+            --out "$root/foldx-runtime"
+          test -s "$root/foldx-runtime/foldx_runtime_manifest.json"
+          test -s "$root/foldx-runtime/foldx_capabilities.json"
+      - name: Reject whitespace errors
+        run: git diff --check

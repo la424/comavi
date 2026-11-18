@@ -1,0 +1,10 @@
+"""Version and public specification identifiers for the active COMAVI package."""
+
+from __future__ import annotations
+
+ENGINE_VERSION = "8.0.0a5"
+SCHEMA_VERSION = 2
+STRUCTURAL_SCORE_SPECIFICATION = "ISDS-v1"
+PROTEIN_DNA_SPECIFICATION = "DNA-axis-beta1"
+FROZEN_V7_RELEASE = "v3.0.1-methods"
+FROZEN_V7_COMMIT_PREFIX = "63c67fe"
