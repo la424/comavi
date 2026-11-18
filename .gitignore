@@ -54,3 +54,17 @@ docs/COMAVI_lab_meeting.pptx
 scripts/build_lab_meeting_deck.py
 scripts/audit_deck_numbers.py
 .ci-tmp/
+
+# COMAVI v8 (additive). The rules above ignore any path named `foldx` or
+# `structures` and every *.fxout. The paths below are COMAVI source packages,
+# pinned regression fixtures, and validation evidence; they contain no FoldX
+# binary and no rotabase.txt, which remain untracked under the rules above.
+!src/comavi/foldx/
+!src/comavi/structures/
+!studies/*/structures/
+!validation/foldx/
+!validation/structures/
+!tests/v8/fixtures/**/*.fxout
+!tests/v8/fixtures/*.fxout
+!validation/**/*.fxout
+.venv-*/
