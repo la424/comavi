@@ -1,0 +1,735 @@
+{
+ "plan": "DNA_axis_beta1_analysis_plan.yaml (locked 2026-11-18)",
+ "amendment_A1": "D2b applies when the primary population or the 4.5 A interface stratum reaches at least the weak tier with R1-R3 but the conditions for D1/D2 are not met (for example a moderate tier that fails G6). D2 applies whenever D1 is not met and the interface stratum meets its own D1-type conditions.",
+ "script_sha256": "01cb76f6a7e84076e0879b648e065de80908c57b8316c629a45b8dda684e6b7d",
+ "frozen_set_sha256": "e2eb975d2f35c2ccd48bac5d2e16f1626315ed0d48f515aa343721206d72dec9",
+ "n_frozen": 542,
+ "n_with_repaired_result": 542,
+ "missing_results": [],
+ "n_prepared": 542,
+ "n_single_copy": 200,
+ "interface_flag_agreement_repaired_vs_frozen": 0.966789667896679,
+ "primary": {
+  "population": "primary (all frozen variants)",
+  "n_variants": 542,
+  "n_systems": 86,
+  "n_disruptive_1p0": 153,
+  "n_nondisruptive": 389,
+  "point": {
+   "rho": 0.2125517877804445,
+   "auroc": 0.6173866290303611,
+   "auroc_contact_count": 0.6135977955878152,
+   "dauroc_vs_contact_count": 0.0037888334425458803,
+   "auroc_min_dist_dna": 0.5974763512945881,
+   "dauroc_vs_min_dist_dna": 0.01991027773577303,
+   "auroc_interface_geom": 0.5805988205050657,
+   "dauroc_vs_interface_geom": 0.036787808525295396,
+   "auroc_grantham": 0.5504561721860981,
+   "dauroc_vs_grantham": 0.06693045684426302,
+   "auroc_charge_loss": 0.5940571601391199,
+   "dauroc_vs_charge_loss": 0.023329468891241212,
+   "partial_rho_given_contacts": 0.097710299423306
+  },
+  "ci95": {
+   "rho": [
+    0.11411504190993933,
+    0.3091298189036406
+   ],
+   "auroc": [
+    0.5540108846053968,
+    0.6802713796742211
+   ],
+   "auroc_contact_count": [
+    0.544517828670829,
+    0.6791606640805952
+   ],
+   "dauroc_vs_contact_count": [
+    -0.042404600753220396,
+    0.05353490874845991
+   ],
+   "auroc_min_dist_dna": [
+    0.5210200983573784,
+    0.6692037710179258
+   ],
+   "dauroc_vs_min_dist_dna": [
+    -0.03278672569664912,
+    0.07629924694599259
+   ],
+   "auroc_interface_geom": [
+    0.5213017735533704,
+    0.6364065974821397
+   ],
+   "dauroc_vs_interface_geom": [
+    -0.015287652210882187,
+    0.09031757784441719
+   ],
+   "auroc_grantham": [
+    0.49942304121862097,
+    0.6002499922813777
+   ],
+   "dauroc_vs_grantham": [
+    -0.006900119411260333,
+    0.14256210016683551
+   ],
+   "auroc_charge_loss": [
+    0.5445157964814149,
+    0.6405864523843948
+   ],
+   "dauroc_vs_charge_loss": [
+    -0.03997141060842305,
+    0.0874257104357811
+   ],
+   "partial_rho_given_contacts": [
+    0.006816728785255408,
+    0.1881940127736377
+   ]
+  },
+  "valid_draws": 10000,
+  "draws": 10000,
+  "pearson_r": 0.21981505054169595,
+  "rmse": 1.5111189196873491,
+  "average_precision": 0.4045333203893604,
+  "sign_agreement_abs_ge_1": 0.6416184971098265,
+  "tier_before_gates": "weak",
+  "R1": {
+   "pass": true,
+   "min_rho": 0.19706925420650354,
+   "min_auroc": 0.6062291240403617,
+   "n_folds": 86
+  },
+  "R2": {
+   "rho_prepared_vs_repaired": 0.8617242255398044,
+   "n": 542,
+   "pass": true
+  },
+  "R3": {
+   "median_replicate_sd": 0.03246909771279859,
+   "pass": true
+  },
+  "tier": "weak",
+  "G6": {
+   "rule": "partial rho lower bound > 0 (>= 30 systems)",
+   "lower_bound": 0.006816728785255408,
+   "pass": true,
+   "dauroc_vs_contact_count": 0.0037888334425458803,
+   "dauroc_ci95": [
+    -0.042404600753220396,
+    0.05353490874845991
+   ]
+  },
+  "threshold_sensitivity": {
+   "1.5": {
+    "auroc": 0.6201449275362318,
+    "ci95": [
+     0.5324336085565153,
+     0.6991042271656072
+    ],
+    "n_pos": 92
+   },
+   "2.0": {
+    "auroc": 0.6699412962741105,
+    "ci95": [
+     0.5738166522262688,
+     0.7521828825616267
+    ],
+    "n_pos": 51
+   }
+  },
+  "threshold_stable": true,
+  "primary_provenance_sensitivity": {
+   "n_variants": 215,
+   "n_systems": 46,
+   "point": {
+    "rho": 0.2074890961501854,
+    "auroc": 0.6185682326621924,
+    "auroc_contact_count": 0.6375330486068741,
+    "dauroc_vs_contact_count": -0.01896481594468169,
+    "auroc_min_dist_dna": 0.6167378482814725,
+    "dauroc_vs_min_dist_dna": 0.0018303843807199183,
+    "auroc_interface_geom": 0.5926886312792353,
+    "dauroc_vs_interface_geom": 0.025879601382957085,
+    "auroc_grantham": 0.5224222086638194,
+    "dauroc_vs_grantham": 0.09614602399837302,
+    "auroc_charge_loss": 0.5475899938987188,
+    "dauroc_vs_charge_loss": 0.07097823876347364,
+    "partial_rho_given_contacts": 0.08741811669494418
+   },
+   "ci95": {
+    "rho": [
+     0.04969946121753845,
+     0.34637137563850257
+    ],
+    "auroc": [
+     0.5242798476065819,
+     0.7107745509432626
+    ],
+    "auroc_contact_count": [
+     0.5287761394011394,
+     0.731669997324664
+    ],
+    "dauroc_vs_contact_count": [
+     -0.09162199713905862,
+     0.06019452704616247
+    ],
+    "auroc_min_dist_dna": [
+     0.5041539857737559,
+     0.7124628295101613
+    ],
+    "dauroc_vs_min_dist_dna": [
+     -0.08164335715354,
+     0.08978583626073376
+    ],
+    "auroc_interface_geom": [
+     0.4995561538564256,
+     0.6730159675543833
+    ],
+    "dauroc_vs_interface_geom": [
+     -0.05496396791039652,
+     0.11013657513985978
+    ],
+    "auroc_grantham": [
+     0.4497363570475118,
+     0.5992345548930921
+    ],
+    "dauroc_vs_grantham": [
+     -0.01515168654874536,
+     0.20935507556143218
+    ],
+    "auroc_charge_loss": [
+     0.46306587811055244,
+     0.628820531658358
+    ],
+    "dauroc_vs_charge_loss": [
+     -0.020346574721574775,
+     0.16473599545843823
+    ],
+    "partial_rho_given_contacts": [
+     -0.05249405379342293,
+     0.236321483904573
+    ]
+   },
+   "tier": "weak",
+   "tier_before_gates": "weak"
+  }
+ },
+ "interface_4p5": {
+  "population": "interface 4.5 A",
+  "n_variants": 294,
+  "n_systems": 73,
+  "n_disruptive_1p0": 103,
+  "n_nondisruptive": 191,
+  "point": {
+   "rho": 0.20241812430416073,
+   "auroc": 0.6146495196462156,
+   "auroc_contact_count": 0.591318050119453,
+   "dauroc_vs_contact_count": 0.02333146952676257,
+   "auroc_min_dist_dna": 0.5732475982310782,
+   "dauroc_vs_min_dist_dna": 0.04140192141513743,
+   "auroc_interface_geom": 0.501524932648808,
+   "dauroc_vs_interface_geom": 0.11312458699740757,
+   "auroc_grantham": 0.6039495755604127,
+   "dauroc_vs_grantham": 0.010699944085802882,
+   "auroc_charge_loss": 0.5987393890103188,
+   "dauroc_vs_charge_loss": 0.015910130635896857,
+   "partial_rho_given_contacts": 0.10525265691711544
+  },
+  "ci95": {
+   "rho": [
+    0.07137136349333602,
+    0.32319518366712285
+   ],
+   "auroc": [
+    0.5339541959763664,
+    0.6914449597203536
+   ],
+   "auroc_contact_count": [
+    0.5099097131851799,
+    0.6663484897811068
+   ],
+   "dauroc_vs_contact_count": [
+    -0.03508648592269588,
+    0.0817062922833283
+   ],
+   "auroc_min_dist_dna": [
+    0.4956451412788893,
+    0.6444380746912902
+   ],
+   "dauroc_vs_min_dist_dna": [
+    -0.029498370210295815,
+    0.1172162611342678
+   ],
+   "auroc_interface_geom": [
+    0.4742073249754447,
+    0.5279702942419149
+   ],
+   "dauroc_vs_interface_geom": [
+    0.038807338182175,
+    0.1866705289747995
+   ],
+   "auroc_grantham": [
+    0.541893421531799,
+    0.6663297640778246
+   ],
+   "dauroc_vs_grantham": [
+    -0.07664887081047568,
+    0.09952444430828042
+   ],
+   "auroc_charge_loss": [
+    0.5338227488071952,
+    0.6631922685566582
+   ],
+   "dauroc_vs_charge_loss": [
+    -0.07352800632759686,
+    0.10526834763486992
+   ],
+   "partial_rho_given_contacts": [
+    -0.012826417620093658,
+    0.2189903091140122
+   ]
+  },
+  "valid_draws": 10000,
+  "draws": 10000,
+  "pearson_r": 0.17262826133726647,
+  "rmse": 1.8606010978034817,
+  "average_precision": 0.45675523759370357,
+  "sign_agreement_abs_ge_1": 0.7964601769911505,
+  "tier_before_gates": "weak",
+  "R1": {
+   "pass": true,
+   "min_rho": 0.17925376056983766,
+   "min_auroc": 0.6021591577147133,
+   "n_folds": 73
+  },
+  "R2": {
+   "rho_prepared_vs_repaired": 0.9144162830863821,
+   "n": 294,
+   "pass": true
+  },
+  "R3": {
+   "median_replicate_sd": 0.10484650125232936,
+   "pass": true
+  },
+  "tier": "none",
+  "G6": {
+   "rule": "partial rho lower bound > 0 (>= 30 systems)",
+   "lower_bound": -0.012826417620093658,
+   "pass": false,
+   "dauroc_vs_contact_count": 0.02333146952676257,
+   "dauroc_ci95": [
+    -0.03508648592269588,
+    0.0817062922833283
+   ]
+  },
+  "threshold_sensitivity": {
+   "1.5": {
+    "auroc": 0.6014668367346939,
+    "ci95": [
+     0.5012649536419074,
+     0.6938349054106093
+    ],
+    "n_pos": 70
+   },
+   "2.0": {
+    "auroc": 0.6083572686000185,
+    "ci95": [
+     0.5074533852133127,
+     0.7071319337194337
+    ],
+    "n_pos": 43
+   }
+  },
+  "threshold_stable": true,
+  "primary_provenance_sensitivity": {
+   "n_variants": 133,
+   "n_systems": 40,
+   "point": {
+    "rho": 0.1789110979058724,
+    "auroc": 0.5906264945002391,
+    "auroc_contact_count": 0.5854854136776662,
+    "dauroc_vs_contact_count": 0.005141080822572919,
+    "auroc_min_dist_dna": 0.5392156862745098,
+    "dauroc_vs_min_dist_dna": 0.0514108082257293,
+    "auroc_interface_geom": 0.49258727881396464,
+    "dauroc_vs_interface_geom": 0.09803921568627444,
+    "auroc_grantham": 0.5955284552845529,
+    "dauroc_vs_grantham": -0.004901960784313819,
+    "auroc_charge_loss": 0.5510521281683405,
+    "dauroc_vs_charge_loss": 0.03957436633189859,
+    "partial_rho_given_contacts": 0.10708958854907445
+   },
+   "ci95": {
+    "rho": [
+     0.001271469030244238,
+     0.35139589098199037
+    ],
+    "auroc": [
+     0.4829225797077847,
+     0.7017382465884694
+    ],
+    "auroc_contact_count": [
+     0.4742527747649084,
+     0.692196886095124
+    ],
+    "dauroc_vs_contact_count": [
+     -0.07905758556493853,
+     0.0923723324671234
+    ],
+    "auroc_min_dist_dna": [
+     0.42942107932102064,
+     0.6394739930812948
+    ],
+    "dauroc_vs_min_dist_dna": [
+     -0.059828709742066714,
+     0.1760229466109475
+    ],
+    "auroc_interface_geom": [
+     0.454461269913289,
+     0.5238095238095238
+    ],
+    "dauroc_vs_interface_geom": [
+     -0.003921222069944109,
+     0.20381872903204928
+    ],
+    "auroc_grantham": [
+     0.5099666051730686,
+     0.6873246260124518
+    ],
+    "dauroc_vs_grantham": [
+     -0.12223482751099027,
+     0.11853739053092506
+    ],
+    "auroc_charge_loss": [
+     0.445140047879617,
+     0.6533203531308508
+    ],
+    "dauroc_vs_charge_loss": [
+     -0.09495806200987947,
+     0.1791936403870471
+    ],
+    "partial_rho_given_contacts": [
+     -0.07260333811596534,
+     0.29073124082662555
+    ]
+   },
+   "tier": "none",
+   "tier_before_gates": "none"
+  },
+  "tier_full_population": "weak",
+  "tier_note": "lowered to the primary-provenance tier (plan provenance policy)"
+ },
+ "decision": {
+  "outcome": "D2b_directional_flag_only",
+  "literal_plan_reading_agrees": true
+ },
+ "homology_merged_pairs": [
+  [
+   "P01837,P01868,P03366",
+   "P03366",
+   0.998
+  ],
+  [
+   "P02836",
+   "Q9UBX2",
+   0.411
+  ],
+  [
+   "P03372",
+   "P41235,Q15596",
+   0.466
+  ],
+  [
+   "P06746",
+   "P06766",
+   0.954
+  ],
+  [
+   "P06746",
+   "Q9UGP5",
+   0.365
+  ],
+  [
+   "P06766",
+   "Q9UGP5",
+   0.365
+  ],
+  [
+   "P06876,P17676",
+   "Q58HP3",
+   0.398
+  ],
+  [
+   "P08046",
+   "P10074",
+   0.324
+  ],
+  [
+   "P08046",
+   "Q86T24",
+   0.307
+  ],
+  [
+   "P08046",
+   "Q8C6P8",
+   0.311
+  ],
+  [
+   "P10074",
+   "Q8C6P8",
+   0.361
+  ],
+  [
+   "P14921,Q03347",
+   "P17676,Q03347",
+   0.983
+  ],
+  [
+   "P14921,Q03347",
+   "P17676,Q03347,Q08024",
+   0.983
+  ],
+  [
+   "P14921,Q03347",
+   "Q03347",
+   1.0
+  ],
+  [
+   "P17676,Q03347",
+   "P17676,Q03347,Q08024",
+   1.0
+  ],
+  [
+   "P17676,Q03347",
+   "Q03347",
+   1.0
+  ],
+  [
+   "P17676,Q03347,Q08024",
+   "Q03347",
+   1.0
+  ],
+  [
+   "P19821",
+   "P52026",
+   0.429
+  ],
+  [
+   "P19821",
+   "Q5KWC1",
+   0.427
+  ],
+  [
+   "P52026",
+   "Q5KWC1",
+   0.996
+  ],
+  [
+   "Q86T24",
+   "Q8C6P8",
+   0.311
+  ],
+  [
+   "Q8C6P8",
+   "Q9STM3",
+   0.344
+  ],
+  [
+   "Q9NP87",
+   "Q9UGP5",
+   0.343
+  ]
+ ],
+ "n_homology_clusters": 70,
+ "single_copy_sensitivity": {
+  "n": 200,
+  "rho_all_copies": 0.21677042787494893,
+  "rho_single_copy": 0.18391788148515414,
+  "rho_single_vs_all": 0.9036568392671589,
+  "auroc_all_copies": 0.6452316775766911,
+  "auroc_single_copy": 0.6222564497497112
+ },
+ "exploratory_add_fold_axis": {
+  "rho_bind": 0.2125517877804445,
+  "rho_bind_plus_fold": 0.17692782451276864
+ },
+ "per_system_rho": {
+  "A0A0M4DML1": 0.0,
+  "A0QX69": 0.6,
+  "A3FMN7": 1.0,
+  "A7MQK9": 0.44288840537209506,
+  "E2IPT4": 0.19999999999999998,
+  "G0RYN2": -0.7142857142857143,
+  "O14862": -0.39999999999999997,
+  "O15527": 0.5,
+  "O43524": 0.5,
+  "O74859": -0.5,
+  "O87963": 0.9486832980505139,
+  "P00581,P0AA25": NaN,
+  "P01837,P01868,P03366": -0.5357142857142858,
+  "P02836": 0.7,
+  "P03023": -0.0017827358359582808,
+  "P03211": -1.0,
+  "P03366": 0.21065173849473784,
+  "P03372": 0.6666666666666669,
+  "P03697": 0.013986013986013986,
+  "P03882": -0.39285714285714296,
+  "P04390": -0.39999999999999997,
+  "P04637": -0.6849174907329854,
+  "P05102": 0.04502387501389644,
+  "P05523": -0.5714285714285715,
+  "P05725": 0.0,
+  "P06746": 0.19584579313302486,
+  "P06766": 0.19999999999999998,
+  "P06876,P17676": -0.5,
+  "P06956": 0.7,
+  "P08046": 0.6000000000000001,
+  "P08638": 0.5690426379538917,
+  "P09874": 0.7714285714285715,
+  "P0A0I7": 1.0,
+  "P0A6R3": -0.5,
+  "P0A8U6": -0.9486832980505139,
+  "P0ACJ8": -0.5,
+  "P0AEE8": 0.2380952380952381,
+  "P0AFJ5": 0.7999999999999999,
+  "P0AGK8": 0.6,
+  "P10074": 0.4285714285714286,
+  "P14921,Q03347": -0.8660254037844387,
+  "P16525": -0.7999999999999999,
+  "P17676,Q03347": -0.03603749850782236,
+  "P17676,Q03347,Q08024": 0.09107651110783746,
+  "P19821": 0.4285714285714286,
+  "P21505": -0.6000000000000001,
+  "P23657": -0.5590169943749473,
+  "P23909": 0.7745966692414834,
+  "P24200": -1.0,
+  "P31266,P97447": NaN,
+  "P39748": 0.6,
+  "P41235,Q15596": 0.2004561009344103,
+  "P42494": 1.0,
+  "P50534": -0.5,
+  "P50549": 0.5714285714285715,
+  "P52026": 0.19999999999999998,
+  "P59226,Q6NQ79": 0.5,
+  "P61999,P62001": -0.6000000000000001,
+  "P63159": 0.39999999999999997,
+  "Q03347": 0.6831300510639733,
+  "Q05783": 0.5,
+  "Q08874": -0.3,
+  "Q38087": -0.2579860366993645,
+  "Q58HP3": 0.1785714285714286,
+  "Q5AP80": -0.39999999999999997,
+  "Q5KWC1": 0.5,
+  "Q5Y812": 0.0,
+  "Q6N021": 0.10259783520851543,
+  "Q6UQ65": 0.9063269671749657,
+  "Q7M3K2": 0.39999999999999997,
+  "Q816E8": 0.5,
+  "Q86T24": 0.7999999999999999,
+  "Q8BG87": -1.0,
+  "Q8C6P8": 0.0,
+  "Q8GGH0": 0.0,
+  "Q8RNV8": 0.0,
+  "Q97ZE3": 0.5,
+  "Q99U17": -1.0,
+  "Q9F6L0": 0.29172411642330864,
+  "Q9HUS3": -0.2581988897471611,
+  "Q9KHV6": -0.11595420713048968,
+  "Q9NP87": 0.5,
+  "Q9STM3": -0.10910894511799621,
+  "Q9UBX2": 0.9047619047619048,
+  "Q9UBZ9": 0.18531232916527532,
+  "Q9UGP5": 0.006600664060208366
+ },
+ "strata": [
+  {
+   "population": "interface 3.5 A",
+   "n_variants": 239,
+   "n_units": 70,
+   "unit": "system_id",
+   "rho": 0.20756708862389409,
+   "rho_ci95": [
+    0.08158845760452037,
+    0.3287178741428126
+   ],
+   "auroc": 0.6179716629381059,
+   "auroc_ci95": [
+    0.5360584570235462,
+    0.700479682077283
+   ],
+   "tier_if_decisive": "weak",
+   "valid_draws": 2000
+  },
+  {
+   "population": "distal (> 4.5 A)",
+   "n_variants": 248,
+   "n_units": 59,
+   "unit": "system_id",
+   "rho": 0.1264059829240537,
+   "rho_ci95": [
+    -0.00159221394017419,
+    0.25756342653315134
+   ],
+   "auroc": 0.5513131313131313,
+   "auroc_ci95": [
+    0.4672229806245094,
+    0.6371002874834144
+   ],
+   "tier_if_decisive": "none",
+   "valid_draws": 2000
+  },
+  {
+   "population": "alanine substitutions",
+   "n_variants": 373,
+   "n_units": 78,
+   "unit": "system_id",
+   "rho": 0.264840082842291,
+   "rho_ci95": [
+    0.15282357479740505,
+    0.37235295031628807
+   ],
+   "auroc": 0.6321369225656365,
+   "auroc_ci95": [
+    0.5550364911047942,
+    0.7026434298148649
+   ],
+   "tier_if_decisive": "weak",
+   "valid_draws": 2000
+  },
+  {
+   "population": "non-alanine substitutions",
+   "n_variants": 169,
+   "n_units": 43,
+   "unit": "system_id",
+   "rho": 0.014100108892269526,
+   "rho_ci95": [
+    -0.15078458729630473,
+    0.1921543731062541
+   ],
+   "auroc": 0.5157782515991471,
+   "auroc_ci95": [
+    0.42433628856948186,
+    0.6152912634780661
+   ],
+   "tier_if_decisive": "none",
+   "valid_draws": 2000
+  },
+  {
+   "population": "all variants, systems merged at >= 30 % identity",
+   "n_variants": 542,
+   "n_units": 70,
+   "unit": "homology_cluster",
+   "rho": 0.2125517877804445,
+   "rho_ci95": [
+    0.09933395330746209,
+    0.31969487971564337
+   ],
+   "auroc": 0.6173866290303611,
+   "auroc_ci95": [
+    0.5457909651507155,
+    0.6837466042436314
+   ],
+   "tier_if_decisive": "weak",
+   "valid_draws": 10000
+  }
+ ],
+ "alphamissense_context": "not computed: context-only comparator, unavailable for the non-human proteins that dominate the set"
+}
