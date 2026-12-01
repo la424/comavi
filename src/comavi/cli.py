@@ -21,6 +21,7 @@ from .annotations import (
     AnnotationError,
     AnnotationOutputExistsError,
     annotate_alphagenome_atlas,
+    annotate_clinvar,
     annotate_alphamissense_import,
     annotate_franklin_import,
     annotate_gpn_star,
@@ -932,6 +933,23 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     gpn_star.add_argument("--force", action="store_true")
     gpn_star.add_argument("--json", action="store_true")
+
+    clinvar = annotate_commands.add_parser(
+        "clinvar",
+        help="Exact-allele ClinVar germline classifications (NCBI E-utilities)",
+    )
+    clinvar.add_argument("variants", type=Path,
+                         help="Verified directory produced by `comavi normalize`")
+    clinvar.add_argument("--timeout", type=float, default=30.0,
+                         help="Per-request timeout in seconds; default: 30")
+    clinvar.add_argument("--retrieved-on", default=None,
+                         help="Override the retrieval date recorded as dataset revision (YYYY-MM-DD)")
+    clinvar.add_argument("--out", type=Path, required=True,
+                         help="Output directory for the atomic ClinVar bundle")
+    clinvar.add_argument("--allow-unavailable", action="store_true",
+                         help="Return success when some alleles have no ClinVar record")
+    clinvar.add_argument("--force", action="store_true")
+    clinvar.add_argument("--json", action="store_true")
 
     alphagenome = annotate_commands.add_parser(
         "alphagenome-atlas",
@@ -1916,6 +1934,33 @@ def _run_annotate_gpn_star(args: argparse.Namespace) -> int:
     return _annotation_exit_code(summary, args.allow_unavailable)
 
 
+def _run_annotate_clinvar(args: argparse.Namespace) -> int:
+    try:
+        alleles = load_verified_genomic_alleles(args.variants)
+        bundle = annotate_clinvar(
+            alleles,
+            input_manifest_sha256=alleles.manifest_sha256,
+            timeout_seconds=args.timeout,
+            api_key=os.environ.get("NCBI_API_KEY") or None,
+            retrieved_on=args.retrieved_on,
+        )
+        output = write_annotation_bundle(bundle, args.out, overwrite=args.force)
+    except (
+        AnnotationError,
+        AnnotationOutputExistsError,
+        OSError,
+        ValueError,
+    ) as exc:
+        print(f"COMAVI ClinVar annotation error: {exc}", file=sys.stderr)
+        return 2
+    summary = bundle.summary() | {"output_directory": str(output)}
+    if args.json:
+        print(json.dumps(summary, indent=2, sort_keys=True))
+    else:
+        _print_annotation_summary(summary)
+    return _annotation_exit_code(summary, args.allow_unavailable)
+
+
 def _run_annotate_alphagenome(args: argparse.Namespace) -> int:
     try:
         alleles = load_verified_genomic_alleles(args.variants)
@@ -2137,6 +2182,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_doctor(args)
     if args.command == "annotate" and args.annotation_command == "gpn-star":
         return _run_annotate_gpn_star(args)
+    if args.command == "annotate" and args.annotation_command == "clinvar":
+        return _run_annotate_clinvar(args)
     if (
         args.command == "annotate"
         and args.annotation_command == "alphagenome-atlas"

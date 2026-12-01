@@ -119,6 +119,21 @@ Official sources:
 - https://www.alphagenomedocs.com/api/atlas.html
 - https://www.alphagenomedocs.com/api/generated/alphagenome.data.genome.Variant.html
 
+## ClinVar (exact allele)
+
+`comavi annotate clinvar <normalized dir> --out <dir>` queries NCBI E-utilities
+(`esearch` by GRCh38 chromosome and position, then `esummary`) and reports a
+record only when its canonical SPDI equals the allele
+(`<RefSeq chromosome>:<position-1>:<ref>:<alt>`). Records for other alleles at
+the same position are counted in an INFO issue and never used. Indels and GRCh37
+alleles return `unsupported_variant_type`. Network failures return
+`provider_error` per allele. Score names: `germline_classification`,
+`review_status`, `variation_id`, `accession`, `conditions`, `last_evaluated`.
+The dataset revision is the retrieval date. No credential is required; an
+`NCBI_API_KEY` environment variable raises the rate limit. ClinVar is clinical
+context and never an ISDS-v1 or structural-axis input. Checked on the 155
+CHD/BAF alleles: 107 exact records, identical to an independent E-utilities pull.
+
 ## Output contract
 
 Every provider writes an atomic bundle containing:

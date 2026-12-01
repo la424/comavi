@@ -19,7 +19,7 @@ The path-based boundary is enforced by:
 python scripts/verify_frozen_v7_boundary.py
 ```
 
-## Current scope: PR-00 through PR-17
+## Current scope: PR-00 through PR-18
 
 The active foundation now establishes:
 
@@ -157,6 +157,22 @@ The active foundation now establishes:
     to run without `--enable-dna-axis-beta1` and is labelled not
     interpretable until the locked validation is adjudicated; it is never
     an ISDS-v1 input (PR-17).
+
+63. BuildModel Raw/Dif cross-check tolerance follows FoldX six-significant-digit
+    printing (PR-17b, amendment A4): totals of 1000 kcal/mol or more carry two
+    decimals, so the fixed 0.002 tolerance rejected valid output for large
+    unrepaired complexes.
+64. Locked dna-axis-beta1 validation completed (542 measured protein-DNA
+    mutants, 86 systems): Spearman rho 0.213 [0.114, 0.309], AUROC 0.617
+    [0.554, 0.680], weak tier, pre-registered outcome D2b. FoldX does not
+    exceed DNA contact count, and non-alanine substitutions show no signal
+    (`validation/dna_axis_beta1/results/`).
+65. D2b reporting (PR-18a, ADR 0021): with the recorded adjudication, the axis
+    emits only a labelled qualitative flag, for alanine substitutions within
+    4.5 A of DNA; magnitudes are withheld and FoldX is not run outside that scope.
+66. Exact-allele ClinVar provider `comavi annotate clinvar` (PR-18b): canonical
+    SPDI matching for GRCh38 SNVs via NCBI E-utilities, explicit statuses for
+    indels, GRCh37 and other alleles at the same position.
 
 No frozen benchmark score, published value, ISDS-v1 definition, or DNA/RNA
 energy result is changed in these tranches. Fresh protein-only execution and
@@ -345,22 +361,16 @@ wild-type DNA-geometry context only.
 
 ## Planned next tranche
 
-The standard protein path, cryo-EM preflight, BAF sequence mapping, explicit
-views, DNA geometry, `DNAContact`, wild-type protein-DNA output contract, real
-BAF protein execution, and provider interfaces are implemented. The next work
-should be deliberately bounded:
+Completed since the previous plan: source-verified CHD/BAF genomic alleles,
+provider reruns on them, the ClinVar provider, and the measured protein-DNA
+validation (outcome D2b). Remaining, deliberately bounded:
 
-1. run the PR-14 external checkpoint to verify the corrected GPN-Star sentinel
-   and classify the exact local benchmark drift;
-2. obtain source-verified BAF and CHD genomic alleles and rerun provider
-   annotations on those identities;
-3. add a credential-free ClinVar normalization provider and optional Franklin
-   API adapter while retaining the validated local AlphaMissense and Franklin
-   import paths;
-4. build a generic project/report orchestrator around the existing verified
-   stages; and
-5. create a measured protein-DNA mutation validation set before enabling any
-   mutant `DNA-axis-beta1` energy result.
+1. an optional Franklin API adapter alongside the validated local imports;
+2. a generic project/report orchestrator around the verified stages;
+3. report AlphaGenome values against same-gene synonymous controls (see
+   `docs/v8/DNA_sequence_evidence_summary_method.md`);
+4. any future protein-DNA energy axis needs a new specification string, a new
+   pre-registration and a new validation; dna-axis-beta1 cannot be widened.
 
 No unvalidated mutant DNA-energy result should be added merely to make the
 pipeline appear more complete.

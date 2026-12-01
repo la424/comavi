@@ -7,6 +7,7 @@ from .alphagenome import (
     DEFAULT_ATLAS_SCORERS,
     annotate_alphagenome_atlas,
 )
+from .clinvar import CLINVAR_PROVIDER, CLINVAR_PROVIDER_VERSION, annotate_clinvar
 from .errors import AnnotationError, AnnotationOutputExistsError
 from .gpn_star import (
     GPN_STAR_DATASET,
@@ -50,6 +51,9 @@ from .variant_input import (
 )
 
 __all__ = [
+    "CLINVAR_PROVIDER",
+    "CLINVAR_PROVIDER_VERSION",
+    "annotate_clinvar",
     "ALPHAGENOME_API_KEY_ENV",
     "ALPHAGENOME_PROVIDER_VERSION",
     "ALPHAMISSENSE_IMPORT_PROVIDER",

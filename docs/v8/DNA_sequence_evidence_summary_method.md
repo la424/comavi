@@ -31,3 +31,12 @@ AlphaGenome v1 splicing and expression summaries do not (p = 0.64 and 0.52). Thi
 regulatory models, and it is partly circular for GPN-Star because ClinVar submitters use conservation (ACMG PP3/BP4).
 AlphaGenome values here are gene-dominated (median splicing |quantile| by gene ranges from 0.26 for ZIC3 to 0.99 for CTNNB1/DVL2).
 A matched control set (common synonymous variants in the same genes) is required before any AlphaGenome value is read as allele-specific.
+
+## Synonymous control comparison (added 2026-12-01; exploratory)
+179 synonymous SNVs observed in the same cohort and genes (site-level only) were scored with the identical
+AlphaGenome v1 Atlas call and summary rules. Missense and synonymous alleles have near-identical distributions
+(median expression |quantile| 0.844 vs 0.840; splicing max |quantile| >= 0.99 in 52 % vs 45 %). Within genes
+(10 genes with >= 5 controls, 141 missense alleles), missense alleles sit at a mean 58th percentile of same-gene synonymous
+controls for splicing (Wilcoxon p = 0.002) and expression (p = 0.005), with no shift for accessibility (p = 0.51) or
+TSS activity (p = 0.13). AlphaGenome values are therefore reported per allele as a percentile against same-gene
+synonymous controls (`ag1_*_percentile_vs_same_gene_synonymous`), never as raw quantiles.
