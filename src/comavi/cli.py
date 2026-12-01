@@ -2240,6 +2240,12 @@ def _run_dna_binding_beta1(args: argparse.Namespace) -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result.to_json(), indent=2, sort_keys=True) + "\n",
                         encoding="utf-8")
+    if result.flag is not None:
+        call = {True: "predicted weaker DNA binding", False: "no predicted change",
+                None: "not reported"}[result.flag.predicted_weaker_dna_binding]
+        print(f"{spec.variant_id}: {result.flag.status}: {call} "
+              f"({result.interpretation}; magnitudes withheld)")
+        return 0
     print(
         f"{spec.variant_id}: dna_binding {result.dna_binding_ddg:+.3f} "
         f"± {result.dna_binding_ddg_sd:.3f} kcal/mol ({result.interpretation})"

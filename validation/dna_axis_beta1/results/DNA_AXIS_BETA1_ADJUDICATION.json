@@ -1,0 +1,49 @@
+{
+ "specification": "FoldX-AnalyseComplex-protein-DNA-mutant-v1",
+ "analysis_id": "COMAVI-DNA-axis-beta1-2026-11-17",
+ "decision": "D2b",
+ "decided_by": "Luke Arnce (PI)",
+ "decided_at": "2026-12-01",
+ "pre_registered_outcome": "D2b_directional_flag_only (literal plan reading agrees; amendment A1 not invoked)",
+ "evidence": {
+  "primary_spearman_rho": 0.213,
+  "primary_rho_ci95": [
+   0.114,
+   0.309
+  ],
+  "primary_auroc": 0.617,
+  "primary_auroc_ci95": [
+   0.554,
+   0.68
+  ],
+  "primary_tier": "weak",
+  "interface_tier": "none",
+  "dauroc_vs_contact_count": 0.004,
+  "dauroc_vs_contact_count_ci95": [
+   -0.042,
+   0.054
+  ],
+  "non_alanine_rho": 0.014,
+  "non_alanine_rho_ci95": [
+   -0.151,
+   0.192
+  ],
+  "alanine_rho": 0.265,
+  "metrics_file": "validation/dna_axis_beta1/results/dna_axis_validation_metrics.json",
+  "metrics_sha256": "ff7c233bf8f4d5a0ab4c001c11ea10bd9c09a2c0fbb5faf4a428ce5720f05096",
+  "results_archive_sha256": "8c4cef215a9949587e663e0c34745b86bafcdc498bd470448db1004af1bcdece"
+ },
+ "flag_scope": {
+  "interface_cutoff_angstrom": 4.5,
+  "flag_threshold_kcal_mol": 1.0,
+  "eligible_mutant_residues": [
+   "A"
+  ],
+  "label": "dna-axis-beta1 directional flag (validated weak tier: Spearman rho 0.21, AUROC 0.62; 542 variants, 86 systems). Not better than DNA contact count. Emitted only for alanine substitutions at residues within 4.5 A of DNA; no detectable signal for other substitutions. Mechanism evidence, not a pathogenicity call."
+ },
+ "scope_decisions": {
+  "flag_labelling": "adopted by the PI 2026-12-01",
+  "non_alanine_suppression": "adopted 2026-12-01 under PI delegation; post hoc and conservative (it can only remove output). Rationale: non-alanine substitutions show no association (rho 0.014, AUROC 0.516).",
+  "chd_application": "ZIC3 zinc-finger alleles (non-alanine, 53% identity GLI1 template): report DNA contact geometry only; no flag."
+ }
+}

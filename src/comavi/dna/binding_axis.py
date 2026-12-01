@@ -38,6 +38,13 @@ COMPANION_AXIS_NAME = "complex_folding_with_dna"
 FEATURE_FLAG = "--enable-dna-axis-beta1"
 ENABLING_DECISIONS = frozenset({"D1", "D2", "D2b"})
 ISDS_V1_ELIGIBLE = False
+FLAG_ONLY_INTERPRETATION = "directional_flag_only_interface_residues"
+FLAG_STATUSES = frozenset({
+    "flag",
+    "not_interpretable_distal",
+    "not_interpretable_substitution_class",
+})
+_DNA_RESIDUE_NAMES = frozenset({"DA", "DC", "DG", "DT", "DI", "DU"})
 
 _RESIDUE_RE = re.compile(r"^(-?\d+)([A-Z]?)$")
 _AMINO_ACIDS = frozenset("ACDEFGHIKLMNPQRSTVWY")
@@ -132,6 +139,29 @@ class ReplicateResult:
 
 
 @dataclass(frozen=True)
+class FlagScope:
+    """Reporting scope of a D2b (directional flag only) adjudication."""
+
+    interface_cutoff_angstrom: float
+    flag_threshold_kcal_mol: float
+    eligible_mutant_residues: frozenset[str]
+    label: str
+
+
+@dataclass(frozen=True)
+class DirectionalFlag:
+    """The only D2b output: a qualitative call, never a magnitude."""
+
+    status: str
+    predicted_weaker_dna_binding: bool | None
+    interface_min_distance_angstrom: float | None
+    interface_cutoff_angstrom: float
+    flag_threshold_kcal_mol: float
+    eligible_mutant_residues: tuple[str, ...]
+    label: str
+
+
+@dataclass(frozen=True)
 class DnaBindingResult:
     """A separate evidence record; never an ISDS-v1 input."""
 
@@ -149,6 +179,7 @@ class DnaBindingResult:
     adjudication_decision: str | None = None
     repair_reused: bool = False
     foldx_parameters: Mapping[str, object] = field(default_factory=dict)
+    flag: DirectionalFlag | None = None
 
     @property
     def dna_binding_ddg(self) -> float:
@@ -163,6 +194,17 @@ class DnaBindingResult:
         return statistics.fmean(self.companion_fold_ddg_replicates)
 
     def to_json(self) -> dict[str, object]:
+        if self.flag is not None:
+            # D2b: magnitudes (replicate energies, means, SDs, companion fold
+            # values) are withheld; only the qualitative call is reported.
+            record = {
+                key: value for key, value in asdict(self).items()
+                if key not in {"replicates", "companion_fold_ddg_replicates", "flag"}
+            }
+            record["flag"] = asdict(self.flag)
+            record["magnitudes_withheld"] = True
+            record["sign_convention"] = "predicted_weaker_dna_binding = FoldX dna_binding >= threshold"
+            return record
         record = asdict(self)
         record["replicates"] = [
             {**asdict(r), "delta": r.delta} for r in self.replicates
@@ -214,6 +256,73 @@ def require_enabled(
     return interpretation, decision
 
 
+def load_adjudication(adjudication_path: str | Path) -> dict:
+    """Read a recorded adjudication (already validated by :func:`require_enabled`)."""
+
+    record = json.loads(Path(adjudication_path).read_text(encoding="utf-8"))
+    if not isinstance(record, dict):
+        raise DnaAxisDisabledError("adjudication record must be a JSON object")
+    return record
+
+
+def flag_scope(record: Mapping[str, object]) -> FlagScope:
+    """Validate the D2b reporting scope recorded with the adjudication."""
+
+    scope = record.get("flag_scope")
+    if not isinstance(scope, Mapping):
+        raise DnaAxisDisabledError("a D2b adjudication must record its flag_scope")
+    try:
+        cutoff = float(scope["interface_cutoff_angstrom"])
+        threshold = float(scope["flag_threshold_kcal_mol"])
+        residues = frozenset(str(r) for r in scope["eligible_mutant_residues"])
+        label = str(scope["label"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise DnaAxisDisabledError(f"incomplete D2b flag_scope: {exc}") from exc
+    if not (math.isfinite(cutoff) and cutoff > 0 and math.isfinite(threshold)):
+        raise DnaAxisDisabledError("D2b flag_scope cutoff/threshold must be finite")
+    if not residues or not residues <= _AMINO_ACIDS or not label.strip():
+        raise DnaAxisDisabledError("D2b flag_scope needs amino-acid residues and a label")
+    return FlagScope(cutoff, threshold, residues, label)
+
+
+def min_heavy_atom_distance_to_dna(
+    view_pdb: str | Path,
+    *,
+    residue_number: str,
+    mutated_chains: str,
+    dna_chains: str,
+) -> float | None:
+    """Minimum heavy-atom distance (A) from the mutated residue, over every
+    mutated copy, to any DNA heavy atom; ``None`` if the residue is absent."""
+
+    residue_atoms: list[tuple[float, float, float]] = []
+    dna_atoms: list[tuple[float, float, float]] = []
+    for line in Path(view_pdb).read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.startswith(("ATOM", "HETATM")) or len(line) < 54:
+            continue
+        element = line[76:78].strip() if len(line) >= 78 else ""
+        if not element:
+            element = re.sub(r"[^A-Za-z]", "", line[12:16])[:1]
+        if element.upper() in {"H", "D"}:
+            continue
+        chain, resname = line[21], line[17:20].strip()
+        try:
+            xyz = (float(line[30:38]), float(line[38:46]), float(line[46:54]))
+        except ValueError:
+            continue
+        number = f"{line[22:26].strip()}{line[26].strip()}"
+        if chain in mutated_chains and number == residue_number:
+            residue_atoms.append(xyz)
+        elif chain in dna_chains and (line.startswith("ATOM") or resname in _DNA_RESIDUE_NAMES):
+            dna_atoms.append(xyz)
+    if not residue_atoms or not dna_atoms:
+        return None
+    return math.sqrt(min(
+        (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2
+        for a in residue_atoms for b in dna_atoms
+    ))
+
+
 Runner = Callable[..., object]
 
 
@@ -247,6 +356,34 @@ def compute_dna_binding_axis(
     if not source.is_file():
         raise DnaAxisError(f"analysis-view PDB not found: {source}")
     spec = specification
+    scope = None
+    pending_flag = None
+    if decision == "D2b":
+        scope = flag_scope(load_adjudication(adjudication_path))
+        distance = min_heavy_atom_distance_to_dna(
+            source, residue_number=spec.residue_number,
+            mutated_chains=spec.mutated_chains, dna_chains=spec.dna_chains)
+        if spec.mutant_residue not in scope.eligible_mutant_residues:
+            status = "not_interpretable_substitution_class"
+        elif distance is None or distance > scope.interface_cutoff_angstrom:
+            status = "not_interpretable_distal"
+        else:
+            status = "flag"
+        pending_flag = DirectionalFlag(
+            status=status, predicted_weaker_dna_binding=None,
+            interface_min_distance_angstrom=distance,
+            interface_cutoff_angstrom=scope.interface_cutoff_angstrom,
+            flag_threshold_kcal_mol=scope.flag_threshold_kcal_mol,
+            eligible_mutant_residues=tuple(sorted(scope.eligible_mutant_residues)),
+            label=scope.label)
+        if status != "flag":
+            # Outside the validated scope: FoldX is not run and nothing is emitted.
+            return DnaBindingResult(
+                variant_id=spec.variant_id, mode=mode.value, interpretation=interpretation,
+                coordinate_state=spec.coordinate_state.value, mutation_code=spec.mutation_code,
+                analyse_complex_chains=spec.analyse_complex_chains, replicates=(),
+                companion_fold_ddg_replicates=(), adjudication_decision=decision,
+                repair_reused=repaired_view_supplied, flag=pending_flag)
     with tempfile.TemporaryDirectory(prefix="comavi-dna-axis-") as tmp:
         root = Path(tmp)
         stem = "view"
@@ -316,6 +453,11 @@ def compute_dna_binding_axis(
     )
     if not all(math.isfinite(r.delta) for r in result.replicates):
         raise DnaAxisError("non-finite interaction energy difference")
+    if pending_flag is not None:
+        from dataclasses import replace
+        result = replace(result, flag=replace(
+            pending_flag,
+            predicted_weaker_dna_binding=result.dna_binding_ddg >= scope.flag_threshold_kcal_mol))
     return result
 
 

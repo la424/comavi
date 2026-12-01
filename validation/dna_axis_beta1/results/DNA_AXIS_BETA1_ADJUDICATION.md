@@ -46,10 +46,12 @@ The decision rule was applied as written; amendment A1 did not change the outcom
 ## Interpretation
 FoldX 5.1 mutant-minus-WT protein–DNA interaction energy has a weak, robust rank association with measured binding changes. It sits at the low end of published structure-based predictors (SAMPDI-3D r = 0.17; PremPDI 0.36–0.51), passes every robustness gate, and does not exceed DNA-contact geometry in discrimination. The evidence comes from alanine scans; no association is detectable for other substitutions. Under the locked plan, the axis may emit only a qualitative flag for interface residues, with no magnitudes.
 
-## PI adjudication
-1. Accept the pre-registered outcome D2b: ☐ yes ☐ no
-2. Flag labelling (not a selection rule): every flag carries "validated weak tier; FoldX does not exceed contact geometry; no detectable signal for non-alanine substitutions" — ☐ adopt
-3. Optional conservative restriction (post hoc, it can only reduce output): suppress the flag for non-alanine substitutions — ☐ adopt ☐ do not adopt
-4. CHD application (ZIC3 zinc fingers, homology model, non-alanine): ☐ report the flag with caveats ☐ report DNA contact geometry only
+## PI adjudication (recorded 2026-12-01)
+1. Pre-registered outcome D2b: **accepted** by the PI.
+2. Flag labelling: **adopted** by the PI. Every flag carries the validation label from DNA_AXIS_BETA1_ADJUDICATION.json.
+3. Non-alanine suppression: **adopted** under PI delegation. This was decided after the results and is conservative (it only removes output); rationale: rho 0.014, AUROC 0.516 for non-alanine substitutions.
+4. CHD application: ZIC3 zinc-finger alleles are reported with **DNA contact geometry only**, no flag (non-alanine; 53 %-identity template).
 
-Signed: ______________________ (Luke Arnce, PI)   Date: __________
+Machine-readable record: DNA_AXIS_BETA1_ADJUDICATION.json (enables production use). Decision document: docs/v8/adr/0021-dna-axis-beta1-adjudication-D2b.md.
+
+Signed: Luke Arnce (PI), 2026-12-01 (approved in review; decisions 3 and 4 delegated)
