@@ -1,0 +1,7 @@
+variant_id,premPDI,nabe,paper_ddG,paper_basis,pmid,resolution
+1CKQ_A_A138T,-1.5,1.5,-1.5,"text: ΔΔG° = −1.5 kcal/mol; filter binding, 0.27 M KCl, 25 °C",17997963,paper; Nabe sign error
+3UFD_F_R46A,2.047,2.4,2.032,Table 1 SPR: KD 15.8 vs WT 0.51 nM (RT ln ratio = 2.034); ΔG -44.5 vs −53.0 kJ/mol,24887147,paper; Nabe ~17% high
+3UFD_E_S52A,0.971,1.139,0.956,Table 1 SPR: KD 2.6 vs WT 0.51 nM (RT ln ratio = 0.965); ΔG -49.0 vs −53.0 kJ/mol,24887147,paper; Nabe ~17% high
+3UFD_E_Y37A,1.418,1.662,1.41,Table 1 SPR: KD 5.5 vs WT 0.51 nM (RT ln ratio = 1.409); ΔG -47.1 vs −53.0 kJ/mol,24887147,paper; Nabe ~17% high
+3UFD_E_Y37F,0.0,0.882,0.741,Table 1 SPR: KD 1.8 vs WT 0.51 nM (RT ln ratio = 0.747); ΔG -49.9 vs −53.0 kJ/mol,24887147,paper; PremPDI zero is an error
+3RN2_A_K309A,0.535,0.409,,FP Kd shown only in Figure 4A/S3A (not in text),22483801,"unresolved-minor: median 0.472 used, secondary provenance; class (<1.0) unaffected"

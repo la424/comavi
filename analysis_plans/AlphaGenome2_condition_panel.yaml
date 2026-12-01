@@ -1,0 +1,22 @@
+analysis_id: COMAVI-AlphaGenome2-CHD-conditions-2026-11-30
+status: locked_before_first_query
+locked_by: Luke Arnce (PI), approved 2026-11-30
+locked_at: 2026-11-30
+lock_record: analysis_plans/AlphaGenome2_condition_panel_LOCK.json
+model: AlphaGenome 2 (client alphagenome==2.0.0, ModelVersion.ALL_FOLDS)
+scope: regulatory/splicing evidence for the 155 GRCh38 CHD/BAF alleles; separate evidence field, never an ISDS-v1 input
+conditions:
+  - {tier: early_development, name: "H1-hESC", id: "EFO:0003042", rationale: "pluripotent epiblast-like baseline"}
+  - {tier: early_development, name: "mesendoderm", id: "NTR:0000856", rationale: "primitive-streak cell state (closest available to primitive streak)"}
+  - {tier: early_development, name: "mesodermal cell", id: "CL:0000222", rationale: "nascent mesoderm, upstream of cardiac mesoderm"}
+  - {tier: early_development, name: "neural crest cell", id: "CL:0011012", rationale: "cardiac neural crest contributes to the outflow tract"}
+  - {tier: cardiac, name: "heart", id: "UBERON:0000948", rationale: "whole-heart tissue"}
+  - {tier: cardiac, name: "cardiac muscle cell", id: "CL:0000746", rationale: "cardiomyocyte"}
+  - {tier: cardiac, name: "heart fibroblast of cardiac tissue", id: "UBERON:0000948_CL:0002548", rationale: "cardiac fibroblast"}
+  - {tier: cardiac, name: "heart endocardial cell", id: "UBERON:0000948_CL:0002350", rationale: "endocardium (valves and septa)"}
+  - {tier: cardiac, name: "mesothelial cell of epicardium", id: "CL:0011019", rationale: "epicardium"}
+exclusions: conditions whose every output is imputed_exploratory (e.g. heart cardiac mesenchymal cell)
+reporting: every allele is reported in every listed condition. No condition is chosen post hoc; a per-allele maximum across conditions is reported only with the condition that produced it, and labelled as a maximum.
+modality_note: per-condition support level (observed / imputed_supported) is stored with every score
+companion: AlphaGenome v1 Atlas scores reported separately for the same alleles
+not_available: no primitive-streak, cardiac-mesoderm, heart-field or left-right-organizer (node) condition exists in this release

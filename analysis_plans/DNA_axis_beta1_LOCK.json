@@ -1,13 +1,68 @@
 {
-  "analysis_id": "COMAVI-DNA-axis-beta1-2026-11-17",
-  "plan_file": "analysis_plans/DNA_axis_beta1_analysis_plan.yaml",
-  "plan_sha256": "1444e03d36b3ccd2762eff6337296ee18624ca3d555dbf5fbe5e03af91bb93b0",
-  "locked_at": "2026-11-18",
-  "locked_by": "Luke Arnce (PI)",
-  "decision_record": "docs/v8/adr/0020-dna-axis-beta1-contract.md",
-  "validation_set": {
-    "status": "not_frozen",
-    "note": "Frozen and hashed here before any mutant protein-DNA FoldX run on it; candidate v0 = PremPDI-derived, 148 variants / 24 systems, provenance pending ProNAB cross-reference."
+ "analysis_id": "COMAVI-DNA-axis-beta1-2026-11-17",
+ "plan_file": "analysis_plans/DNA_axis_beta1_analysis_plan.yaml",
+ "plan_sha256": "1444e03d36b3ccd2762eff6337296ee18624ca3d555dbf5fbe5e03af91bb93b0",
+ "locked_at": "2026-11-18",
+ "locked_by": "Luke Arnce (PI)",
+ "decision_record": "docs/v8/adr/0020-dna-axis-beta1-contract.md",
+ "validation_set": {
+  "status": "frozen",
+  "file": "validation/dna_axis_beta1/dna_validation_set_v2.csv",
+  "sha256": "e2eb975d2f35c2ccd48bac5d2e16f1626315ed0d48f515aa343721206d72dec9",
+  "frozen_at": "2026-11-30",
+  "source": {
+   "database": "Nabe (nabe.denglab.org), whole mutagenesis set",
+   "archive_sha256": "7a7eca2f2067916aa0ab6921ebdd5e96a6b139507f9fb15ad54450d696dbc4bb",
+   "cross_check": "PremPDI S219 (88 overlapping entries; 6 disagreements resolved from the cited papers)"
   },
-  "amendments": []
+  "counts": {
+   "variants": 542,
+   "systems": 86,
+   "structures": 116,
+   "disruptive_ddG_ge_1": 153,
+   "interface_4p5": 294,
+   "interface_3p5": 239,
+   "non_alanine": 169,
+   "non_alanine_systems": 43,
+   "primary_provenance": 215
+  },
+  "note": "ProNAB not obtained; source switch recorded here before any mutant protein-DNA FoldX run. Inclusion criteria, endpoints and gates unchanged.",
+  "pi_adjudications": {
+   "decided_by": "Luke Arnce (PI)",
+   "decided_at": "2026-11-30",
+   "3LSP_DesT": "keep excluded (best assembly 33% Watson-Crick paired; rule applied as written)",
+   "replicate_spread_gt_1_kcal": "use the median (plan rule), 55 variants",
+   "fluorescence_titration_only": "leave as secondary (unconfirmed) provenance"
+  },
+  "curation_log": "validation/dna_axis_beta1/dna_validation_set_v2_curation_log.md"
+ },
+ "amendments": [
+  {
+   "id": "A2",
+   "date": "2026-12-01",
+   "type": "validation-set correction before any validation FoldX run",
+   "status": "applied; PI confirmation requested",
+   "change": "Remove 3QFQ_A_N403B (Merkel cell polyomavirus LT origin-binding domain, PMID 21501625).",
+   "reason": "Nabe lists mutant code 'B' (ambiguous Asx). The paper (PMC3104116) reports ITC mutants only at K331 and F391; the 200 nM Kd attached to the entry is the wild-type domain binding a different oligo (three perfect GAGGC pentamers). Not a protein substitution.",
+   "check": "All 542 remaining entries use standard residue codes and the wild-type residue matches the analysis view in every mutated copy.",
+   "previous_sha256": "8a6f0b1b67838a158088539dbcd793e7af8719233c7858cb6c93e59267577166",
+   "new_sha256": "e2eb975d2f35c2ccd48bac5d2e16f1626315ed0d48f515aa343721206d72dec9"
+  },
+  {
+   "id": "A1",
+   "date": "2026-12-01",
+   "type": "decision-rule clarification before any validation FoldX run",
+   "status": "proposed; requires PI sign-off before results are opened",
+   "text": "D2b applies when the primary population or the 4.5 A interface stratum reaches at least the weak tier with R1-R3 but the conditions for D1/D2 are not met (for example a moderate tier that fails G6). D2 applies whenever D1 is not met and the interface stratum meets its own D1-type conditions.",
+   "reason": "As written, a primary population that reaches the moderate tier with R1-R3 but fails G6 matches none of D1/D2/D2b (D2b names only the weak tier; D2 requires the primary tier to be weak or none), so it would fall to D3 below a weak-tier result. A1 makes the outcome monotone in evidence. The analysis report flags every case where A1 and the literal reading differ."
+  },
+  {
+   "id": "A3",
+   "date": "2026-12-01",
+   "type": "operational definitions and added stage, no gate change",
+   "status": "applied",
+   "text": "Adds the single-copy homo-oligomer stage required by the plan (200 variants, runner --copies single) and fixes operational definitions in analyze_dna_axis_validation.py: contact count = mutated-residue/DNA heavy-atom pairs within 4.5 A summed over mutated copies on the repaired view; homology merge = single linkage, local BLOSUM62 alignment, identities / shorter chain length >= 0.30. Interface strata use the frozen-set flags.",
+   "analysis_script_sha256": "01cb76f6a7e84076e0879b648e065de80908c57b8316c629a45b8dda684e6b7d"
+  }
+ ]
 }

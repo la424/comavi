@@ -1,0 +1,10 @@
+{
+  "analysis_id": "COMAVI-AlphaGenome2-CHD-conditions-2026-11-30",
+  "plan_file": "analysis_plans/AlphaGenome2_condition_panel.yaml",
+  "plan_sha256": "75a815faa2c50ab00e4c09b5a44fe2e195fcf5f033ed9dca6a1c6df39fd3de37",
+  "locked_at": "2026-11-30",
+  "locked_by": "Luke Arnce (PI)",
+  "supported_conditions_snapshot_sha256": "c1690924b50a538c0ce46d77b8c0a7ae9598eba1ad7f7cba50aeec99bf976a7f",
+  "client": "alphagenome==2.0.0",
+  "amendments": []
+}
