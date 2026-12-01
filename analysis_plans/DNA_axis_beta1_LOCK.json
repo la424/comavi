@@ -41,20 +41,26 @@
    "id": "A2",
    "date": "2026-12-01",
    "type": "validation-set correction before any validation FoldX run",
-   "status": "applied; PI confirmation requested",
+   "status": "approved by PI before any validation FoldX result existed",
    "change": "Remove 3QFQ_A_N403B (Merkel cell polyomavirus LT origin-binding domain, PMID 21501625).",
    "reason": "Nabe lists mutant code 'B' (ambiguous Asx). The paper (PMC3104116) reports ITC mutants only at K331 and F391; the 200 nM Kd attached to the entry is the wild-type domain binding a different oligo (three perfect GAGGC pentamers). Not a protein substitution.",
    "check": "All 542 remaining entries use standard residue codes and the wild-type residue matches the analysis view in every mutated copy.",
    "previous_sha256": "8a6f0b1b67838a158088539dbcd793e7af8719233c7858cb6c93e59267577166",
-   "new_sha256": "e2eb975d2f35c2ccd48bac5d2e16f1626315ed0d48f515aa343721206d72dec9"
+   "new_sha256": "e2eb975d2f35c2ccd48bac5d2e16f1626315ed0d48f515aa343721206d72dec9",
+   "approved_by": "Luke Arnce (PI)",
+   "approved_at": "2026-12-01",
+   "committed_in": "edf0876 (text), sign-off recorded in following commit"
   },
   {
    "id": "A1",
    "date": "2026-12-01",
    "type": "decision-rule clarification before any validation FoldX run",
-   "status": "proposed; requires PI sign-off before results are opened",
+   "status": "approved by PI before any validation FoldX result existed",
    "text": "D2b applies when the primary population or the 4.5 A interface stratum reaches at least the weak tier with R1-R3 but the conditions for D1/D2 are not met (for example a moderate tier that fails G6). D2 applies whenever D1 is not met and the interface stratum meets its own D1-type conditions.",
-   "reason": "As written, a primary population that reaches the moderate tier with R1-R3 but fails G6 matches none of D1/D2/D2b (D2b names only the weak tier; D2 requires the primary tier to be weak or none), so it would fall to D3 below a weak-tier result. A1 makes the outcome monotone in evidence. The analysis report flags every case where A1 and the literal reading differ."
+   "reason": "As written, a primary population that reaches the moderate tier with R1-R3 but fails G6 matches none of D1/D2/D2b (D2b names only the weak tier; D2 requires the primary tier to be weak or none), so it would fall to D3 below a weak-tier result. A1 makes the outcome monotone in evidence. The analysis report flags every case where A1 and the literal reading differ.",
+   "approved_by": "Luke Arnce (PI)",
+   "approved_at": "2026-12-01",
+   "committed_in": "edf0876 (text), sign-off recorded in following commit"
   },
   {
    "id": "A3",
