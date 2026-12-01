@@ -142,6 +142,18 @@ def parse_buildmodel_raw(path: str | Path) -> tuple[BuildModelRawPair, ...]:
 
 
 
+FOLDX_PRINTED_SIGNIFICANT_DIGITS = 6
+
+
+def printed_rounding_bound(value: float, digits: int = FOLDX_PRINTED_SIGNIFICANT_DIGITS) -> float:
+    """Half a unit in the last place of ``value`` printed to ``digits`` significant digits."""
+
+    if not math.isfinite(value) or value == 0.0:
+        return 0.0
+    exponent = math.floor(math.log10(abs(value)))
+    return 0.5 * 10.0 ** (exponent - digits + 1)
+
+
 def parse_buildmodel_contract(
     dif_path: str | Path,
     raw_path: str | Path,
@@ -187,12 +199,30 @@ def parse_buildmodel_contract(
         abs(difference - pair.difference)
         for difference, pair in zip(dif.values, raw_pairs, strict=True)
     )
+    # FoldX 5.1 prints fxout energies with six significant digits, so a Raw
+    # total of magnitude >= 1000 carries only two decimals and the Raw
+    # mutant-minus-WT difference can legitimately be off by up to ~0.01.
+    # Each pair is checked against the larger of the fixed tolerance and the
+    # rounding bound implied by the printed precision of the three values.
+    allowed = tuple(
+        max(
+            raw_difference_tolerance,
+            printed_rounding_bound(pair.mutant_total_energy)
+            + printed_rounding_bound(pair.wildtype_total_energy)
+            + printed_rounding_bound(difference)
+            + 1e-9,
+        )
+        for difference, pair in zip(dif.values, raw_pairs, strict=True)
+    )
     maximum_error = max(errors, default=0.0)
-    if maximum_error > raw_difference_tolerance:
+    excess = [(error, bound) for error, bound in zip(errors, allowed) if error > bound]
+    if excess:
+        error, bound = max(excess)
         raise FoldXExecutionError(
             "BuildModel Dif values disagree with Raw mutant-minus-WT energies; "
-            f"maximum absolute error={maximum_error:.6g}, "
-            f"tolerance={raw_difference_tolerance:.6g}"
+            f"maximum absolute error={error:.6g}, "
+            f"tolerance={bound:.6g} (fixed {raw_difference_tolerance:.6g} or "
+            "six-significant-digit rounding bound, whichever is larger)"
         )
     return ParsedBuildModelContract(
         differences=dif.values,

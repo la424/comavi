@@ -49,7 +49,8 @@
    "new_sha256": "e2eb975d2f35c2ccd48bac5d2e16f1626315ed0d48f515aa343721206d72dec9",
    "approved_by": "Luke Arnce (PI)",
    "approved_at": "2026-12-01",
-   "committed_in": "edf0876 (text), sign-off recorded in following commit"
+   "committed_in": "edf0876 (text), sign-off recorded in following commit",
+   "plan_sha256": "1444e03d36b3ccd2762eff6337296ee18624ca3d555dbf5fbe5e03af91bb93b0"
   },
   {
    "id": "A1",
@@ -60,7 +61,8 @@
    "reason": "As written, a primary population that reaches the moderate tier with R1-R3 but fails G6 matches none of D1/D2/D2b (D2b names only the weak tier; D2 requires the primary tier to be weak or none), so it would fall to D3 below a weak-tier result. A1 makes the outcome monotone in evidence. The analysis report flags every case where A1 and the literal reading differ.",
    "approved_by": "Luke Arnce (PI)",
    "approved_at": "2026-12-01",
-   "committed_in": "edf0876 (text), sign-off recorded in following commit"
+   "committed_in": "edf0876 (text), sign-off recorded in following commit",
+   "plan_sha256": "1444e03d36b3ccd2762eff6337296ee18624ca3d555dbf5fbe5e03af91bb93b0"
   },
   {
    "id": "A3",
@@ -68,7 +70,18 @@
    "type": "operational definitions and added stage, no gate change",
    "status": "applied",
    "text": "Adds the single-copy homo-oligomer stage required by the plan (200 variants, runner --copies single) and fixes operational definitions in analyze_dna_axis_validation.py: contact count = mutated-residue/DNA heavy-atom pairs within 4.5 A summed over mutated copies on the repaired view; homology merge = single linkage, local BLOSUM62 alignment, identities / shorter chain length >= 0.30. Interface strata use the frozen-set flags.",
-   "analysis_script_sha256": "01cb76f6a7e84076e0879b648e065de80908c57b8316c629a45b8dda684e6b7d"
+   "analysis_script_sha256": "01cb76f6a7e84076e0879b648e065de80908c57b8316c629a45b8dda684e6b7d",
+   "plan_sha256": "1444e03d36b3ccd2762eff6337296ee18624ca3d555dbf5fbe5e03af91bb93b0"
+  },
+  {
+   "id": "A4",
+   "date": "2026-12-01",
+   "type": "engine fix discovered during the run; no plan, gate or value change",
+   "status": "applied",
+   "plan_sha256": "1444e03d36b3ccd2762eff6337296ee18624ca3d555dbf5fbe5e03af91bb93b0",
+   "text": "BuildModel Raw/Dif cross-check tolerance now honours FoldX six-significant-digit printing (max of 0.002 and the rounding bound of the printed values). 29 prepared-state variants in 1N6Q, 1R0A and 2HMI (Raw totals >= 1000 kcal/mol, two printed decimals) were rejected by the fixed 0.002 tolerance (errors 0.0032-0.0091); they are re-run with the fix. Interaction energies, which define dna_binding, are not affected by the check. Repaired-state and single-copy results (742) passed the original check and are unchanged.",
+   "evidence": "Reproduced 2HMI_A_W24F (prepared): Raw 1748.78 / 1748.16, Dif 0.62487, error 0.00487; patched parser accepts, a genuine 0.03 disagreement is still rejected (tests/v8/test_buildmodel_print_precision.py).",
+   "run_provenance": "Repaired (542), single-copy (200) and 513 prepared variants ran on commit edf0876 (engine identical to ee39f07); the 29 prepared re-runs use the PR-17b commit."
   }
  ]
 }
