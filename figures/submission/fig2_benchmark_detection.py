@@ -12,13 +12,16 @@ population, so the populations nest (56 > 46 > 39). Panel A draws that.
 
 The detection comment asked for a figure in place of a paragraph of counts.
 Panels B-D carry them:
-  B  detection by curated class at 2.5 kcal/mol, split by the first axis that
-     fires (isolated subunit, then assembled-complex stability, then binding)
-     in the Fig 1 axis colours;
-  C  the same split for detections and false calls at all five thresholds;
-  D  detection, localization and false calls when axes are removed from the
-     analysis (COMAVI's own energies, recounted; a comparison of designs, not
-     of the published tools).
+  B  True positives (TP) and false positives (FP) by curated class at
+     2.5 kcal/mol, split by the first disruption type that fires (isolated-
+     subunit stability, assembled-complex stability, partner binding) in the
+     Spirited Away palette;
+  C  two clean line plots of TP (of 29) and FP (of 27) across all five cutoffs,
+     comparing isolated-subunit stability alone against all 3 disruption types
+     combined;
+  D  TP, attribution to the expected disruption type, and FP when disruption
+     types are removed from the analysis (COMAVI's own energies, recounted; a
+     comparison of designs, not of the published tools).
 
 Every count is read from the committed records and the panels are asserted to
 agree with each other and with the threshold sweep, so the figure cannot drift
@@ -30,7 +33,9 @@ import sys
 
 import matplotlib.pyplot as plt
 import matplotlib.transforms as mtrans
+import numpy as np
 import pandas as pd
+from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Patch
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
@@ -101,19 +106,30 @@ def numbers():
     assert sweep["t25"]["detection_first_axis"] == {a: sum(s[a] for _, _, s in cls) for a in AXES}
     N["classes"], N["nd_split"] = cls, nd_split
     N["sweep"] = [(sweep[t]["detection_first_axis"], sweep[t]["false_calls_first_axis"]) for t in TAGS]
+    N["sweep_lines"] = {
+        "tp_all": [sweep[t]["detection_k"] for t in TAGS],
+        "tp_iso": [sweep[t]["detection_isolated_k"] for t in TAGS],
+        "fp_all": [sweep[t]["correct_rejection_n"] - sweep[t]["correct_rejection_k"] for t in TAGS],
+        "fp_iso": [sweep[t]["correct_rejection_n"] - sweep[t]["correct_rejection_isolated_k"] for t in TAGS],
+    }
+    for i, t in enumerate(TAGS):
+        assert N["sweep_lines"]["tp_all"][i] == sum(sweep[t]["detection_first_axis"].values())
+        assert N["sweep_lines"]["tp_iso"][i] == sweep[t]["detection_first_axis"]["isolated_subunit"]
+        assert N["sweep_lines"]["fp_all"][i] == sum(sweep[t]["false_calls_first_axis"].values())
+        assert N["sweep_lines"]["fp_iso"][i] == sweep[t]["false_calls_first_axis"]["isolated_subunit"]
     N["designs"] = dva["axis_designs"]
     assert N["designs"]["all_three"]["detection"] == dva["detection"]["k"]
     return N
 
 
-def _box(ax, cx, cy, w, lines, ink, rule, step_in, lw=0.8):
+def _box(ax, cx, cy, w, lines, ink, step_in, lw=0.85, fc="white"):
     """A rounded box sized to its lines; `step_in` is the line pitch in inches."""
     h_ax = ax.get_position().height * ax.figure.get_figheight()
     step = step_in / h_ax
     h = step * (len(lines) + 0.55)
     ax.add_patch(FancyBboxPatch((cx - w / 2, cy - h / 2), w, h,
                                 boxstyle="round,pad=0,rounding_size=0.015",
-                                fc="white", ec=ink, lw=lw, zorder=2))
+                                fc=fc, ec=ink, lw=lw, zorder=2))
     y0 = cy + (len(lines) - 1) * step / 2
     for i, (txt, size, weight, colour) in enumerate(lines):
         ax.text(cx, y0 - i * step, txt, ha="center", va="center", fontsize=size,
@@ -121,7 +137,7 @@ def _box(ax, cx, cy, w, lines, ink, rule, step_in, lw=0.8):
     return h
 
 
-def _arrow(ax, a, b, colour, lw=0.8, ls="solid"):
+def _arrow(ax, a, b, colour, lw=0.85, ls="solid"):
     ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=7, lw=lw,
                                  color=colour, linestyle=ls, shrinkA=0, shrinkB=0, zorder=1))
 
@@ -130,36 +146,36 @@ def panel_a(ax, N, C):
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.axis("off")
-    step = 0.15
-    X0, X1, X2 = 0.115, 0.455, 0.815
-    W0, W1, W2 = 0.20, 0.235, 0.215
-    TOP, BOT, MID = 0.735, 0.255, 0.495
+    step = 0.148
+    X0, X1, X2 = 0.125, 0.465, 0.825
+    W0, W1, W2 = 0.215, 0.245, 0.22
+    TOP, BOT, MID = 0.74, 0.25, 0.495
     h0 = _box(ax, X0, MID, W0, [("%d variants" % N["n"], 9.5, "bold", C["INK"]),
-                                 ("%d protein systems" % N["systems"], 8, "normal", C["INK"]),
+                                 ("%d protein targets" % N["systems"], 8, "normal", C["INK"]),
                                  ("%d mechanisms" % N["mech"], 8, "normal", C["STRUCT"]),
-                                 ("%d non-disruptive" % N["nondis"], 8, "normal", C["NOLES"])],
-              C["INK"], C["RULE"], step, lw=0.9)
+                                 ("%d non-disruptive" % N["nondis"], 8, "normal", C["INDIGO"])],
+              C["INK"], step, lw=0.95)
     h1 = _box(ax, X1, TOP, W1, [("%d variants" % N["cx"], 9.5, "bold", C["INK"]),
                                  ("%d multi-chain complexes" % N["cx_systems"], 8, "normal", C["INK"]),
                                  ("%d mechanisms" % N["cx_mech"], 8, "normal", C["STRUCT"]),
-                                 ("%d non-disruptive" % N["cx_nondis"], 8, "normal", C["NOLES"])],
-              C["INK"], C["RULE"], step)
+                                 ("%d non-disruptive" % N["cx_nondis"], 8, "normal", C["INDIGO"])],
+              C["INK"], step)
     h2 = _box(ax, X1, BOT, W1, [("%d variants" % N["br"], 9.5, "bold", C["INK"]),
                                  ("BRCA1 BRCT, single chain", 8, "normal", C["INK"]),
                                  ("%d mechanisms" % N["br_mech"], 8, "normal", C["STRUCT"]),
-                                 ("%d non-disruptive" % N["br_nondis"], 8, "normal", C["NOLES"])],
-              C["INK"], C["RULE"], step)
+                                 ("%d non-disruptive" % N["br_nondis"], 8, "normal", C["INDIGO"])],
+              C["INK"], step)
     h3 = _box(ax, X2, TOP, W2, [("%d variants" % N["am"], 9.5, "bold", C["INK"]),
                                  ("Clinically classified", 8, "normal", C["INK"]),
-                                 ("%d pathogenic" % N["am_path"], 8, "normal", C["INK"]),
-                                 ("%d benign" % N["am_benign"], 8, "normal", C["INK"])],
-              C["INK"], C["RULE"], step)
+                                 ("%d pathogenic" % N["am_path"], 8, "normal", C["STRUCT"]),
+                                 ("%d benign" % N["am_benign"], 8, "normal", C["INDIGO"])],
+              C["INK"], step)
     for x, y, h, txt in [(X0, MID, h0, "Benchmark: all graded"),
                          (X1, TOP, h1, "Prioritization population"),
                          (X1, BOT, h2, "Graded; no partner, no tier"),
                          (X2, TOP, h3, "Pathogenicity comparison")]:
-        ax.text(x, y - h / 2 - 0.055, txt, ha="center", va="center", fontsize=8,
-                style="italic", color=C["GREY"])
+        ax.text(x, y - h / 2 - 0.06, txt, ha="center", va="center", fontsize=8,
+                style="italic", color=C["INK"])
     _arrow(ax, (X0 + W0 / 2, MID), (X1 - W1 / 2, TOP), C["INK"])
     _arrow(ax, (X0 + W0 / 2, MID), (X1 - W1 / 2, BOT), C["INK"])
     _arrow(ax, (X1 + W1 / 2, TOP), (X2 - W2 / 2, TOP), C["INK"])
@@ -168,112 +184,155 @@ def panel_a(ax, N, C):
             "%d variants in complexes without a\npathogenic or benign classification\n"
             "(%d uncertain significance, %d unclassified)\nare not compared"
             % (N["not_compared"], lab.get("vus", 0), lab.get("unclassified", 0)),
-            ha="left", va="center", fontsize=8, color=C["GREY"], linespacing=1.4)
-
-
-def _legend_axes(fig, ax, handles, ncol, dy_in):
-    tr = ax.transAxes + mtrans.ScaledTranslation(0, -dy_in, fig.dpi_scale_trans)
-    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0, 0), bbox_transform=tr,
-               ncol=ncol, frameon=False, handlelength=1.2, columnspacing=1.0,
-               handletextpad=0.4, fontsize=8)
+            ha="left", va="center", fontsize=8, color=C["INK"], linespacing=1.35)
 
 
 def panel_b(ax, N, C):
     rows = [(lab, n, split, False) for lab, n, split in N["classes"]]
     rows.append(("Non-disruptive", N["nondis"], N["nd_split"], True))
-    ys = [3.6, 2.6, 1.6, 0.0]
+    ys = [3.5, 2.5, 1.5, 0.1]
     colours = [C["MONO"], C["FOLD"], C["BIND"]]
     for (lab, n, split, nd), y in zip(rows, ys):
         left = 0
         for a, col in zip(AXES, colours):
             if split[a]:
-                ax.barh(y, split[a], left=left, height=0.62, color=col, lw=0)
+                ax.barh(y, split[a], left=left, height=0.60, color=col, lw=0)
             left += split[a]
-        ax.barh(y, n - left, left=left, height=0.62, color=C["BAND"], lw=0,
+        ax.barh(y, n - left, left=left, height=0.60,
+                color=C["SLATE"], alpha=0.45 if not nd else 0.75, lw=0,
                 hatch="////" if nd else None, edgecolor="white" if nd else None)
-        ax.text(n + 0.6, y, ("%d false calls" % left) if nd else ("%d of %d" % (left, n)),
-                va="center", ha="left", fontsize=8, color=C["INK"])
+        label_txt = ("%d FP" % left) if nd else ("%d/%d TP" % (left, n))
+        ax.text(n + 0.7, y, label_txt, va="center", ha="left", fontsize=8, color=C["INK"])
     ax.set_yticks(ys, ["%s (%d)" % (lab, n) for lab, n, _, _ in rows])
     ax.tick_params(axis="y", length=0)
-    ax.set_xlim(0, 39)
-    ax.set_ylim(-0.6, 4.2)
-    ax.set_xticks([0, 10, 20])
+    ax.set_xlim(0, 38)
+    ax.set_ylim(-0.55, 4.1)
+    ax.set_xticks([0, 10, 20, 30])
     ax.set_xlabel("Variants at 2.5 kcal/mol")
     ax.spines["left"].set_visible(False)
 
 
-def panel_c(ax, N, C, xlab):
-    colours = [C["MONO"], C["FOLD"], C["BIND"]]
-    for i, (det, fc) in enumerate(N["sweep"]):
-        up = down = 0
-        for a, col in zip(AXES, colours):
-            if det[a]:
-                ax.bar(i, det[a], bottom=up, width=0.62, color=col, lw=0)
-            up += det[a]
-            if fc[a]:
-                ax.bar(i, -fc[a], bottom=-down, width=0.62, color=col, lw=0, alpha=0.55)
-            down += fc[a]
-        ax.text(i, up + 0.6, "%d" % up, ha="center", va="bottom", fontsize=8, color=C["INK"])
-        ax.text(i, -down - 0.6, "%d" % down, ha="center", va="top", fontsize=8, color=C["INK"])
-    ax.axhline(0, color=C["INK"], lw=0.6)
-    # The per-axis limit reads 2.9/2.9/3.5 everywhere else in the paper; it is
-    # broken over two lines here only because the panel is narrow.
-    ax.set_xticks(range(5), list(xlab[:-1]) + [xlab[-1].replace("/3.5", "/\n3.5")])
-    ax.set_xlim(-0.55, 4.55)
-    ax.set_ylim(-21, 31)
-    ax.set_yticks([-15, -10, -5, 0, 5, 10, 15, 20, 25], ["15", "10", "5", "0", "5", "10", "15", "20", "25"])
-    ax.set_xlabel("Energy threshold (kcal/mol)")
-    ax.text(-0.27, 0.78, "Detected (of %d)" % N["mech"], transform=ax.transAxes, rotation=90,
-            ha="center", va="center", fontsize=8.5)
-    ax.text(-0.27, 0.20, "False calls (of %d)" % N["nondis"], transform=ax.transAxes, rotation=90,
-            ha="center", va="center", fontsize=8.5)
+def panel_c(ax_tp, ax_fp, N, C, xlab):
+    x = np.arange(5)
+    lines = N["sweep_lines"]
+    # Reference line at 2.5 kcal/mol (index 3)
+    for ax in (ax_tp, ax_fp):
+        ax.axvline(3, color=C["SLATE"], lw=0.8, ls=(0, (3, 2)), zorder=0)
+
+    # Top subplot: True positives (TP) out of 29
+    ax_tp.plot(x, lines["tp_all"], color=C["FOLD"], ls="-", marker="o", ms=4.0,
+               mfc=C["FOLD"], mec=C["FOLD"], lw=1.35, label="All 3 disruption types", zorder=3)
+    ax_tp.plot(x, lines["tp_iso"], color=C["MONO"], ls=(0, (3.5, 2)), marker="s", ms=3.8,
+               mfc="white", mec=C["MONO"], mew=1.0, lw=1.3, label="Isolated-subunit only", zorder=3)
+    for xi, ya, yi in zip(x, lines["tp_all"], lines["tp_iso"]):
+        ax_tp.text(xi, ya + 1.4, "%d" % ya, ha="center", va="bottom", fontsize=8, color=C["FOLD"])
+        ax_tp.text(xi, yi - 1.6, "%d" % yi, ha="center", va="top", fontsize=8, color=C["MONO"])
+    ax_tp.set_ylim(0, N["mech"] + 4)
+    ax_tp.set_yticks([0, 10, 20, N["mech"]])
+    ax_tp.set_xlim(-0.35, 4.35)
+    ax_tp.set_xticks(x, [])
+    ax_tp.tick_params(axis="x", length=2.5)
+    ax_tp.set_ylabel("True positives\n(TP, of %d)" % N["mech"])
+
+    # Bottom subplot: False positives (FP) out of 27
+    ax_fp.plot(x, lines["fp_all"], color=C["FOLD"], ls="-", marker="o", ms=4.0,
+               mfc=C["FOLD"], mec=C["FOLD"], lw=1.35, zorder=3)
+    ax_fp.plot(x, lines["fp_iso"], color=C["MONO"], ls=(0, (3.5, 2)), marker="s", ms=3.8,
+               mfc="white", mec=C["MONO"], mew=1.0, lw=1.3, zorder=3)
+    for xi, ya, yi in zip(x, lines["fp_all"], lines["fp_iso"]):
+        ax_fp.text(xi, ya + 1.3, "%d" % ya, ha="center", va="bottom", fontsize=8, color=C["FOLD"])
+        dy = -1.6 if (ya - yi) >= 2 else -2.2
+        ax_fp.text(xi, yi + dy, "%d" % yi, ha="center", va="top", fontsize=8, color=C["MONO"])
+    ax_fp.set_ylim(-4, 22)
+    ax_fp.set_yticks([0, 5, 10, 15, 20])
+    ax_fp.set_xlim(-0.35, 4.35)
+    ax_fp.set_xticks(x, list(xlab[:-1]) + [xlab[-1].replace("/3.5", "/\n3.5")])
+    ax_fp.set_xlabel("Energy threshold (kcal/mol)")
+    ax_fp.set_ylabel("False positives\n(FP, of %d)" % N["nondis"])
+
+    return [
+        Line2D([], [], color=C["FOLD"], ls="-", lw=1.35, marker="o", ms=4.0,
+               mfc=C["FOLD"], mec=C["FOLD"], label="All 3 disruption types"),
+        Line2D([], [], color=C["MONO"], ls=(0, (3.5, 2)), lw=1.3, marker="s", ms=3.8,
+               mfc="white", mec=C["MONO"], mew=1.0, label="Isolated-subunit stability alone"),
+    ]
 
 
 def panel_d(ax, N, C):
-    order = [("isolated_subunit", "Isolated\nsubunit"),
-             ("isolated_subunit_and_binding", "Isolated +\nbinding"),
-             ("isolated_subunit_and_assembled_stability", "Isolated +\nassembled\nstability"),
-             ("all_three", "All three\n(COMAVI)")]
-    bars = [("detection", C["INK"], None, "detected (of %d)" % N["mech"]),
-            ("attribution", "#A6A6A6", None, "on the expected axis (of %d)" % N["mech"]),
-            ("false_calls", "white", "////", "false calls (of %d)" % N["nondis"])]
+    order = [("isolated_subunit", "Isolated-subunit\nstability"),
+             ("isolated_subunit_and_binding", "Isolated +\npartner binding"),
+             ("isolated_subunit_and_assembled_stability", "Isolated + assembled-\ncomplex stability"),
+             ("all_three", "All 3 disruption types\n(COMAVI)")]
+    bars = [("detection", C["FOLD"], None, "True positives (TP, of %d)" % N["mech"]),
+            ("attribution", C["MONO"], None, "Expected disruption type (of %d)" % N["mech"]),
+            ("false_calls", C["SLATE"], None, "False positives (FP, of %d)" % N["nondis"])]
     for j, (key, _lab) in enumerate(order):
         d = N["designs"][key]
         for k, (field, col, hatch, _) in enumerate(bars):
-            y = (3 - j) * 1.0 + (1 - k) * 0.27
-            ax.barh(y, d[field], height=0.24, color=col, hatch=hatch,
+            y = (3 - j) * 1.15 + (1 - k) * 0.28
+            ax.barh(y, d[field], height=0.25, color=col, hatch=hatch,
                     edgecolor=C["INK"] if hatch else col, lw=0.5 if hatch else 0)
-            ax.text(d[field] + 0.5, y, "%d" % d[field], va="center", ha="left", fontsize=8)
-    ax.set_yticks([3, 2, 1, 0], [lab for _, lab in order])
+            ax.text(d[field] + 0.45, y, "%d" % d[field], va="center", ha="left", fontsize=8, color=C["INK"])
+    ax.set_yticks([3 * 1.15, 2 * 1.15, 1 * 1.15, 0.0], [lab for _, lab in order])
     ax.tick_params(axis="y", length=0)
     ax.set_xlim(0, 25)
-    ax.set_ylim(-0.55, 3.55)
-    ax.set_xticks([0, 10, 20])
+    ax.set_ylim(-0.6, 4.05)
+    ax.set_xticks([0, 5, 10, 15, 20, 25])
     ax.set_xlabel("Variants at 2.5 kcal/mol")
     ax.spines["left"].set_visible(False)
-    return [Patch(fc=col, ec=C["INK"] if hatch else col, hatch=hatch, lw=0.5 if hatch else 0,
-                  label=lab) for _, col, hatch, lab in bars]
+    return [Patch(fc=col, ec=col, lw=0, label=lab) for _, col, _, lab in bars]
 
 
 def fig2(style, letter, FULL, C, xlab):
     N = numbers()
     style()
-    fig = plt.figure(figsize=(FULL, 5.35))
-    ax_a = fig.add_axes([0.0, 0.615, 1.0, 0.385])
-    ax_b = fig.add_axes([0.165, 0.175, 0.20, 0.33])
-    ax_c = fig.add_axes([0.49, 0.175, 0.235, 0.33])
-    ax_d = fig.add_axes([0.83, 0.175, 0.155, 0.33])
+    fig = plt.figure(figsize=(FULL, 7.85))
+
+    # Top row: Panel A (nested cohort schematic), cleanly separated from Panels B-D
+    ax_a = fig.add_axes([0.0, 0.745, 1.0, 0.25])
+    # Subtle full-width divider line separating schematic (Panel A) from empirical results (Panels B-D)
+    div = Line2D([0.01, 0.99], [0.722, 0.722], transform=fig.transFigure,
+                 color=C["SLATE"], lw=0.9, ls="-")
+    fig.add_artist(div)
+
+    # Middle row: Panel B (left) and Panel C (right: stacked TP & FP line plots)
+    ax_b = fig.add_axes([0.165, 0.400, 0.305, 0.275])
+    ax_c_tp = fig.add_axes([0.625, 0.552, 0.355, 0.123])
+    ax_c_fp = fig.add_axes([0.625, 0.400, 0.355, 0.123])
+
+    # Bottom row: Panel D (disruption-type design comparison) with right-side legend
+    ax_d = fig.add_axes([0.235, 0.045, 0.455, 0.210])
+
     panel_a(ax_a, N, C)
     panel_b(ax_b, N, C)
-    panel_c(ax_c, N, C, xlab)
+    c_handles = panel_c(ax_c_tp, ax_c_fp, N, C, xlab)
     d_handles = panel_d(ax_d, N, C)
-    for ax, s, dx in [(ax_a, "A", 0.0), (ax_b, "B", -1.0), (ax_c, "C", -0.45), (ax_d, "D", -0.62)]:
-        letter(ax, s, dx=dx, dy=0.06 if ax is not ax_a else -0.2)
-    axis_handles = [Patch(fc=C["MONO"], label="Isolated subunit"),
-                    Patch(fc=C["FOLD"], label="Assembled-complex stability"),
-                    Patch(fc=C["BIND"], label="Binding only"),
-                    Patch(fc=C["BAND"], label="Not reached"),
-                    Patch(fc=C["BAND"], hatch="////", ec="white", label="Correctly rejected")]
-    _legend_axes(fig, ax_b, axis_handles, 3, 0.43)
-    _legend_axes(fig, ax_d, d_handles, 1, 0.43)
+
+    letter(ax_a, "A", dx=0.0, dy=-0.18)
+    letter(ax_b, "B", dx=-1.04, dy=0.09)
+    letter(ax_c_tp, "C", dx=-0.82, dy=0.09)
+    letter(ax_d, "D", dx=-1.48, dy=0.04)
+
+    # Legend for Panel B placed neatly underneath Panel B
+    b_handles = [
+        Patch(fc=C["MONO"], label="Isolated-subunit stability"),
+        Patch(fc=C["FOLD"], label="Assembled-complex stability"),
+        Patch(fc=C["BIND"], label="Partner binding"),
+        Patch(fc=C["SLATE"], alpha=0.45, label="Missed TP"),
+        Patch(fc=C["SLATE"], alpha=0.75, hatch="////", ec="white", label="Correctly rejected"),
+    ]
+    fig.legend(handles=b_handles, loc="upper left", bbox_to_anchor=(0.01, 0.352),
+               ncol=3, frameon=False, handlelength=1.2, columnspacing=0.9,
+               handletextpad=0.35, fontsize=8)
+
+    # Legend for Panel C placed neatly above Panel C (inside whitespace below divider)
+    fig.legend(handles=c_handles, loc="lower left", bbox_to_anchor=(0.545, 0.683),
+               ncol=2, frameon=False, handlelength=2.4, columnspacing=0.8,
+               handletextpad=0.35, fontsize=8)
+
+    # Legend for Panel D placed neatly to the right of Panel D
+    fig.legend(handles=d_handles, loc="center left", bbox_to_anchor=(0.705, 0.152),
+               ncol=1, frameon=True, facecolor="white", edgecolor=C["INK"],
+               framealpha=1.0, handlelength=1.2, borderpad=0.4,
+               handletextpad=0.4, fontsize=8)
     return fig, N

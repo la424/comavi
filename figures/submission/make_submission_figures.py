@@ -72,10 +72,31 @@ FULL, HALF = 6.5, 3.4
 PAD = 0.03                       # inches of white kept around the cropped figure
 AM_AMBIGUOUS = (0.34, 0.564)     # AlphaMissense ambiguous range (Cheng et al. 2023)
 
-INK, GREY, RULE, BAND = "#222222", "#6E6E6E", "#B3B3B3", "#E3E3E3"
-STRUCT, NOLES = "#B2182B", "#5F5F5F"              # structural mechanism / no disruption
-MONO, FOLD, BIND, TIER = "#3C78D8", "#6AA84F", "#E69138", "#674EA7"   # Fig 1 colours
-ENERGY = "#0E7C7B"
+# Spirited Away high-contrast, colorblind-safe palette
+INDIGO = "#223354"      # Night Train Indigo
+VERMILION = "#C84B31"   # Bathhouse Vermilion
+TEAL = "#1F6F78"        # River Spirit Teal
+GOLD = "#D99B26"        # Bathhouse Lantern Gold (pair with CHARCOAL edge on scatter)
+PLUM = "#6B4E71"        # No-Face Plum
+CHARCOAL = "#2B2D2F"    # Soot Sprite Charcoal (text, axes, fits, reference lines)
+SLATE = "#A8B0B5"       # Spirit Mist Slate (single neutral gray for non-disruptive / CI bands)
+
+INK, GREY, RULE, BAND = CHARCOAL, CHARCOAL, SLATE, SLATE
+STRUCT, NOLES = VERMILION, INDIGO                 # structurally disruptive / non-disruptive
+MONO, FOLD, BIND, TIER = INDIGO, VERMILION, TEAL, PLUM   # disruption-type & context colours
+ENERGY = TEAL
+FIG1_BOX_PALETTE = {
+    61: ("#EBEEF0", CHARCOAL),   # Missense variant
+    71: ("#EBEEF0", CHARCOAL),   # Isolated and assembled structural models
+    62: ("#DCE2EC", INDIGO),     # Isolated-subunit stability
+    63: ("#F5DDD8", VERMILION),  # Assembled-complex stability
+    64: ("#D9ECEE", TEAL),       # Binding energy for each partner
+    65: ("#E8E1EA", PLUM),       # Structural-context tier
+    66: ("#F8EBD0", GOLD),       # Priority score
+    67: ("#F8EBD0", GOLD),       # Prioritization
+    68: ("#D9ECEE", TEAL),       # Mechanism profile
+    69: ("#D9ECEE", TEAL),       # Experimental design
+}
 TAGS = ["t10", "t15", "t20", "t25", "tSAP"]
 # The fifth threshold is the per-axis 95% prediction-interval upper limit. It
 # was labelled "Bound", which is ambiguous in this paper specifically: the
@@ -223,18 +244,19 @@ def fig1():
         return max(PT_MIN, np.floor(slide_pt * S * 2) / 2)
 
     for b in boxes:
+        fill_col, edge_col = FIG1_BOX_PALETTE.get(b["id"], (b["fill"], b["line"]))
         ax.add_patch(FancyBboxPatch(
             (b["x"], b["y"]), b["w"], b["h"],
             boxstyle="round,pad=0,rounding_size=%.4f" % (b["corner"] * min(b["w"], b["h"])),
-            fc=b["fill"], ec=b["line"], lw=b["lw_pt"] * S, zorder=1))
+            fc=fill_col, ec=edge_col, lw=b["lw_pt"] * S, zorder=1))
     for c in conns:
         (xa, ya), (xb, yb) = c["start"], c["end"]
         if c["arrow_at_end"]:
             ax.add_patch(FancyArrowPatch((xa, ya), (xb, yb), arrowstyle="-|>", mutation_scale=5.5,
-                                         lw=c["lw_pt"] * S, color=c["color"], shrinkA=0, shrinkB=0,
+                                         lw=c["lw_pt"] * S, color=CHARCOAL, shrinkA=0, shrinkB=0,
                                          zorder=2))
         else:
-            ax.add_line(Line2D([xa, xb], [ya, yb], lw=c["lw_pt"] * S, color=c["color"],
+            ax.add_line(Line2D([xa, xb], [ya, yb], lw=c["lw_pt"] * S, color=CHARCOAL,
                                solid_capstyle="butt", zorder=2))
     fig.canvas.draw()
     ren = fig.canvas.get_renderer()
@@ -313,21 +335,31 @@ def fig_priority():
     a.tick_params(axis="y", length=0)
     a.spines["left"].set_visible(False)
     letter(a, "A", dx=-0.95)
-    for score, col, ls, mk, lab in [("isds_v1", INK, "-", "o", "Priority score"),
-                                    ("isds_context_component", TIER, "--", "s", "Context component"),
-                                    ("isds_energy_component", ENERGY, ":", "^", "Energy component")]:
+    for score, col, ls, mk, mec, mew, lab in [
+        ("isds_v1", CHARCOAL, "-", "o", CHARCOAL, 0.0, "Priority score"),
+        ("isds_context_component", GOLD, (0, (3, 1.8)), "s", CHARCOAL, 0.55, "Context component"),
+        ("isds_energy_component", TEAL, (0, (1.2, 1.5)), "^", TEAL, 0.0, "Energy component"),
+    ]:
         t = tk[tk.score == score].sort_values("k")
         assert (t.k == t.k_effective).all()
-        b.plot(t.k, t.structural_mechanisms_in_top_k, ls=ls, color=col, marker=mk, ms=3.6,
-               mfc=col, mec=col, lw=1.2, label=lab, zorder=3)
+        b.plot(t.k, t.structural_mechanisms_in_top_k, ls=ls, color=col, marker=mk, ms=3.8,
+               mfc=col, mec=mec, mew=mew, lw=1.3, label=lab, zorder=3)
     ks = sorted(tk.k.unique())
     b.set_xticks(ks)
     b.set_xlim(ks[0] - 1.5, ks[-1] + 1.5)
     b.set_ylim(0, pop["positive"] + 0.9)
     b.set_yticks([0, 5, 10, 15, pop["positive"]])
-    b.set_xlabel("Rank depth (top k variants)")
+    b.set_xlabel("Top k variants")
     b.set_ylabel("Structural mechanisms\nrecovered")
-    b.legend(loc="lower right")
+    b_handles = [
+        Line2D([], [], color=CHARCOAL, ls="-", lw=1.3, marker="o", ms=3.8, mfc=CHARCOAL, mec=CHARCOAL,
+               label="Priority score"),
+        Line2D([], [], color=GOLD, ls=(0, (3, 1.8)), lw=1.3, marker="s", ms=3.8, mfc=GOLD, mec=CHARCOAL,
+               mew=0.55, label="Context component"),
+        Line2D([], [], color=TEAL, ls=(0, (1.2, 1.5)), lw=1.3, marker="^", ms=3.8, mfc=TEAL, mec=TEAL,
+               label="Energy component"),
+    ]
+    b.legend(handles=b_handles, loc="lower right", handlelength=2.8)
     letter(b, "B", dx=-0.52)
     fig.subplots_adjust(left=0.165, right=0.99, bottom=0.2, top=0.93, wspace=0.42)
     return fig
@@ -359,20 +391,29 @@ def fig_threshold():
     # touching any of the drawing code.
     c, a, b, d = ax.ravel()
 
-    for key, col, ls, mk, mfc, lab in [("detection", STRUCT, "-", "o", STRUCT, "Detection"),
-                                       ("attribution", STRUCT, "--", "o", "white", "Attribution"),
-                                       ("correct_rejection", NOLES, "-", "^", NOLES, "Correct rejection")]:
+    dash = (0, (3, 1.8))
+    for key, col, ls, mk, mfc, lab in [("detection", VERMILION, "-", "o", VERMILION, "Sensitivity (TP rate)"),
+                                       ("attribution", VERMILION, dash, "o", "white", "Attribution"),
+                                       ("correct_rejection", TEAL, "-", "^", TEAL, "Specificity (TN rate)")]:
         a.plot(X, [r[key] for r in rows], ls=ls, color=col, marker=mk, mfc=mfc, mec=col, ms=4,
-               label=lab, zorder=3)
+               lw=1.3, zorder=3)
+    a_handles = [
+        Line2D([], [], color=VERMILION, ls="-", lw=1.3, marker="o", mfc=VERMILION, mec=VERMILION,
+               ms=3.8, label="Sensitivity (TP rate)"),
+        Line2D([], [], color=VERMILION, ls=dash, lw=1.3, marker="o", mfc="white", mec=VERMILION,
+               ms=3.8, label="Attribution"),
+        Line2D([], [], color=TEAL, ls="-", lw=1.3, marker="^", mfc=TEAL, mec=TEAL,
+               ms=3.8, label="Specificity (TN rate)"),
+    ]
     a.set_ylim(0, 1.02)
     a.set_ylabel("Fraction of variants")
-    a.legend(loc="lower right")
+    a.legend(handles=a_handles, loc="lower right", handlelength=3.0)
     thresh_axis(a, xlabel=False)
     letter(a, "B")
 
     for k, col, mk, lab in [("axis_monomer", MONO, "o", "Isolated subunit"),
                             ("axis_fold", FOLD, "s", "Assembled complex"),
-                            ("axis_binding", BIND, "^", "Binding")]:
+                            ("axis_binding", BIND, "^", "Partner binding")]:
         vals = np.array([r[k + "_k"] / r[k + "_n"] for r in rows])
         b.plot(X, vals, "-", color=col, marker=mk, mfc=col, mec=col, ms=3.6, label=lab, zorder=3)
         best = np.where(np.isclose(vals, vals.max()))[0]
@@ -389,18 +430,26 @@ def fig_threshold():
     bands = sw["cluster_bands"]
     lo = [bands[t]["lo"] for t in TAGS]
     hi = [bands[t]["hi"] for t in TAGS]
-    c.fill_between(X, lo, hi, color=BAND, lw=0, zorder=1)
-    c.plot(X, [r["whole_variant"] for r in rows], "-", color=INK, marker="o", ms=4, label="Pooled",
-           zorder=4)
-    c.plot(X, arm_s, "--", color=STRUCT, marker="s", ms=3.6, label="Structural arm", zorder=3)
-    c.plot(X, arm_n, "--", color=NOLES, marker="^", ms=3.6, label="Non-disruptive arm", zorder=3)
+    c.fill_between(X, lo, hi, color=SLATE, alpha=0.35, lw=0, zorder=1)
+    c.plot(X, [r["whole_variant"] for r in rows], "-", color=CHARCOAL, marker="o", ms=4,
+           lw=1.3, zorder=4)
+    c.plot(X, arm_s, ls=dash, color=VERMILION, marker="s", ms=3.6, lw=1.3, zorder=3)
+    c.plot(X, arm_n, ls=dash, color=TEAL, marker="^", ms=3.6, lw=1.3, zorder=3)
+    c_handles = [
+        Line2D([], [], color=CHARCOAL, ls="-", lw=1.3, marker="o", mfc=CHARCOAL, mec=CHARCOAL,
+               ms=3.8, label="Pooled (95% CI)"),
+        Line2D([], [], color=VERMILION, ls=dash, lw=1.3, marker="s", mfc=VERMILION, mec=VERMILION,
+               ms=3.6, label="Structurally disruptive arm"),
+        Line2D([], [], color=TEAL, ls=dash, lw=1.3, marker="^", mfc=TEAL, mec=TEAL,
+               ms=3.6, label="Non-disruptive arm"),
+    ]
     c.set_ylim(0, 1.02)
     c.set_ylabel("Mechanism-pattern score")
-    c.legend(loc="lower right")
+    c.legend(handles=c_handles, loc="lower right", handlelength=3.0)
     thresh_axis(c, xlabel=False)
     letter(c, "A")
 
-    d.plot(X, [m["fraction"] for m in me], "-", color=INK, marker="o", ms=4, zorder=3)
+    d.plot(X, [m["fraction"] for m in me], "-", color=CHARCOAL, marker="o", ms=4, lw=1.3, zorder=3)
     d.set_ylim(0, 1.02)
     d.set_ylabel("Measured destabilizations\nrecovered")
     thresh_axis(d)
@@ -411,8 +460,12 @@ def fig_threshold():
 
 # ------------------------------------------------------------------ calibration (Fig 3)
 
-SYSTEMS = [("Barnase–barstar", "o", BIND, "Barnase–barstar"), ("TEM1–BLIP", "s", BIND, "TEM1–BLIP"),
-           ("BRCA1 BRCT", "^", MONO, "BRCA1 BRCT"), ("Hb tetramer", "D", BIND, "Hemoglobin")]
+SYSTEMS = [
+    ("Barnase–barstar", "o", TEAL, "white", 0.35, "Barnase–barstar"),
+    ("TEM1–BLIP", "s", GOLD, CHARCOAL, 0.65, "TEM1–BLIP"),
+    ("BRCA1 BRCT", "^", INDIGO, "white", 0.35, "BRCA1 BRCT"),
+    ("Hb tetramer", "D", PLUM, "white", 0.35, "Hemoglobin"),
+]
 
 
 def calibration_points():
@@ -423,13 +476,13 @@ def calibration_points():
 
 
 def draw_points(ax, d, ycol):
-    for sysname, mk, col, _ in SYSTEMS:
+    for sysname, mk, col, ec, lw, _ in SYSTEMS:
         s = d[(d.system == sysname) & ~d.g73]
-        ax.scatter(s.measured_kcal, s[ycol], marker=mk, s=15, color=col, edgecolor="white", linewidth=0.35,
+        ax.scatter(s.measured_kcal, s[ycol], marker=mk, s=18, color=col, edgecolor=ec, linewidth=lw,
                    zorder=3)
     g = d[d.g73]
-    ax.scatter(g.measured_kcal, g[ycol], marker="o", s=15, facecolor="white", edgecolor=BIND,
-               linewidth=0.9, zorder=3)
+    ax.scatter(g.measured_kcal, g[ycol], marker="o", s=18, facecolor="white", edgecolor=TEAL,
+               linewidth=1.0, zorder=3)
 
 
 def fig_calibration():
@@ -440,14 +493,17 @@ def fig_calibration():
     a, b, c, e = ax.ravel()
     lo, hi = min(d.measured_kcal.min(), d.foldx_ddg.min()) - 0.5, max(d.measured_kcal.max(), d.foldx_ddg.max()) + 0.5
     for axx in (a,):
-        axx.plot([lo, hi], [lo, hi], ls=(0, (5, 2)), color=INK, lw=1.0, zorder=1)
+        axx.plot([lo, hi], [lo, hi], ls=(0, (5, 2)), color=CHARCOAL, lw=1.0, zorder=1)
         xs = np.array([d.measured_kcal.min(), d.measured_kcal.max()])
-        axx.plot(xs, st["intercept"] + st["slope"] * xs, "-", color=INK, lw=1.1, zorder=2)
-        axx.axhline(2.5, color=ENERGY, lw=0.9, ls=(0, (1.2, 1.2, 4, 1.2)), zorder=0)
-        axx.axvline(2.5, color=ENERGY, lw=0.9, ls=(0, (1.2, 1.2, 4, 1.2)), zorder=0)
+        axx.plot(xs, st["intercept"] + st["slope"] * xs, "-", color=CHARCOAL, lw=1.2, zorder=2)
+        axx.axhline(2.5, color=SLATE, lw=0.95, ls=(0, (1.2, 1.2, 4, 1.2)), zorder=0)
+        axx.axvline(2.5, color=SLATE, lw=0.95, ls=(0, (1.2, 1.2, 4, 1.2)), zorder=0)
     draw_points(a, d, "foldx_ddg")
     a.set_xlim(lo, hi)
     a.set_ylim(lo, max(d.foldx_ddg.max(), 7) + 0.5)
+    a.text(0.96, 0.08, "slope = %.2f" % st["slope"], transform=a.transAxes,
+           ha="right", va="bottom", fontsize=8.5, fontweight="bold", color=CHARCOAL,
+           bbox=dict(boxstyle="square,pad=0.2", fc="white", ec="none", alpha=0.85), zorder=5)
     a.set_xlabel("Measured ΔΔG (kcal/mol)")
     a.set_ylabel("Predicted ΔΔG (kcal/mol)")
     letter(a, "A")
@@ -455,7 +511,7 @@ def fig_calibration():
     d["err"] = d.foldx_ddg - d.measured_kcal
     # Zero error means predicted equals measured, which is what the identity
     # line means in the other panels, so it carries the identity style.
-    b.axhline(0, color=INK, lw=1.0, ls=(0, (5, 2)), zorder=1)
+    b.axhline(0, color=CHARCOAL, lw=1.0, ls=(0, (5, 2)), zorder=1)
     draw_points(b, d, "err")
     b.set_xlim(lo, hi)
     b.set_xlabel("Measured ΔΔG (kcal/mol)")
@@ -464,16 +520,16 @@ def fig_calibration():
 
     br = d[d.system == "BRCA1 BRCT"]
     hb = d[d.system == "Hb tetramer"]
-    for axx, sub, mk, col, xl, yl in [(c, br, "^", MONO, "Measured unfolding ΔΔG (kcal/mol)",
+    for axx, sub, mk, col, xl, yl in [(c, br, "^", INDIGO, "Measured unfolding ΔΔG (kcal/mol)",
                                        "Predicted isolated-subunit\nΔΔG (kcal/mol)"),
-                                      (e, hb, "D", BIND, "Measured assembly ΔΔG (kcal/mol)",
+                                      (e, hb, "D", PLUM, "Measured assembly ΔΔG (kcal/mol)",
                                        "Predicted binding\nΔΔG (kcal/mol)")]:
         m = max(sub.measured_kcal.max(), sub.foldx_ddg.max()) + 0.6
         n = min(sub.measured_kcal.min(), sub.foldx_ddg.min(), 0) - 0.6
-        axx.plot([n, m], [n, m], ls=(0, (5, 2)), color=INK, lw=1.0, zorder=1)
-        axx.axhline(2.5, color=ENERGY, lw=0.9, ls=(0, (1.2, 1.2, 4, 1.2)), zorder=0)
-        axx.axvline(2.5, color=ENERGY, lw=0.9, ls=(0, (1.2, 1.2, 4, 1.2)), zorder=0)
-        axx.scatter(sub.measured_kcal, sub.foldx_ddg, marker=mk, s=18, color=col, edgecolor="white",
+        axx.plot([n, m], [n, m], ls=(0, (5, 2)), color=CHARCOAL, lw=1.0, zorder=1)
+        axx.axhline(2.5, color=SLATE, lw=0.95, ls=(0, (1.2, 1.2, 4, 1.2)), zorder=0)
+        axx.axvline(2.5, color=SLATE, lw=0.95, ls=(0, (1.2, 1.2, 4, 1.2)), zorder=0)
+        axx.scatter(sub.measured_kcal, sub.foldx_ddg, marker=mk, s=20, color=col, edgecolor="white",
                     linewidth=0.35, zorder=3)
         axx.set_xlim(n, m)
         axx.set_ylim(n, m)
@@ -490,16 +546,16 @@ def fig_calibration():
                    fontsize=8, ha="left" if dx > 0 else ("right" if dx < 0 else "center"), va="center")
     letter(c, "C")
     letter(e, "D")
-    handles = [Line2D([], [], ls="none", marker=mk, color=col, mec="white", mew=0.35, ms=5, label=lab)
-               for _, mk, col, lab in SYSTEMS]
-    handles += [Line2D([], [], ls="none", marker="o", mfc="white", mec=BIND, mew=0.9, ms=5,
+    handles = [Line2D([], [], ls="none", marker=mk, mfc=col, mec=ec, mew=lw, ms=5.2, label=lab)
+               for _, mk, col, ec, lw, lab in SYSTEMS]
+    handles += [Line2D([], [], ls="none", marker="o", mfc="white", mec=TEAL, mew=1.0, ms=5.2,
                        label="Barnase Glu73"),
-                Line2D([], [], color=INK, lw=1.1, label="Least-squares fit"),
-                Line2D([], [], color=INK, lw=1.0, ls=(0, (5, 2)), label="Identity"),
-                Line2D([], [], color=ENERGY, lw=0.9, ls=(0, (1.2, 1.2, 4, 1.2)),
+                Line2D([], [], color=CHARCOAL, lw=1.2, label="Least-squares fit"),
+                Line2D([], [], color=CHARCOAL, lw=1.0, ls=(0, (5, 2)), label="Identity"),
+                Line2D([], [], color=SLATE, lw=0.95, ls=(0, (1.2, 1.2, 4, 1.2)),
                        label="2.5 kcal/mol")]
-    fig.legend(handles=handles, loc="upper center", ncol=4, bbox_to_anchor=(0.54, 1.0), columnspacing=1.2,
-               handletextpad=0.4)
+    fig.legend(handles=handles, loc="upper center", ncol=4, bbox_to_anchor=(0.54, 1.0), columnspacing=1.1,
+               handlelength=2.4, handletextpad=0.4)
     fig.subplots_adjust(left=0.1, right=0.99, bottom=0.095, top=0.87, wspace=0.34, hspace=0.42)
     return fig
 
@@ -521,27 +577,29 @@ def fig5():
     fig, (a, b) = plt.subplots(1, 2, figsize=(FULL, 2.55))
     for axx, col, ylab, lab in [(a, "isds_v1", "Priority score", "A"),
                                 (b, "isds_energy_component", "Energy component", "B")]:
-        axx.axvspan(*AM_AMBIGUOUS, color=BAND, lw=0, zorder=0)
-        axx.scatter(cs.loc[path, "AM pathogenicity"], cs.loc[path, col], s=15, color=INK, edgecolor="white",
-                    linewidth=0.35, zorder=3, label="Pathogenic")
-        axx.scatter(cs.loc[~path, "AM pathogenicity"], cs.loc[~path, col], s=15, facecolor="white",
-                    edgecolor=INK, linewidth=0.8, zorder=3, label="Benign")
+        axx.axvspan(*AM_AMBIGUOUS, color=SLATE, alpha=0.30, lw=0, zorder=0)
+        axx.scatter(cs.loc[path, "AM pathogenicity"], cs.loc[path, col], s=18, color=VERMILION,
+                    edgecolor="white", linewidth=0.35, zorder=3, label="Pathogenic")
+        axx.scatter(cs.loc[~path, "AM pathogenicity"], cs.loc[~path, col], s=18, facecolor="white",
+                    edgecolor=INDIGO, linewidth=0.95, zorder=3, label="Benign")
         for v, (dx, dy) in FIG5_LABELS[col].items():
             r = cs[cs.variant == v].iloc[0]
             axx.annotate(v, (r["AM pathogenicity"], r[col]), xytext=(dx, dy), textcoords="offset points",
                          fontsize=8, ha="left" if dx > 0 else "right", va="center",
-                         arrowprops=dict(arrowstyle="-", lw=0.5, color=GREY, shrinkA=0, shrinkB=2))
+                         arrowprops=dict(arrowstyle="-", lw=0.5, color=CHARCOAL, shrinkA=0, shrinkB=2))
         axx.set_xlim(0, 1.02)
         axx.set_ylim(0, 1.02)
         axx.set_xlabel("AlphaMissense pathogenicity")
         axx.set_ylabel(ylab)
+        leg = axx.legend(loc="upper left", frameon=True, facecolor="white", edgecolor=CHARCOAL,
+                         framealpha=1.0, handletextpad=0.3, borderpad=0.32, borderaxespad=0.35)
+        leg.get_frame().set_linewidth(0.7)
         letter(axx, lab)
-    a.legend(loc="upper left", handletextpad=0.2, borderaxespad=0.1)
     fig.subplots_adjust(left=0.085, right=0.99, bottom=0.17, top=0.94, wspace=0.3)
     return fig
 
 
-# ------------------------------------------------------------------ S1 Fig
+# ------------------------------------------------------------------ S1 Fig (main Fig 3)
 
 def s1():
     z = np.load(RO / "stress_tests" / "comavi_stress_draws.npz")
@@ -554,46 +612,46 @@ def s1():
     obs = float(z["mc_obs"][0])
     ci = st["system_cluster_ci95"]["mc"]["full_precision"]
     assert np.allclose(np.percentile(z["cluster_mc"], [2.5, 97.5]), ci, atol=1e-9)
-    W_, H_ = FULL, 4.0
+    W_, H_ = FULL, 4.15
     fig = plt.figure(figsize=(W_, H_))
 
     def box(x, y, w, h):
         return fig.add_axes([x / W_, y / H_, w / W_, h / H_])
 
     w = 1.325
-    a, b = box(0.55, 2.3, w, 1.45), box(0.55 + w + 0.55, 2.3, w, 1.45)
-    d, c = box(0.55, 0.45, 2 * w + 0.55, 1.3), box(0.55 + 2 * w + 0.55 + 1.35, 0.45, 1.3, 3.3)
-    a.hist(z["mc_null"], bins=30, color="#BDBDBD", lw=0)
-    a.axvline(obs, color=INK, lw=1.2)
-    a.set_xlabel("Score, labels permuted")
+    a, b = box(0.55, 2.42, w, 1.45), box(0.55 + w + 0.55, 2.42, w, 1.45)
+    d, c = box(0.55, 0.50, 2 * w + 0.55, 1.30), box(0.55 + 2 * w + 0.55 + 1.38, 0.50, 1.27, 3.37)
+    a.hist(z["mc_null"], bins=30, color=SLATE, lw=0)
+    a.axvline(obs, color=VERMILION, lw=1.35)
+    a.set_xlabel("Score, curated\nlabels permuted")
     a.set_ylabel("Permutations")
     letter(a, "A", dx=-0.42)
-    b.hist(z["cluster_mc"], bins=30, color="#BDBDBD", lw=0)
+    b.hist(z["cluster_mc"], bins=30, color=SLATE, lw=0)
     for v in ci:
-        b.axvline(v, color=INK, lw=0.8, ls=(0, (3, 2)))
-    b.axvline(obs, color=INK, lw=1.2)
-    b.set_xlabel("Score, systems resampled")
+        b.axvline(v, color=INDIGO, lw=0.95, ls=(0, (3, 2)))
+    b.axvline(obs, color=VERMILION, lw=1.35)
+    b.set_xlabel("Score, protein\ntargets resampled")
     b.set_ylabel("Resamples")
     letter(b, "B", dx=-0.42)
     yy = np.arange(len(loso))
-    c.hlines(yy, obs, loso.mc, color="#CCCCCC", lw=0.8, zorder=1)
-    c.scatter(loso.mc, yy, s=13, color=INK, zorder=3)
-    c.axvline(obs, color=GREY, lw=0.8, ls=(0, (4, 2)), zorder=2)
+    c.hlines(yy, obs, loso.mc, color=SLATE, lw=0.9, zorder=1)
+    c.scatter(loso.mc, yy, s=15, color=INDIGO, zorder=3)
+    c.axvline(obs, color=VERMILION, lw=0.95, ls=(0, (4, 2)), zorder=2)
     c.set_yticks(yy, [SYSNAME[s] for s in loso.dropped])
     c.set_ylim(-0.7, len(loso) - 0.3)
-    c.set_xlabel("Score, one system left out")
+    c.set_xlabel("Score, one protein\ntarget left out")
     c.tick_params(axis="y", length=0)
-    letter(c, "C", dx=-1.25)
+    letter(c, "C", dx=-1.28)
     vals, cnts = np.unique(np.round(z["noise_mc"], 6), return_counts=True)
-    d.vlines(vals, 0, cnts, color=GREY, lw=2.2, zorder=2)
-    d.axvline(obs, color=INK, lw=1.2, zorder=1)
+    d.vlines(vals, 0, cnts, color=TEAL, lw=2.3, zorder=2)
+    d.axvline(obs, color=VERMILION, lw=1.35, zorder=1)
     d.set_xlabel("Score under replicate noise")
     d.set_ylabel("Draws")
     letter(d, "D", dx=-0.42)
     return fig
 
 
-# ------------------------------------------------------------------ S2 Fig
+# ------------------------------------------------------------------ S2 Fig (S1_Fig)
 
 def s2():
     bb = pd.read_csv(REPO / "supplement/skempi/bb_binding_validation.csv")
@@ -606,16 +664,21 @@ def s2():
     allv = pd.concat([bb, jt])
     lo = min(allv.ddg_meas.min(), allv.ddg_pred_bind.min()) - 0.4
     hi = max(allv.ddg_meas.max(), allv.ddg_pred_bind.max()) + 0.4
-    for axx, df, mask, lab in [(a, bb, g73, "A"), (b, jt, pd.Series(False, index=jt.index), "B")]:
-        axx.plot([lo, hi], [lo, hi], ls=(0, (5, 2)), color=INK, lw=1.0, zorder=1)
-        axx.axhline(0, color=RULE, lw=0.6, ls=":", zorder=0)
-        axx.axvline(0, color=RULE, lw=0.6, ls=":", zorder=0)
-        axx.scatter(df.loc[~mask, "ddg_meas"], df.loc[~mask, "ddg_pred_bind"], s=15, color=BIND,
-                    edgecolor="white", linewidth=0.35, zorder=3)
+    for axx, df, mask, col, mk, ec, lw, lab in [
+        (a, bb, g73, TEAL, "o", "white", 0.35, "A"),
+        (b, jt, pd.Series(False, index=jt.index), GOLD, "s", CHARCOAL, 0.65, "B"),
+    ]:
+        axx.plot([lo, hi], [lo, hi], ls=(0, (5, 2)), color=CHARCOAL, lw=1.0, zorder=1)
+        axx.axhline(0, color=SLATE, lw=0.7, ls=":", zorder=0)
+        axx.axvline(0, color=SLATE, lw=0.7, ls=":", zorder=0)
+        axx.scatter(df.loc[~mask, "ddg_meas"], df.loc[~mask, "ddg_pred_bind"], s=18, marker=mk,
+                    color=col, edgecolor=ec, linewidth=lw, zorder=3)
         if mask.any():
-            axx.scatter(df.loc[mask, "ddg_meas"], df.loc[mask, "ddg_pred_bind"], s=15, facecolor="white",
-                        edgecolor=BIND, linewidth=0.9, zorder=3, label="Glu73")
-            axx.legend(loc="upper left", handletextpad=0.2)
+            axx.scatter(df.loc[mask, "ddg_meas"], df.loc[mask, "ddg_pred_bind"], s=18, facecolor="white",
+                        edgecolor=TEAL, linewidth=1.0, zorder=3, label="Glu73")
+            leg = axx.legend(loc="upper left", frameon=True, facecolor="white", edgecolor=CHARCOAL,
+                             framealpha=1.0, handletextpad=0.25, borderpad=0.3)
+            leg.get_frame().set_linewidth(0.7)
         axx.set_xlim(lo, hi)
         axx.set_ylim(lo, hi)
         axx.set_xlabel("Measured binding ΔΔG (kcal/mol)")
@@ -637,8 +700,8 @@ def s3():
     w = 0.36
     sens = [cb[k]["sensitivity"] for k, _ in order]
     spec = [cb[k]["specificity"] for k, _ in order]
-    ax.bar(x - w / 2, sens, w, color=STRUCT, label="Sensitivity")
-    ax.bar(x + w / 2, spec, w, color=NOLES, label="Specificity")
+    ax.bar(x - w / 2, sens, w, color=VERMILION, label="Sensitivity")
+    ax.bar(x + w / 2, spec, w, color=INDIGO, label="Specificity")
     for i, (u, v) in enumerate(zip(sens, spec)):
         ax.text(i - w / 2, u + 0.02, "%.3f" % u, ha="center", va="bottom", fontsize=8)
         ax.text(i + w / 2, v + 0.02, "%.3f" % v, ha="center", va="bottom", fontsize=8)
@@ -660,34 +723,37 @@ def s4():
     y = pv.structural_ground_truth.astype(int).to_numpy()
     fig, (a, b) = plt.subplots(1, 2, figsize=(FULL, 2.5))
     R = np.linspace(0, 8, 400)
-    a.plot(R, R / (1 + R), color=INK, lw=1.3)
+    a.plot(R, R / (1 + R), color=CHARCOAL, lw=1.35)
     for r in (0.5, 1, 2, 4):
-        a.plot([r], [r / (1 + r)], "o", color=INK, ms=3.6)
+        a.plot([r], [r / (1 + r)], "o", color=TEAL, mec="white", mew=0.4, ms=4.5)
         a.annotate("R = %g" % r, (r, r / (1 + r)), xytext=(5, -9), textcoords="offset points", fontsize=8)
     a.set_xlim(0, 8)
     a.set_ylim(0, 1)
     a.set_xlabel("Largest energy ratio, R")
     a.set_ylabel("Energy component, E")
     letter(a, "A")
-    b.plot([0, 1], [0, 1], ls=(0, (4, 2)), color=RULE, lw=0.8)
-    for col, c_, ls, lab in [("isds_v1", INK, "-", "Priority score"),
-                             ("isds_energy_component", ENERGY, ":", "Energy component"),
-                             ("isds_context_component", TIER, "--", "Context component")]:
+    b.plot([0, 1], [0, 1], ls=(0, (4, 2)), color=SLATE, lw=0.9)
+    b_handles = []
+    for col, c_, ls, lab in [("isds_v1", CHARCOAL, "-", "Priority score"),
+                             ("isds_energy_component", TEAL, (0, (1.2, 1.5)), "Energy component"),
+                             ("isds_context_component", PLUM, (0, (3, 1.8)), "Context component")]:
         fpr, tpr = roc(y, pv[col].to_numpy())
         auc = float(np.trapezoid(tpr, fpr)) if hasattr(np, "trapezoid") else float(np.trapz(tpr, fpr))
         assert abs(auc - pm.loc[col, "roc_auc"]) < 1e-9, (col, auc, pm.loc[col, "roc_auc"])
-        b.plot(fpr, tpr, ls=ls, color=c_, lw=1.2, label="%s (AUC %.3f)" % (lab, pm.loc[col, "roc_auc"]))
+        full_lab = "%s (AUC %.3f)" % (lab, pm.loc[col, "roc_auc"])
+        b.plot(fpr, tpr, ls=ls, color=c_, lw=1.3, label=full_lab)
+        b_handles.append(Line2D([], [], color=c_, ls=ls, lw=1.3, label=full_lab))
     b.set_xlim(0, 1)
     b.set_ylim(0, 1.02)
     b.set_xlabel("False-positive rate")
     b.set_ylabel("True-positive rate")
-    b.legend(loc="lower right", handlelength=1.6)
+    b.legend(handles=b_handles, loc="lower right", handlelength=2.8)
     letter(b, "B")
     fig.subplots_adjust(left=0.085, right=0.99, bottom=0.18, top=0.94, wspace=0.3)
     return fig
 
 
-# ------------------------------------------------------------------ S5 Fig
+# ------------------------------------------------------------------ S5 Fig (S2_Fig)
 
 def s5():
     d = calibration_points()
@@ -700,25 +766,29 @@ def s5():
     assert (bn == (((d.measured_kcal - 2.5).abs() <= 1.0) & ((d.foldx_ddg - 2.5).abs() <= 1.0))).all(), \
         "both_near != both values within 1.0 kcal/mol of 2.5"
     err = (d.foldx_ddg - d.measured_kcal).abs()
-    classes = [("Agreement", ~st), ("Borderline disagreement", st & bn), ("Substantive disagreement", st & ~bn)]
+    classes = [
+        ("Agreement", ~st, INDIGO, "white", 0.35, INDIGO),
+        ("Borderline disagreement", st & bn, GOLD, CHARCOAL, 0.65, CHARCOAL),
+        ("Substantive disagreement", st & ~bn, VERMILION, "white", 0.35, VERMILION),
+    ]
     want = {c["call_relationship"]: c for c in rec["classes"]}
     fig, ax = plt.subplots(figsize=(HALF, 2.5))
     fig.subplots_adjust(left=0.16, right=0.99, bottom=0.2, top=0.98)
     ax.set_xlim(-0.6, 2.6)
     ax.set_ylim(0, float(err.max()) * 1.06)
     ticks = []
-    for i, (name, mask) in enumerate(classes):
+    for i, (name, mask, col, ec, lw, g_ec) in enumerate(classes):
         assert int(mask.sum()) == want[name]["n"]
         med = float(err[mask].median())
         assert abs(round(med, 2) - want[name]["median_abs_error"]) < 1e-9
         v = err[mask].to_numpy()
         order = np.argsort(v, kind="mergesort")
         off = np.zeros(len(v))
-        off[order] = beeswarm(ax, v[order], 12, vertical=True)
+        off[order] = beeswarm(ax, v[order], 15, vertical=True)
         g = d.g73[mask].to_numpy()
-        ax.scatter(i + off[~g], v[~g], s=12, color=INK, edgecolor="white", linewidth=0.3, zorder=3)
-        ax.scatter(i + off[g], v[g], s=12, facecolor="white", edgecolor=INK, linewidth=0.8, zorder=3)
-        ax.hlines(med, i - 0.32, i + 0.32, color="#9E9E9E", lw=2.6, zorder=2)
+        ax.scatter(i + off[~g], v[~g], s=15, color=col, edgecolor=ec, linewidth=lw, zorder=3)
+        ax.scatter(i + off[g], v[g], s=15, facecolor="white", edgecolor=g_ec, linewidth=0.95, zorder=3)
+        ax.hlines(med, i - 0.32, i + 0.32, color=CHARCOAL, lw=2.2, zorder=2)
         ticks.append("%s\n(n = %d)" % (name.split()[0], int(mask.sum())))
     ax.set_xticks(range(3), ticks)
     ax.set_ylabel("|Predicted − measured| (kcal/mol)")
@@ -736,7 +806,8 @@ def fig_benchmark():
     the v10 cohort flow (cohort_flow.py, kept for the record), whose central
     point -- that the pathogenicity set did not nest -- no longer holds."""
     colours = dict(INK=INK, GREY=GREY, RULE=RULE, BAND=BAND, STRUCT=STRUCT, NOLES=NOLES,
-                   MONO=MONO, FOLD=FOLD, BIND=BIND)
+                   MONO=MONO, FOLD=FOLD, BIND=BIND, INDIGO=INDIGO, VERMILION=VERMILION,
+                   TEAL=TEAL, GOLD=GOLD, PLUM=PLUM, CHARCOAL=CHARCOAL, SLATE=SLATE)
     fig, _ = _fig2(style, letter, FULL, colours, XLAB)
     return fig
 
