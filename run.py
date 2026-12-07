@@ -18,10 +18,55 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "scripts"))
 
 import pandas as pd
+import yaml
 from comavi_v7.config import validate_config
 from comavi_v7.config_io import load_config, autofanout
 from comavi_v7.numbering import (check_variant_numbering, format_report,
                                 check_structure_provenance)
+
+
+def _normalize_loaded_configs(configs, config_path):
+    """Normalize user YAML configs without modifying frozen scripts/comavi_v7/.
+
+    1. Lowercase gene keys in monomers, chain_map, pairwise_partners, and
+       position_offsets so uppercase symbols (e.g. TP53) match load_variants().
+    2. Default monomer_plddt_gate to (monomer_structure_type == "AF") unless
+       explicitly set in YAML, preventing pLDDT gating of crystal/NMR B-factors.
+    """
+    with open(config_path) as fh:
+        raw_systems = (yaml.safe_load(fh) or {}).get("systems") or {}
+
+    for sys_name, cfg in configs.items():
+        raw_genes = (raw_systems.get(sys_name) or {}).get("genes") or {}
+        explicit_gate = {
+            str(g).strip().lower(): ("monomer_plddt_gate" in (spec or {}))
+            for g, spec in raw_genes.items()
+        }
+
+        norm_monomers = {}
+        for gene, mspec in cfg.monomers.items():
+            g_low = str(gene).strip().lower()
+            if g_low in norm_monomers:
+                raise ValueError(
+                    f"[{sys_name}] duplicate gene entry after lowercasing: '{gene}'"
+                )
+            mspec.gene = g_low
+            if not explicit_gate.get(g_low, False):
+                mspec.plddt_gate = (mspec.structure_type == "AF")
+            norm_monomers[g_low] = mspec
+        cfg.monomers = norm_monomers
+
+        cfg.multimer.chain_map = {
+            str(k).strip().lower(): v for k, v in cfg.multimer.chain_map.items()
+        }
+        cfg.multimer.pairwise_partners = {
+            str(k).strip().lower(): list(v)
+            for k, v in cfg.multimer.pairwise_partners.items()
+        }
+        cfg.multimer.position_offsets = {
+            str(k).strip().lower(): v for k, v in cfg.multimer.position_offsets.items()
+        }
+    return configs
 
 
 def main():
@@ -32,6 +77,8 @@ def main():
     ap.add_argument("--out", default="results/run", help="Output directory")
     ap.add_argument("--foldx", default=os.environ.get("FOLDX_BINARY", "foldx"),
                     help="FoldX binary (default: $FOLDX_BINARY)")
+    ap.add_argument("--rotabase", default=None,
+                    help="Optional path to FoldX rotabase.txt (not needed for FoldX 5.1)")
     ap.add_argument("--n-runs", type=int, default=5, help="FoldX replicate runs (default 5)")
     ap.add_argument("--no-fanout", action="store_true",
                     help="CSV already has a 'system' column; do not auto-expand")
@@ -47,7 +94,7 @@ def main():
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    configs = load_config(args.config)
+    configs = _normalize_loaded_configs(load_config(args.config), args.config)
     print(f"Loaded {len(configs)} system(s) from {args.config}")
 
     ok, issues = validate_config(configs, structures, out / "_preprocessed")
@@ -146,7 +193,7 @@ def main():
         preprocessed_dir=out / "_preprocessed",
         output_dir=out,
         foldx_binary=Path(args.foldx),
-        rotabase=None,
+        rotabase=Path(args.rotabase) if args.rotabase else None,
         n_runs=args.n_runs,
         dry_run=False,
         verbose=not args.quiet,

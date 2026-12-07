@@ -5,7 +5,9 @@
 # stored inputs. biopython and pyyaml are needed to run the pipeline itself
 # (structure loading and config I/O). FoldX 5.1 is proprietary and must be
 # supplied separately; see README.
-pandas
+# Pinned <3 to match CI and preserve pandas 2.x merge-suffix behavior in
+# scripts/analyze_evidence_stratified_agreement.py.
+pandas>=2.0,<3
 numpy
 scipy
 openpyxl
