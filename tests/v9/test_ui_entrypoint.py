@@ -1,0 +1,234 @@
+"""Offline unit tests for COMAVI v9 PR-3: optional local Streamlit UI (`comavi ui`)."""
+
+from __future__ import annotations
+
+import io
+import json
+import subprocess
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+
+import pandas as pd
+
+from comavi.backends import MissingBackendDependencyError, StaBddGBackend
+from comavi.cli import main as cli_main
+from comavi.ui import (
+    UI_INSTALL_HINT,
+    build_backend_registry_table,
+    build_qc_and_feature_inspector_rows,
+    build_streamlit_launch_command,
+    get_ui_app_path,
+    parse_variant_list_text,
+    run_monomer_triage_for_ui,
+    summarize_uploaded_results_for_ui,
+)
+from comavi.version import ENGINE_VERSION
+
+_ZIC3_UNIPROT_FIXTURE = {
+    "primaryAccession": "O60481",
+    "features": [
+        {
+            "type": "Zinc finger",
+            "description": "C2H2-type 1",
+            "location": {"start": {"value": 250}, "end": {"value": 285}},
+        },
+        {
+            "type": "Binding site",
+            "description": "Zn(2+)",
+            "ligand": {"name": "Zn(2+)"},
+            "location": {"start": {"value": 253}, "end": {"value": 253}},
+        },
+        {
+            "type": "Motif",
+            "description": "Nuclear localization signal",
+            "location": {"start": {"value": 95}, "end": {"value": 110}},
+        },
+    ],
+}
+
+
+def _write_ui_test_pdb(path: Path) -> Path:
+    """Create a minimal PDB with ordered C253 (pLDDT 91.2) and disordered S100 (pLDDT 38.0)."""
+
+    lines = [
+        "ATOM      1  N   SER A 100       0.000   0.000   0.000  1.00 38.00           N",
+        "ATOM      2  CA  SER A 100       1.450   0.000   0.000  1.00 38.00           C",
+        "ATOM      3  CB  SER A 100       2.000   1.350   0.000  1.00 38.00           C",
+        "ATOM      4  OG  SER A 100       1.250   2.350   0.000  1.00 38.00           O",
+        "ATOM      5  N   CYS A 253       6.000   0.000   0.000  1.00 91.20           N",
+        "ATOM      6  CA  CYS A 253       7.450   0.000   0.000  1.00 91.20           C",
+        "ATOM      7  CB  CYS A 253       8.100   1.350   0.000  1.00 91.20           C",
+        "ATOM      8  SG  CYS A 253       7.200   2.800   0.000  1.00 91.20           S",
+        "TER",
+        "END",
+    ]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+class TestUIHelpersAndCLI(unittest.TestCase):
+    """Tests for PR-3 UI helper functions, Tab 1-4 data builders, and `comavi ui` CLI."""
+
+    def test_version_and_optional_ui_extra_declared(self) -> None:
+        self.assertEqual(ENGINE_VERSION, "9.0.0a3")
+        pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
+        text = pyproject.read_text(encoding="utf-8")
+        self.assertIn('version = "9.0.0a3"', text)
+        self.assertIn("ui = [", text)
+        self.assertIn('"streamlit>=1.36,<2"', text)
+        self.assertTrue(get_ui_app_path().is_file())
+
+    def test_parse_variant_list_text(self) -> None:
+        parsed = parse_variant_list_text("C253S, p.H281Y;\nZIC3:S100P", default_gene="ZIC3")
+        self.assertEqual(len(parsed), 3)
+        self.assertEqual(parsed[0]["variant"], "C253S")
+        self.assertEqual(parsed[0]["gene"], "ZIC3")
+        self.assertEqual(parsed[1]["variant"], "H281Y")
+        self.assertEqual(parsed[2]["position"], 100)
+
+        with self.assertRaises(ValueError):
+            parse_variant_list_text("")
+        with self.assertRaises(ValueError):
+            parse_variant_list_text("not_a_variant")
+        with self.assertRaises(ValueError):
+            parse_variant_list_text("C253C")
+
+    def test_tab1_monomer_triage_and_tab3_qc_inspector(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pdb = _write_ui_test_pdb(root / "zic3_test.pdb")
+            feat_path = root / "O60481.json"
+            feat_path.write_text(json.dumps(_ZIC3_UNIPROT_FIXTURE), encoding="utf-8")
+
+            res = run_monomer_triage_for_ui(
+                variants_text="C253S, S100P",
+                gene_name="ZIC3",
+                uniprot_id="O60481",
+                structure_path=pdb,
+                chain_id="A",
+                backend_name="geometry_only",
+                offline=True,
+                feature_json=feat_path,
+            )
+            self.assertEqual(res["evaluation_scope"], "monomer_only")
+            self.assertFalse(res["ppi_interfaces_evaluated"])
+            self.assertIn("NOT evaluated", res["scope_banner"])
+            self.assertEqual(res["backend_name"], "geometry_only")
+            self.assertEqual(res["validation_status"], "triage_only")
+            self.assertEqual(len(res["records"]), 2)
+
+            qc_rows = {r["variant"]: r for r in res["qc_inspector_rows"]}
+            self.assertTrue(qc_rows["C253S"]["metal_coordinating"])
+            self.assertEqual(qc_rows["C253S"]["overall_qc"], "pass")
+            self.assertTrue(qc_rows["S100P"]["disordered_idr_motif_flag"])
+            self.assertIn("Nuclear localization signal", qc_rows["S100P"]["idr_functional_motifs"])
+
+            # Experimental stab_ddg backend raises MissingBackendDependencyError cleanly without torch
+            with patch.object(StaBddGBackend, "is_torch_available", return_value=False):
+                with self.assertRaises(MissingBackendDependencyError):
+                    run_monomer_triage_for_ui(
+                        variants_text="C253S",
+                        gene_name="ZIC3",
+                        structure_path=pdb,
+                        chain_id="A",
+                        backend_name="stab_ddg",
+                        offline=True,
+                    )
+
+    def test_tab2_summarize_and_tab4_backend_registry(self) -> None:
+        raw_df = pd.DataFrame(
+            [
+                {
+                    "gene": "SHROOM3",
+                    "variant": "G35V",
+                    "system": "shroom3_ctnnb1",
+                    "evaluable": True,
+                    "comavi_tier": "Tier 1",
+                    "comavi_score": 8.4,
+                    "best_plddt": 84.5,
+                    "wt_interaction_energy": -14.2,
+                    "ddg_binding": -12.06,
+                    "ddg_binding_sd": 0.30,
+                    "isds_v1": 0.888,
+                    "isds_dominant_axis": "binding",
+                    "metal_coordinating": False,
+                },
+                {
+                    "gene": "SHROOM3",
+                    "variant": "G35V",
+                    "system": "shroom3_rock2",
+                    "evaluable": True,
+                    "comavi_tier": "Tier 1",
+                    "comavi_score": 8.1,
+                    "best_plddt": 82.0,
+                    "wt_interaction_energy": 2607.92,
+                    "ddg_binding": -18.50,
+                    "ddg_binding_sd": 0.40,
+                    "isds_v1": 0.933,
+                    "isds_dominant_axis": "binding",
+                    "metal_coordinating": False,
+                },
+            ]
+        )
+        strict_summary = summarize_uploaded_results_for_ui(raw_df, qc_strict=True)
+        self.assertEqual(strict_summary["n_input_rows"], 2)
+        self.assertEqual(strict_summary["n_variants"], 1)
+        self.assertEqual(strict_summary["n_qc_flagged"], 1)
+        self.assertAlmostEqual(strict_summary["records"][0]["clean_max_isds_v1"], 0.888, places=4)
+        self.assertIn("partner_breakdown", strict_summary["csv_text"])
+        self.assertIn("G35V", strict_summary["markdown_text"])
+        self.assertEqual(strict_summary["qc_inspector_rows"][0]["overall_qc"], "fail")
+
+        # Tab 4 backend registry
+        reg_rows = build_backend_registry_table()
+        by_name = {r["backend"]: r for r in reg_rows}
+        self.assertEqual(set(by_name.keys()), {"foldx51", "geometry_only", "stab_ddg"})
+        self.assertEqual(by_name["foldx51"]["validation_status"], "validated_canonical")
+        self.assertEqual(by_name["foldx51"]["license_type"], "proprietary_academic")
+        self.assertEqual(by_name["geometry_only"]["validation_status"], "triage_only")
+        self.assertEqual(by_name["geometry_only"]["license_type"], "open")
+        self.assertEqual(by_name["stab_ddg"]["validation_status"], "experimental_unbenchmarked")
+        self.assertEqual(by_name["stab_ddg"]["license_type"], "MIT")
+
+    def test_cli_ui_help_missing_streamlit_guard_and_launch_command(self) -> None:
+        # 1. `--help` documents `--port` and exits cleanly
+        out_help = io.StringIO()
+        with redirect_stdout(out_help):
+            with self.assertRaises(SystemExit) as cm:
+                cli_main(["ui", "--help"])
+        self.assertEqual(cm.exception.code, 0)
+        self.assertIn("--port", out_help.getvalue())
+
+        # 2. Missing streamlit returns exit code 2 with clear install hint
+        err_buf = io.StringIO()
+        with patch("comavi.ui.is_streamlit_available", return_value=False):
+            with redirect_stderr(err_buf):
+                rc = cli_main(["ui", "--port", "8501"])
+        self.assertEqual(rc, 2)
+        self.assertIn("pip install 'comavi[ui]'", err_buf.getvalue())
+        self.assertEqual(UI_INSTALL_HINT.strip(), err_buf.getvalue().strip())
+
+        # 3. Launch command builder & mocked subprocess launch when streamlit is available
+        cmd = build_streamlit_launch_command(port=8509, headless=True)
+        self.assertIn("streamlit", cmd)
+        self.assertIn("run", cmd)
+        self.assertIn("8509", cmd)
+        self.assertIn("--server.headless", cmd)
+
+        fake_proc = subprocess.CompletedProcess(args=cmd, returncode=0)
+        with (
+            patch("comavi.ui.is_streamlit_available", return_value=True),
+            patch("subprocess.run", return_value=fake_proc) as mock_run,
+        ):
+            rc_ok = cli_main(["ui", "--port", "8505"])
+        self.assertEqual(rc_ok, 0)
+        called_cmd = mock_run.call_args[0][0]
+        self.assertIn("--server.port", called_cmd)
+        self.assertEqual(called_cmd[called_cmd.index("--server.port") + 1], "8505")
+
+
+if __name__ == "__main__":
+    unittest.main()

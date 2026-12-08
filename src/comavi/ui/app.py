@@ -1,0 +1,480 @@
+"""COMAVI v9 local Streamlit researcher GUI (`comavi ui`).
+
+All pure-Python data/state helpers in this module intentionally avoid importing
+`streamlit` at module load time so core COMAVI stays lightweight and every helper
+can be unit-tested offline without installing Streamlit.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import re
+import tempfile
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+
+from ..backends import MissingBackendDependencyError, get_backend, list_backends
+from ..monomer import (
+    MONOMER_SCOPE_INTERPRETATION,
+    fetch_alphafold_monomer,
+    run_monomer_evaluation,
+)
+from ..summarize import collapse_variant_results
+from ..version import ENGINE_VERSION
+
+UI_INSTALL_HINT = (
+    "Optional dependency `streamlit` is not installed. "
+    "Install it with: pip install 'comavi[ui]'"
+)
+
+_VARIANT_RE = re.compile(
+    r"^(?:(?P<gene>[A-Za-z0-9_.-]+)[:\s]+)?"
+    r"(?:p\.)?(?P<ref>[ACDEFGHIKLMNPQRSTVWY])"
+    r"(?P<pos>\d+)"
+    r"(?P<alt>[ACDEFGHIKLMNPQRSTVWY])$",
+    re.IGNORECASE,
+)
+
+
+def parse_variant_list_text(
+    raw_text: str,
+    *,
+    default_gene: str = "UNKNOWN",
+) -> list[dict[str, Any]]:
+    """Parse comma-, semicolon-, or newline-separated missense variants into records.
+
+    Accepts tokens such as ``C253S``, ``p.H281Y``, or ``ZIC3:C253S``.
+    """
+
+    tokens = [t.strip() for t in re.split(r"[,;\n]+", raw_text or "") if t.strip()]
+    if not tokens:
+        raise ValueError("No variants supplied. Enter e.g. 'C253S, H281Y'.")
+
+    parsed: list[dict[str, Any]] = []
+    for tok in tokens:
+        m = _VARIANT_RE.match(tok)
+        if not m:
+            raise ValueError(
+                f"Invalid missense variant token {tok!r}. Expected format like 'C253S', 'p.C253S', or 'ZIC3:C253S'."
+            )
+        gene = (m.group("gene") or default_gene or "UNKNOWN").strip().upper()
+        ref_aa = m.group("ref").upper()
+        pos = int(m.group("pos"))
+        alt_aa = m.group("alt").upper()
+        if ref_aa == alt_aa:
+            raise ValueError(f"Synonymous token {tok!r} is not a missense substitution.")
+        parsed.append(
+            {
+                "gene": gene,
+                "ref_aa": ref_aa,
+                "position": pos,
+                "alt_aa": alt_aa,
+                "variant": f"{ref_aa}{pos}{alt_aa}",
+            }
+        )
+    return parsed
+
+
+def build_backend_registry_table() -> list[dict[str, Any]]:
+    """Return transparent backend registry rows with license and validation status."""
+
+    guidance = {
+        "validated_canonical": "Canonical FoldX 5.1 benchmarked engine (ISDS-v1 validated).",
+        "triage_only": "Instant geometry/QC/feature triage only; energetic ΔΔG and mechanism calls withheld.",
+        "experimental_unbenchmarked": "Experimental MIT neural adapter; not calibrated for ISDS-v1 clinical triage.",
+    }
+    rows: list[dict[str, Any]] = []
+    for key, info in list_backends().items():
+        vstatus = str(info["validation_status"])
+        rows.append(
+            {
+                "backend": key,
+                "license_type": info["license_type"],
+                "validation_status": vstatus,
+                "supports_monomer": bool(info["supports_monomer"]),
+                "supports_ppi_binding": bool(info["supports_ppi_binding"]),
+                "usage_guidance": guidance.get(vstatus, ""),
+            }
+        )
+    return rows
+
+
+def build_qc_and_feature_inspector_rows(
+    records: Sequence[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Normalize per-variant QC gates (pass/warn/fail) and metal/IDR advisories for Tab 3."""
+
+    rows: list[dict[str, Any]] = []
+    for rec in records:
+        c_status = str(rec.get("qc_construct_status", "pass") or "pass").lower()
+        bf_status = str(rec.get("qc_bfactor_status", "pass") or "pass").lower()
+        ci_passed = rec.get("qc_ci_passed")
+        ci_status = "not_run" if ci_passed is None else ("pass" if bool(ci_passed) else "fail")
+
+        if c_status not in ("ok", "pass") or bf_status == "fail" or ci_status == "fail":
+            overall = "fail"
+        elif bf_status == "warn" or "wt_clash_warn" in str(rec.get("qc_flags", "")):
+            overall = "warn"
+        elif "wt_clash_fail" in str(rec.get("qc_flags", "")) or "ci_fail" in str(rec.get("qc_flags", "")):
+            overall = "fail"
+        else:
+            overall = "pass"
+
+        motifs = rec.get("idr_functional_motifs", [])
+        if isinstance(motifs, (list, tuple)):
+            motif_labels = [
+                m.get("description") or m.get("type") if isinstance(m, dict) else str(m)
+                for m in motifs
+            ]
+            motif_str = "; ".join(lbl for lbl in motif_labels if lbl)
+        else:
+            motif_str = str(motifs or "").strip()
+
+        plddt = rec.get("plddt", rec.get("best_plddt"))
+        disordered_motif_flag = bool(motif_str) and (plddt is not None and float(plddt) < 50.0)
+
+        variant_label = rec.get("variant")
+        if not variant_label and all(rec.get(k) is not None for k in ("ref_aa", "position", "alt_aa")):
+            variant_label = f"{rec['ref_aa']}{rec['position']}{rec['alt_aa']}"
+        if not variant_label:
+            variant_label = rec.get("variant_id", "")
+
+        rows.append(
+            {
+                "gene": rec.get("gene", ""),
+                "variant": variant_label,
+                "overall_qc": overall,
+                "construct_wt_gate": "pass" if c_status in ("ok", "pass") else f"fail ({c_status})",
+                "bfactor_plddt_gate": bf_status,
+                "replicate_ci_gate": ci_status,
+                "plddt": plddt,
+                "metal_coordinating": bool(rec.get("metal_coordinating", False)),
+                "metal_flag_source": rec.get("metal_flag_source", "none"),
+                "disordered_idr_motif_flag": disordered_motif_flag,
+                "idr_functional_motifs": motif_str,
+                "qc_flags": rec.get("qc_flags", ""),
+                "advisories": "; ".join(rec.get("advisories", []))
+                if isinstance(rec.get("advisories"), (list, tuple))
+                else str(rec.get("advisories", "") or ""),
+            }
+        )
+    return rows
+
+
+def run_monomer_triage_for_ui(
+    *,
+    variants_text: str,
+    gene_name: str = "UNKNOWN",
+    uniprot_id: str | None = None,
+    structure_path: str | Path | None = None,
+    chain_id: str = "A",
+    backend_name: str = "geometry_only",
+    foldx_binary: str | Path | None = None,
+    stabddg_script: str | Path | None = None,
+    is_alphafold: bool = True,
+    offline: bool = False,
+    feature_json: dict[str, Any] | Path | str | None = None,
+) -> dict[str, Any]:
+    """Execute Tab 1 monomer triage/run through PR-1 & PR-2 APIs without Streamlit coupling."""
+
+    parsed = parse_variant_list_text(variants_text, default_gene=gene_name)
+    resolved_structure = Path(structure_path) if structure_path else None
+    fetch_note = ""
+
+    if resolved_structure is None:
+        uid = (uniprot_id or "").strip().upper()
+        if not uid:
+            raise ValueError("Provide either a UniProt ID or an uploaded .cif/.pdb structure.")
+        fetched = fetch_alphafold_monomer(uid, offline=offline)
+        resolved_structure = fetched.structure_path
+        fetch_note = f"Fetched AlphaFold DB monomer ({fetched.source}): {resolved_structure.name}"
+
+    bname = backend_name.strip().lower().replace("-", "_")
+    if bname == "stab_ddg":
+        backend = get_backend("stab_ddg", stabddg_script=stabddg_script)
+        # Validate experimental dependency status cleanly before scoring loop
+        stab_records: list[dict[str, Any]] = []
+        advisories = [
+            "Experimental unbenchmarked MIT neural backend (StaB-ddG); monomer-only scope."
+        ]
+        for v in parsed:
+            try:
+                res = backend.score_variant(
+                    structure_path=resolved_structure,
+                    chain_id=chain_id,
+                    position=v["position"],
+                    ref_aa=v["ref_aa"],
+                    alt_aa=v["alt_aa"],
+                    variant_id=f"{v['gene']}_{v['variant']}",
+                )
+                stab_records.append(res.to_dict())
+            except MissingBackendDependencyError as exc:
+                raise MissingBackendDependencyError(str(exc)) from exc
+        return {
+            "engine_version": ENGINE_VERSION,
+            "backend_name": "stab_ddg",
+            "validation_status": backend.validation_status,
+            "evaluation_scope": "monomer_only",
+            "ppi_interfaces_evaluated": False,
+            "scope_banner": MONOMER_SCOPE_INTERPRETATION,
+            "fetch_note": fetch_note,
+            "records": stab_records,
+            "qc_inspector_rows": build_qc_and_feature_inspector_rows(stab_records),
+            "advisories": advisories,
+        }
+
+    geometry_only = bname == "geometry_only" or not foldx_binary
+    with tempfile.TemporaryDirectory(prefix="comavi_ui_mono_") as tmp:
+        var_csv = Path(tmp) / "variants.csv"
+        pd.DataFrame(parsed)[["gene", "ref_aa", "position", "alt_aa"]].to_csv(var_csv, index=False)
+        eval_res = run_monomer_evaluation(
+            var_csv,
+            structure_path=resolved_structure,
+            uniprot_id=(uniprot_id or "").strip().upper() or None,
+            chain_id=chain_id,
+            foldx_binary=None if geometry_only else Path(foldx_binary),
+            geometry_only=geometry_only,
+            is_alphafold=is_alphafold,
+            offline=offline,
+            feature_json=feature_json,
+        )
+
+    rec_dicts = [r.to_dict() for r in eval_res.records]
+    advisories: list[str] = []
+    for r in rec_dicts:
+        for adv in r.get("advisories", []):
+            if adv and adv not in advisories:
+                advisories.append(adv)
+
+    return {
+        "engine_version": ENGINE_VERSION,
+        "backend_name": "geometry_only" if geometry_only else "foldx51",
+        "validation_status": "triage_only" if geometry_only else "validated_canonical",
+        "evaluation_scope": eval_res.evaluation_scope,
+        "ppi_interfaces_evaluated": eval_res.ppi_interfaces_evaluated,
+        "scope_banner": eval_res.scope_interpretation,
+        "fetch_note": fetch_note,
+        "records": rec_dicts,
+        "qc_inspector_rows": build_qc_and_feature_inspector_rows(rec_dicts),
+        "advisories": advisories,
+    }
+
+
+def _dataframe_to_markdown_report(collapsed_df: pd.DataFrame) -> str:
+    cols = [
+        "gene",
+        "variant",
+        "best_tier",
+        "best_plddt",
+        "clean_max_isds_v1",
+        "dominant_axis",
+        "dominant_system",
+        "dominant_ddg",
+        "qc_flags",
+    ]
+    hdr = "| " + " | ".join(cols) + " |\n"
+    sep = "| " + " | ".join(["---"] * len(cols)) + " |\n"
+    body = []
+    for _, row in collapsed_df.iterrows():
+        vals = ["" if pd.isna(row.get(c)) else str(row.get(c)) for c in cols]
+        body.append("| " + " | ".join(vals) + " |\n")
+    return "# COMAVI Collapsed Variant Summary\n\n" + hdr + sep + "".join(body)
+
+
+def summarize_uploaded_results_for_ui(
+    df: pd.DataFrame,
+    *,
+    qc_strict: bool = True,
+) -> dict[str, Any]:
+    """Run PR-2 `collapse_variant_results` and build downloadable CSV/Markdown payloads."""
+
+    collapsed = collapse_variant_results(df, qc_strict=qc_strict)
+    csv_text = collapsed.to_csv(index=False)
+    md_text = _dataframe_to_markdown_report(collapsed)
+    records = json.loads(collapsed.to_json(orient="records"))
+    n_flagged = sum(1 for r in records if str(r.get("qc_flags") or "").strip())
+    n_metal = sum(1 for r in records if bool(r.get("metal_coordinating")))
+    return {
+        "collapsed_df": collapsed,
+        "records": records,
+        "csv_text": csv_text,
+        "markdown_text": md_text,
+        "n_input_rows": len(df),
+        "n_variants": len(collapsed),
+        "n_qc_flagged": n_flagged,
+        "n_metal_flagged": n_metal,
+        "qc_inspector_rows": build_qc_and_feature_inspector_rows(records),
+    }
+
+
+def render_app() -> None:
+    """Render the 4-tab COMAVI v9 local Streamlit researcher interface."""
+
+    try:
+        import streamlit as st
+    except ImportError as exc:
+        raise ImportError(UI_INSTALL_HINT) from exc
+
+    st.set_page_config(
+        page_title=f"COMAVI {ENGINE_VERSION} — Local Structural Variant Workbench",
+        layout="wide",
+    )
+    st.title(f"COMAVI {ENGINE_VERSION} — Structural Variant Workbench")
+    st.caption(
+        "Complex-aware structural and genomic evidence framework | Local researcher UI "
+        "(PR-1 QC gates & monomer mode + PR-2 collapse & EnergyBackends)"
+    )
+
+    tab1, tab2, tab3, tab4 = st.tabs(
+        [
+            "1. Quick Monomer Triage / Run",
+            "2. Multi-System Summary (summarize)",
+            "3. QC & Metal/IDR Inspector",
+            "4. Backend Registry & Validation Status",
+        ]
+    )
+
+    with tab1:
+        st.subheader("Quick Monomer Triage / Run")
+        st.info(MONOMER_SCOPE_INTERPRETATION)
+
+        col_a, col_b = st.columns(2)
+        with col_a:
+            gene_in = st.text_input("Gene symbol", value="ZIC3")
+            uniprot_in = st.text_input(
+                "UniProt accession (auto-fetch AlphaFold DB monomer)",
+                value="O60481",
+            )
+            uploaded_struct = st.file_uploader(
+                "Or upload local structure (.cif / .pdb)",
+                type=["cif", "mmcif", "pdb"],
+            )
+            chain_in = st.text_input("Target chain ID", value="A")
+
+        with col_b:
+            variants_in = st.text_area(
+                "Missense variants (comma or newline separated)",
+                value="C253S, H281Y",
+                height=100,
+            )
+            backend_choice = st.selectbox(
+                "Energy backend",
+                options=["geometry_only", "foldx51", "stab_ddg"],
+                format_func=lambda x: {
+                    "geometry_only": "geometry_only (instant open triage; default)",
+                    "foldx51": "foldx51 (validated canonical; requires local binary)",
+                    "stab_ddg": "stab_ddg (experimental MIT; unbenchmarked)",
+                }[x],
+            )
+            foldx_path = ""
+            stab_path = ""
+            if backend_choice == "foldx51":
+                foldx_path = st.text_input("Local FoldX 5.1 binary path", value="")
+            elif backend_choice == "stab_ddg":
+                st.warning(
+                    "Experimental unbenchmarked MIT neural adapter (`stab_ddg`). "
+                    "Requires PyTorch + local `run_stabddg.py`."
+                )
+                stab_path = st.text_input("Local `run_stabddg.py` path", value="")
+            offline_flag = st.checkbox("Offline mode (cache / local files only)", value=False)
+
+        if st.button("Run Monomer Evaluation", type="primary"):
+            try:
+                tmp_path: Path | None = None
+                if uploaded_struct is not None:
+                    suffix = Path(uploaded_struct.name).suffix or ".cif"
+                    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tf:
+                        tf.write(uploaded_struct.getvalue())
+                        tmp_path = Path(tf.name)
+
+                res = run_monomer_triage_for_ui(
+                    variants_text=variants_in,
+                    gene_name=gene_in,
+                    uniprot_id=uniprot_in,
+                    structure_path=tmp_path,
+                    chain_id=chain_in,
+                    backend_name=backend_choice,
+                    foldx_binary=foldx_path or None,
+                    stabddg_script=stab_path or None,
+                    offline=offline_flag,
+                )
+                st.session_state["comavi_last_qc_rows"] = res["qc_inspector_rows"]
+                st.success(
+                    f"Completed [{res['backend_name']}] | scope=`{res['evaluation_scope']}` "
+                    f"| ppi_interfaces_evaluated=`{res['ppi_interfaces_evaluated']}`"
+                )
+                if res["fetch_note"]:
+                    st.caption(res["fetch_note"])
+                for adv in res["advisories"]:
+                    st.warning(adv)
+                st.dataframe(pd.DataFrame(res["records"]), use_container_width=True)
+            except Exception as exc:
+                st.error(f"Monomer evaluation error: {exc}")
+
+    with tab2:
+        st.subheader("Multi-System Summary (`comavi summarize`)")
+        uploaded_csv = st.file_uploader(
+            "Upload COMAVI variant × system results CSV",
+            type=["csv"],
+            key="summarize_csv_upload",
+        )
+        qc_strict = st.checkbox(
+            "Strict QC gating (exclude WT-clashed binding & failed |ΔΔG| < 1.96 × SD replicate CIs)",
+            value=True,
+        )
+        if uploaded_csv is not None:
+            try:
+                raw_df = pd.read_csv(io.BytesIO(uploaded_csv.getvalue()))
+                summary = summarize_uploaded_results_for_ui(raw_df, qc_strict=qc_strict)
+                st.session_state["comavi_last_qc_rows"] = summary["qc_inspector_rows"]
+
+                m1, m2, m3, m4 = st.columns(4)
+                m1.metric("Input rows", summary["n_input_rows"])
+                m2.metric("Collapsed variants", summary["n_variants"])
+                m3.metric("QC-flagged variants", summary["n_qc_flagged"])
+                m4.metric("Metal-coordinating", summary["n_metal_flagged"])
+
+                st.dataframe(summary["collapsed_df"], use_container_width=True)
+
+                dl1, dl2 = st.columns(2)
+                dl1.download_button(
+                    "Download Collapsed CSV",
+                    data=summary["csv_text"],
+                    file_name="comavi_collapsed_summary.csv",
+                    mime="text/csv",
+                )
+                dl2.download_button(
+                    "Download Markdown Table",
+                    data=summary["markdown_text"],
+                    file_name="comavi_collapsed_summary.md",
+                    mime="text/markdown",
+                )
+            except Exception as exc:
+                st.error(f"Failed to collapse uploaded CSV: {exc}")
+
+    with tab3:
+        st.subheader("QC & Metal / IDR Feature Inspector")
+        qc_rows = st.session_state.get("comavi_last_qc_rows", [])
+        if not qc_rows:
+            st.info(
+                "Run Tab 1 (Quick Monomer Triage) or upload a results CSV in Tab 2 to inspect "
+                "per-variant QC gates (pass/warn/fail), metal coordination, and pLDDT < 50 UniProt motifs."
+            )
+        else:
+            st.dataframe(pd.DataFrame(qc_rows), use_container_width=True)
+
+    with tab4:
+        st.subheader("Backend Registry & Validation Status")
+        st.caption(
+            "Live output of `comavi.backends.list_backends()` — license and scientific validation "
+            "status are disclosed transparently for every registered backend."
+        )
+        st.dataframe(pd.DataFrame(build_backend_registry_table()), use_container_width=True)
+
+
+if __name__ == "__main__":
+    render_app()

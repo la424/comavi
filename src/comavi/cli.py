@@ -1160,6 +1160,23 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     sum_cmd.add_argument("--json", action="store_true", help="Print collapsed summary JSON to stdout")
 
+    # --- COMAVI v9 PR-3 commands ---
+    ui_cmd = subparsers.add_parser(
+        "ui",
+        help="Launch the optional local COMAVI Streamlit workbench (requires `pip install 'comavi[ui]'`)",
+    )
+    ui_cmd.add_argument(
+        "--port",
+        type=int,
+        default=8501,
+        help="Local port for the Streamlit server (default: 8501)",
+    )
+    ui_cmd.add_argument(
+        "--headless",
+        action="store_true",
+        help="Launch Streamlit in headless mode without opening a browser tab",
+    )
+
     return parser
 
 
@@ -2294,6 +2311,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_v9_features(args)
     if args.command == "summarize":
         return _run_v9_summarize(args)
+    if args.command == "ui":
+        return _run_v9_ui(args)
 
     parser.print_help()
     return 0
@@ -2379,6 +2398,19 @@ def _run_v9_summarize(args: argparse.Namespace) -> int:
     else:
         print(f"COMAVI {ENGINE_VERSION} summarize: collapsed {len(df)} rows -> {len(collapsed)} variants ({written['csv']})")
     return 0
+
+
+def _run_v9_ui(args: argparse.Namespace) -> int:
+    import subprocess
+
+    from .ui import UI_INSTALL_HINT, build_streamlit_launch_command, is_streamlit_available
+
+    if not is_streamlit_available():
+        print(UI_INSTALL_HINT, file=sys.stderr)
+        return 2
+    cmd = build_streamlit_launch_command(port=args.port, headless=args.headless)
+    completed = subprocess.run(cmd, check=False)
+    return int(completed.returncode)
 
 
 def _run_dna_binding_beta1(args: argparse.Namespace) -> int:
