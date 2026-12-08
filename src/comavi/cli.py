@@ -1144,6 +1144,22 @@ def _build_parser() -> argparse.ArgumentParser:
     feat_cmd.add_argument("--offline", action="store_true", help="Disable remote UniProt network fetches")
     feat_cmd.add_argument("--json", action="store_true", help="Print JSON annotation to stdout")
 
+    # --- COMAVI v9 PR-2 commands ---
+    sum_cmd = subparsers.add_parser(
+        "summarize",
+        help="Collapse multi-system COMAVI variant results into 1 QC-gated row per variant (v9)",
+    )
+    sum_cmd.add_argument("--input", dest="input_csv", type=Path, required=True, help="Input variant x system CSV")
+    sum_cmd.add_argument("--out", dest="out_csv", type=Path, required=True, help="Output collapsed summary CSV")
+    sum_cmd.add_argument("--json-out", dest="json_out", type=Path, default=None, help="Optional JSON summary output path")
+    sum_cmd.add_argument("--md-out", dest="md_out", type=Path, default=None, help="Optional Markdown summary output path")
+    sum_cmd.add_argument(
+        "--no-qc-strict",
+        action="store_true",
+        help="Disable strict QC gating (do not exclude WT-clash binding or failed replicate CI axes)",
+    )
+    sum_cmd.add_argument("--json", action="store_true", help="Print collapsed summary JSON to stdout")
+
     return parser
 
 
@@ -2276,6 +2292,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_v9_monomer(args)
     if args.command == "features":
         return _run_v9_features(args)
+    if args.command == "summarize":
+        return _run_v9_summarize(args)
 
     parser.print_help()
     return 0
@@ -2335,6 +2353,31 @@ def _run_v9_features(args: argparse.Namespace) -> int:
             f"pos={ann.position} metal_coordinating={ann.metal_coordinating} "
             f"source={ann.metal_flag_source} motifs={len(ann.idr_functional_motifs)}"
         )
+    return 0
+
+
+def _run_v9_summarize(args: argparse.Namespace) -> int:
+    import pandas as pd
+
+    from .summarize import collapse_variant_results, write_collapsed_summary
+
+    try:
+        df = pd.read_csv(args.input_csv)
+        collapsed = collapse_variant_results(df, qc_strict=not args.no_qc_strict)
+        written = write_collapsed_summary(
+            collapsed,
+            args.out_csv,
+            json_path=args.json_out,
+            markdown_path=args.md_out,
+        )
+    except Exception as exc:
+        print(f"comavi summarize failed: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        records = json.loads(collapsed.to_json(orient="records"))
+        print(json.dumps({"written": written, "n_variants": len(collapsed), "records": records}, indent=2))
+    else:
+        print(f"COMAVI {ENGINE_VERSION} summarize: collapsed {len(df)} rows -> {len(collapsed)} variants ({written['csv']})")
     return 0
 
 
