@@ -1106,6 +1106,44 @@ def _build_parser() -> argparse.ArgumentParser:
         ),
     )
     doctor.add_argument("--json", action="store_true")
+
+    # --- COMAVI v9 PR-1 commands ---
+    run_cmd = subparsers.add_parser(
+        "run",
+        help="Run COMAVI v9 structural evaluation (supports --mode monomer)",
+    )
+    run_cmd.add_argument(
+        "--mode",
+        choices=("monomer",),
+        default="monomer",
+        help="Evaluation mode (default: monomer)",
+    )
+    run_cmd.add_argument("--variants", type=Path, required=True, help="Input variant CSV")
+    run_cmd.add_argument("--uniprot", dest="uniprot_id", default=None, help="UniProt accession for AlphaFold DB monomer")
+    run_cmd.add_argument("--structure", dest="structure_path", type=Path, default=None, help="Local monomer .cif or .pdb path")
+    run_cmd.add_argument("--chain", default="A", help="Target chain ID (default: A)")
+    run_cmd.add_argument("--geometry-only", action="store_true", help="Score geometry/QC/features without invoking FoldX")
+    run_cmd.add_argument("--foldx", type=Path, default=None, help="FoldX 5.1 binary path (enables monomer BuildModel)")
+    run_cmd.add_argument("--runs", type=int, default=3, help="FoldX replicates when --foldx is supplied (default: 3)")
+    run_cmd.add_argument("--experimental", action="store_true", help="Treat structure as experimental (skip AF B-factor pLDDT check)")
+    run_cmd.add_argument("--offline", action="store_true", help="Disable remote AFDB/UniProt network fetches")
+    run_cmd.add_argument("--feature-json", type=Path, default=None, help="Optional local UniProt JSON fixture")
+    run_cmd.add_argument("--out", type=Path, default=None, help="Optional output directory for CSV/JSON results")
+    run_cmd.add_argument("--json", action="store_true", help="Print JSON summary to stdout")
+
+    feat_cmd = subparsers.add_parser(
+        "features",
+        help="Annotate metal/cofactor coordination and UniProt IDR/functional motifs (v9)",
+    )
+    feat_cmd.add_argument("--position", type=int, required=True, help="1-based residue position")
+    feat_cmd.add_argument("--structure", type=Path, default=None, help="Optional .cif or .pdb structure path")
+    feat_cmd.add_argument("--chain", default="A", help="Chain ID in structure (default: A)")
+    feat_cmd.add_argument("--uniprot", dest="uniprot_id", default=None, help="Optional UniProt accession")
+    feat_cmd.add_argument("--plddt", type=float, default=None, help="Optional residue pLDDT for IDR motif advisory")
+    feat_cmd.add_argument("--feature-json", type=Path, default=None, help="Optional local UniProt JSON file")
+    feat_cmd.add_argument("--offline", action="store_true", help="Disable remote UniProt network fetches")
+    feat_cmd.add_argument("--json", action="store_true", help="Print JSON annotation to stdout")
+
     return parser
 
 
@@ -2234,8 +2272,69 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_dna_verify_foldx_complex_capture(args)
     if args.command == "dna" and args.dna_command == "binding-beta1":
         return _run_dna_binding_beta1(args)
+    if args.command == "run":
+        return _run_v9_monomer(args)
+    if args.command == "features":
+        return _run_v9_features(args)
 
     parser.print_help()
+    return 0
+
+
+def _run_v9_monomer(args: argparse.Namespace) -> int:
+    from .monomer import run_monomer_evaluation
+
+    if args.structure_path is None and not args.uniprot_id:
+        print("comavi run --mode monomer requires either --structure or --uniprot", file=sys.stderr)
+        return 2
+    geom_only = bool(args.geometry_only or args.foldx is None)
+    try:
+        res = run_monomer_evaluation(
+            args.variants,
+            structure_path=args.structure_path,
+            uniprot_id=args.uniprot_id,
+            chain_id=args.chain,
+            foldx_binary=args.foldx,
+            geometry_only=geom_only,
+            number_of_runs=args.runs,
+            is_alphafold=not args.experimental,
+            offline=args.offline,
+            feature_json=args.feature_json,
+            out_dir=args.out,
+        )
+    except Exception as exc:
+        print(f"comavi run --mode monomer failed: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(res.to_dict(), indent=2))
+    else:
+        print(
+            f"COMAVI {ENGINE_VERSION} [scope={res.evaluation_scope}, "
+            f"ppi_interfaces_evaluated={res.ppi_interfaces_evaluated}]: "
+            f"{sum(1 for r in res.records if r.evaluable)}/{len(res.records)} evaluable"
+        )
+    return 0
+
+
+def _run_v9_features(args: argparse.Namespace) -> int:
+    from .features import annotate_variant_features
+
+    ann = annotate_variant_features(
+        position=args.position,
+        structure=args.structure,
+        chain_id=args.chain,
+        uniprot_id=args.uniprot_id,
+        plddt=args.plddt,
+        offline=args.offline,
+        feature_json=args.feature_json,
+    )
+    if args.json:
+        print(json.dumps(ann.to_dict(), indent=2))
+    else:
+        print(
+            f"pos={ann.position} metal_coordinating={ann.metal_coordinating} "
+            f"source={ann.metal_flag_source} motifs={len(ann.idr_functional_motifs)}"
+        )
     return 0
 
 

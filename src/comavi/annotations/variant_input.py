@@ -150,8 +150,8 @@ def _verify_normalization_bundle(
         )
     manifest_path = root / "normalization_manifest.json"
     manifest = _read_json(manifest_path)
-    if not str(manifest.get("engine_version", "")).startswith("8."):
-        raise AnnotationError("annotation requires a COMAVI v8 normalization bundle")
+    if not str(manifest.get("engine_version", "")).startswith(("8.", "9.")):
+        raise AnnotationError("annotation requires a COMAVI v8/v9 normalization bundle")
     hashes = manifest.get("output_sha256")
     if not isinstance(hashes, dict) or not hashes:
         raise AnnotationError("normalization manifest has no output hash registry")

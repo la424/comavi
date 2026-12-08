@@ -129,7 +129,7 @@ def _validate_safe_overwrite_target(target: Path) -> None:
     summary = manifest.get("summary")
     output_hashes = manifest.get("output_sha256")
     if (
-        not engine.startswith("8.")
+        not engine.startswith(("8.", "9."))
         or not isinstance(scope, dict)
         or not isinstance(summary, dict)
         or not isinstance(output_hashes, dict)
