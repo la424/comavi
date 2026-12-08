@@ -1,0 +1,73 @@
+{
+  "arm1": {
+    "csv": "/Users/lukearnce/Documents/comavi-isds-release/comavi/validation/zn_pilot/arm1_zic3_variants.csv",
+    "sha256": "9de16c171e7ad04003f9e2e01d4719b2721a34155296b21c972ab1b0ee771f6b",
+    "n_total": 17,
+    "n_pathogenic": 9,
+    "n_pathogenic_zn_ligand": 4,
+    "n_negative": 8,
+    "negative_by_source": {
+      "clinvar_benign": 0,
+      "gnomad": 3,
+      "conservative_surface_control": 5
+    },
+    "clinvar_benign_found_in_251_415": 0,
+    "gnomad_hemizygous_candidates_in_251_415": 5
+  },
+  "arm2a_domainome_c2h2": {
+    "csv": "/Users/lukearnce/Documents/comavi-isds-release/comavi/validation/zn_pilot/arm2_experimental_benchmark.csv",
+    "sha256": "be8b7c7e93afc56881737c14be277421cc2a34af8bba031c46995ff03f2ca7c8",
+    "af3_json": "/Users/lukearnce/Documents/comavi-isds-release/comavi/validation/zn_pilot/af3_inputs/arm2_domainome_c2h2_apo_vs_holo.json",
+    "af3_json_sha256": "acacab4062ba0bb60e32d382da8c68c9ae72ecb7d6bc2d636143fcc99a6ed21c",
+    "copied_to_desktop": true,
+    "n_total": 30,
+    "n_zn_ligand": 12,
+    "n_non_ligand": 18,
+    "domains": {
+      "ZNF292": {
+        "urn": "urn:mavedb:00001188-a-1",
+        "uniprot": "O60281",
+        "length": 24,
+        "n_total": 10,
+        "n_zn_ligand": 4,
+        "n_non_ligand": 6,
+        "score_min": -0.826,
+        "score_max": 0.066
+      },
+      "ZNF711": {
+        "urn": "urn:mavedb:00001190-a-1",
+        "uniprot": "Q9Y462",
+        "length": 22,
+        "n_total": 10,
+        "n_zn_ligand": 4,
+        "n_non_ligand": 6,
+        "score_min": -0.935,
+        "score_max": 0.213
+      },
+      "FEZF1": {
+        "urn": "urn:mavedb:00000808-a-1",
+        "uniprot": "A0PJY2",
+        "length": 22,
+        "n_total": 10,
+        "n_zn_ligand": 4,
+        "n_non_ligand": 6,
+        "score_min": -1.003,
+        "score_max": 0.412
+      }
+    }
+  },
+  "arm2b_crystal_2ocj": {
+    "csv": "/Users/lukearnce/Documents/comavi-isds-release/comavi/validation/zn_pilot/arm2b_crystal_zn_benchmark.csv",
+    "sha256": "54fec1747ad0889766254bb88508670288f0cdda54167903acab468046d69faf",
+    "pdb": "/Users/lukearnce/Documents/comavi-isds-release/comavi/validation/zn_pilot/structures/2OCJ.pdb",
+    "pdb_sha256": "77dca9ab340b140cdf1a504d4b29a247ddee49af1a8da6129497e46a2b3cf4af",
+    "cif": "/Users/lukearnce/Documents/comavi-isds-release/comavi/validation/zn_pilot/structures/2OCJ.cif",
+    "cif_sha256": "e54e3321ca0c3e482d73d8d7637682bf0a3a210bf4091d1a34343e1e0bd29470",
+    "n_total": 28,
+    "n_direct_zn_ligand": 1,
+    "n_zn_second_shell": 7,
+    "n_distal_non_ligand": 20,
+    "ddg_exp_min": -1.49,
+    "ddg_exp_max": 4.78
+  }
+}

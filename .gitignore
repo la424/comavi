@@ -64,6 +64,9 @@ scripts/audit_deck_numbers.py
 !studies/*/structures/
 !validation/foldx/
 !validation/structures/
+!validation/zn_pilot/structures/
+!validation/zn_pilot/structures/*
+validation/zn_pilot/af3_outputs/
 !tests/v8/fixtures/**/*.fxout
 !tests/v8/fixtures/*.fxout
 !validation/**/*.fxout

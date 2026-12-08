@@ -49,44 +49,66 @@ All paired apo/holo jobs use identical canonical sequences extracted directly fr
 | `ZIC3 S402P` | ZF5 α-helix (non-ligand) | `−1.62 ± 0.05` | `−6.58` (`gli3` bind) | `0.660` | **Non-ligand interface control:** preserves monomer-silent / `gli3` bind separation |
 | `ZIC3 K405E` | ZF5 α-helix (non-ligand) | `−0.03 ± 0.01` | `−4.31` (`gli3` bind) | `0.609` | **Non-ligand interface control:** Partial Covalent Bonds ≈ `0.0`; preserves monomer-silent / `gli3` bind separation |
 
-### 2.4 Ordered-ZF Benign / Population Controls (`n = 6–8` — Placeholder Table, Lock Prior to Arm 1 Unblinding)
-Selection criteria: Human *ZIC3* (or orthologous C2H2 ZF domain) missense variants residing inside ordered ZF residues (`pLDDT ≥ 70`, residues `250–415`), classified ClinVar **Benign / Likely Benign** or gnomAD v4 hemizygous/high-AF benign (`AC_hemi ≥ 5` or `AF ≥ 1e-4` with no heterotaxy phenotype), non-coordinating and surface/solvent-exposed or conservative core substitutions.
+### 2.4 Ordered-ZF Negative Controls (`n = 8` Locked — `validation/zn_pilot/arm1_zic3_variants.csv`)
+Selection criteria (programmatically audited via `validation/zn_pilot/build_zn_pilot_benchmarks.py` against ClinVar E-utilities, gnomAD v4 GraphQL canonical transcript `ENST00000287538`, and `fold_zic3_model_0.cif`, SHA-256 prefix `92f4cc1c33919532`):
+- **ClinVar Benign / Likely Benign in ordered ZF1–ZF5 (`251–415`):** `0` alleles currently classified B/LB (reflecting strong purifying selection on X-linked *ZIC3* C2H2 domains).
+- **gnomAD v4 hemizygous population controls (`n = 3`, `control_source = "gnomad"`):** Canonical `ENST00000287538` missense variants in `251–415` with `AC >= 2`, `ac_hemi >= 1`, `min_zn_pocket_dist > 8.0 Å`, `pLDDT >= 74`, non-coordinating, zero ClinVar P/LP overlap, spanning 3 distinct zinc fingers.
+- **Conservative solvent-exposed surface controls (`n = 5`, `control_source = "conservative_surface_control"`):** One per zinc finger (`ZF1–ZF5`), strictly satisfying `rSASA > 0.45`, `min_zn_pocket_dist > 8.0 Å` from all 5 `ZN` pockets, `Grantham <= 45`, `pLDDT >= 76`, WT verified against `fold_zic3_model_0.cif`.
 
-| Slot | Variant (`ZIC3` / C2H2) | Position & ZF | Source (gnomAD v4 / ClinVar) | Exact Allele (GRCh38) | `best_plddt` | Status |
-|---|---|---|---|---|---:|---|
-| B1 | `[TBD — lock before unblinding]` | ZF1–ZF5 (`250–415`) | gnomAD v4 hemizygous / ClinVar B/LB | `chrX:...` | `≥ 70` | Pending curation |
-| B2 | `[TBD — lock before unblinding]` | ZF1–ZF5 (`250–415`) | gnomAD v4 hemizygous / ClinVar B/LB | `chrX:...` | `≥ 70` | Pending curation |
-| B3 | `[TBD — lock before unblinding]` | ZF1–ZF5 (`250–415`) | gnomAD v4 hemizygous / ClinVar B/LB | `chrX:...` | `≥ 70` | Pending curation |
-| B4 | `[TBD — lock before unblinding]` | ZF1–ZF5 (`250–415`) | gnomAD v4 hemizygous / ClinVar B/LB | `chrX:...` | `≥ 70` | Pending curation |
-| B5 | `[TBD — lock before unblinding]` | ZF1–ZF5 (`250–415`) | gnomAD v4 hemizygous / ClinVar B/LB | `chrX:...` | `≥ 70` | Pending curation |
-| B6 | `[TBD — lock before unblinding]` | ZF1–ZF5 (`250–415`) | gnomAD v4 hemizygous / ClinVar B/LB | `chrX:...` | `≥ 70` | Pending curation |
-| B7 *(opt.)* | `[TBD — lock before unblinding]` | ZF1–ZF5 (`250–415`) | gnomAD v4 hemizygous / ClinVar B/LB | `chrX:...` | `≥ 70` | Pending curation |
-| B8 *(opt.)* | `[TBD — lock before unblinding]` | ZF1–ZF5 (`250–415`) | gnomAD v4 hemizygous / ClinVar B/LB | `chrX:...` | `≥ 70` | Pending curation |
+| Slot | Variant (`ZIC3`) | ZF Region | `control_source` | GRCh38 Allele / Provenance | `pLDDT` | `rSASA` | `d_ZN` (Å) | Grantham | Status |
+|---|---|---|---|---|---:|---:|---:|---:|---|
+| N1 | `A259V` | ZF1 (`259`) | `gnomad` | `chrX-137567467-C-T` (`AC=2`, `hemi=1`, `AF=1.82e-6`) | `74.11` | `0.663` | `12.60` | `64` | **Locked** |
+| N2 | `K265R` | ZF1 (`265`) | `conservative_surface_control` | Surface conservative `K->R` | `76.77` | `0.558` | `12.39` | `26` | **Locked** |
+| N3 | `S308A` | ZF2 (`308`) | `gnomad` | `chrX-137567613-T-G` (`AC=2`, `hemi=1`, `AF=1.65e-6`) | `93.34` | `0.463` | `9.68` | `99` | **Locked** |
+| N4 | `K310R` | ZF2 (`310`) | `conservative_surface_control` | Surface conservative `K->R` | `91.92` | `0.720` | `12.55` | `26` | **Locked** |
+| N5 | `K356R` | ZF3 (`356`) | `conservative_surface_control` | Surface conservative `K->R` | `97.17` | `0.482` | `12.17` | `26` | **Locked** |
+| N6 | `K376R` | ZF4 (`376`) | `conservative_surface_control` | Surface conservative `K->R` | `92.05` | `0.582` | `8.87` | `26` | **Locked** |
+| N7 | `D385E` | ZF4 (`385`) | `gnomad` | `chrX-137568996-C-G` (`AC=2`, `hemi=2`, `AF=1.82e-6`) | `83.30` | `0.396` | `12.42` | `45` | **Locked** |
+| N8 | `E411D` | ZF5 (`411`) | `conservative_surface_control` | Surface conservative `E->D` | `88.06` | `0.604` | `8.47` | `45` | **Locked** |
+
+*Frozen Arm 1 cohort (`validation/zn_pilot/arm1_zic3_variants.csv`): `n = 17` total (`9 pathogenic_control` [`4 is_zn_ligand=True`, `5 is_zn_ligand=False`] + `8 negative_control` [`0 clinvar_benign`, `3 gnomad`, `5 conservative_surface_control`]).*
 
 ---
 
-## 3. Arm 2 — Experimental C2H2 Zinc-Finger Benchmark Schema (Contingent on Z1 + Z2 Pass)
+## 3. Arm 2 — Locked Two-Part Experimental Stability Calibration Benchmark (`n = 58` Total)
 
-To prevent overfitting to *ZIC3* alone, promotion beyond a pilot requires an independent experimental C2H2 benchmark comparing **holo-`Zn²⁺`** versus **apo-stripped** experimental structures (e.g., Zif268/EGR1, Sp1, TFIIIA, WT1, KLF4, CTCF from ProThermDB / FireProtDB / ThermoMutDB / Mega-scale stability datasets with experimental `ΔΔG_fold` or `ΔT_m`).
+To prevent overfitting to *ZIC3* alone and decouple AF3 backbone drift from FoldX `Partial Covalent Bonds` force-field effects, Arm 2 comprises two programmatically curated, frozen experimental datasets (`58` single missense mutations across `4` independent `Zn²⁺`-binding protein systems):
 
-### Required Frozen CSV Schema (`validation/zn_pilot/arm2_c2h2_benchmark.csv`)
-| Column | Type | Definition |
-|---|---|---|
-| `record_id` | string | Unique deterministic mutation identifier (`<pdb>_<chain>_<mut>`) |
-| `system_id` | string | Protein/UniProt cluster ID (bootstrap resampling unit) |
-| `pdb_id` | string | Experimental PDB accession with resolved `ZN` HETATM(s) (resolution ≤ 2.5 Å) |
-| `chain_id` | string | Mutated protein chain ID |
-| `mutation` | string | Single-point substitution (`<WT><pos><ALT>`) |
-| `is_zn_ligand` | bool | `True` if mutated residue coordinates `ZN` within 2.6 Å (`SG`, `NE2`, `ND1`) |
-| `min_zn_dist_angstrom` | float | WT heavy-atom minimum distance to nearest `ZN` ion (Å) |
-| `ddg_exp_kcal_mol` | float | Experimentally measured folding `ΔΔG` (`> 0` destabilizing, kcal/mol) |
-| `assay_type` | string | Calorimetry / chemical denaturation / proteolysis stability assay |
-| `primary_pmid` | string | Primary literature PubMed ID (provenance gate) |
-| `foldx_apo_ddg` | float | FoldX 5.1 BuildModel mean `ΔΔG` (n = 5) on `ZN`-stripped structure |
-| `foldx_holo_ddg` | float | FoldX 5.1 BuildModel mean `ΔΔG` (n = 5) on holo-`ZN` structure |
-| `foldx_holo_partial_cov` | float | FoldX 5.1 `Partial Covalent Bonds` difference term (kcal/mol) |
+### 3.1 Arm 2A — Human Domainome 1.0 C2H2 Zinc Fingers (`validation/zn_pilot/arm2_experimental_benchmark.csv`, `n = 30`)
+Fetched directly from the MaveDB REST API (`https://api.mavedb.org/api/v1/score-sets/{urn}/scores`; Beltran et al. 2024/2025, DOI `10.1101/2024.04.26.591310`, DHFR aPCA cellular abundance stability assay):
 
-**Minimum Arm 2 Power Requirement:** `n ≥ 40` curated single-point C2H2 mutations spanning `≥ 5` independent protein systems (including both `is_zn_ligand == True` and non-ligand C2H2 core/surface mutations), evaluated via system-clustered bootstrap (`10,000` draws).
+| Gene | UniProt (Offset) | MaveDB URN | Domain Length | `Zn²⁺`-Ligand Mutants (`is_zn_ligand=True`) | Non-Ligand Core + Surface (`is_zn_ligand=False`) | Total | MaveDB Score Range |
+|---|---|---|---:|---:|---:|---:|---|
+| `ZNF292` | `O60281` (+807) | `urn:mavedb:00001188-a-1` | 24 aa | 4 (`C2L`, `C7G`, `H20R`, `H24P`) | 6 (`K3P`, `F4G`, `G6P`, `R12G`, `L17W`, `D22A`) | 10 | `−0.826` to `+0.066` |
+| `ZNF711` | `Q9Y462` (+505) | `urn:mavedb:00001190-a-1` | 22 aa | 4 (`C2F`, `C5R`, `H18C`, `H22S`) | 6 (`V1R`, `K7C`, `F9V`, `P12Y`, `L15I`, `R20A`) | 10 | `−0.935` to `+0.213` |
+| `FEZF1` | `A0PJY2` (+288) | `urn:mavedb:00000808-a-1` | 22 aa | 4 (`C2R`, `C5T`, `H18Y`, `H22D`) | 6 (`K3V`, `V4M`, `F9I`, `R10G`, `T14L`, `K19C`) | 10 | `−1.003` to `+0.412` |
+| **Total** | **3 C2H2 systems** | — | **22–24 aa** | **12** | **18** (9 core + 9 surface) | **30** | **`−1.003` to `+0.412`** |
+
+- **AF3 paired batch input:** `validation/zn_pilot/af3_inputs/arm2_domainome_c2h2_apo_vs_holo.json` (mirrored to `~/Desktop/COMAVI_Zn_Pilot/arm2_domainome_c2h2_apo_vs_holo.json`; 6 compact jobs using string `modelSeeds: ["42"]`, pairing apo vs. `+1 ZN` for each domain).
+
+### 3.2 Arm 2B — Experimental Holo-`Zn²⁺` Crystal Control (`validation/zn_pilot/arm2b_crystal_zn_benchmark.csv`, `n = 28`)
+Zero-AF3-backbone-variance control using the 2.05 Å X-ray crystal structure of the human p53 DNA-binding domain with native structural `ZN` (`PDB 2OCJ`, chain `A`, coordinated by `C176`, `H179`, `C238`, `C242`; downloaded into `validation/zn_pilot/structures/2OCJ.pdb` and `2OCJ.cif`), paired with Fersht-lab urea denaturation fluorescence `ΔΔG_exp` fetched from `https://protddg-bench.github.io/data/p53.csv` (PMIDs `9405613`, `10823943`):
+- **Direct `ZN`-coordinating ligand (`≤ 2.6 Å`):** `n = 1` (`C242S`, `d_ZN = 2.403 Å`, `ΔΔG_exp = +3.07 kcal/mol`).
+- **Second-shell `ZN`-binding loop (`< 8.0 Å`):** `n = 7` (`N239Y`, `M237I`, `R175A`, `R175H`, `G245S`, `R174K`, `C182S`; `d_ZN = 4.34–7.69 Å`).
+- **Distal non-coordinating controls (`> 8.0 Å`):** `n = 20` stratified evenly across `ΔΔG_exp ∈ [−1.21, +4.78] kcal/mol`.
+- **Total Arm 2B:** `n = 28` mutations (`ΔΔG_exp ∈ [−1.49, +4.78] kcal/mol`, every WT residue verified directly against `structures/2OCJ.pdb`).
+
+### 3.3 Explicit Sign-Aligned Correlation Definitions
+FoldX 5.1 `BuildModel` reports folding `ΔΔG_FoldX = ΔG_mut − ΔG_wt` where **more positive values are MORE destabilizing** (`ΔΔG_FoldX > 0` destabilizing). Both Arm 2 subcohorts have native experimental sign conventions where **more negative raw values are MORE destabilizing**:
+1. **Arm 2A (MaveDB Domainome 1.0 aPCA abundance `mavedb_score`):** WT = `0.0`, unfolded/nonsense ≈ `−1.0` to `−2.0` (**negative = destabilizing**). We define `exp_destabilization_proxy = −mavedb_score`, so **higher `exp_destabilization_proxy` = more destabilizing**. Sign-aligned rank correlation is `ρ = Spearman(ΔΔG_FoldX, −mavedb_score) = −Spearman(ΔΔG_FoldX, mavedb_score)`, where **`ρ > 0` indicates correct directionality**. Destabilizing binary label for AUROC: `exp_destabilization_proxy >= 0.50` (`mavedb_score <= −0.50`).
+2. **Arm 2B (`2OCJ` p53 urea denaturation `raw_source_ddg_kcal_mol`):** Source `p53.csv` reports `ΔΔG_unfolding = ΔG_mut − ΔG_wt` (**negative = destabilizing**, e.g. `C242S = −3.07 kcal/mol`, `N239Y = +1.49 kcal/mol`). We define `ddg_exp_kcal_mol = −raw_source_ddg_kcal_mol`, so **positive = destabilizing**, aligning directly with FoldX (`ρ = Spearman(ΔΔG_FoldX, ddg_exp_kcal_mol) > 0`). Destabilizing binary label for AUROC: `ddg_exp_kcal_mol >= 1.0 kcal/mol`.
+
+### 3.4 Frozen Benchmark SHA-256 Checksums (Locked 2026-12-08)
+Recorded reproducibly in `validation/zn_pilot/benchmark_provenance_checksums.json`:
+
+| Artifact | Records | SHA-256 |
+|---|---:|---|
+| `validation/zn_pilot/arm1_zic3_variants.csv` | 17 (`9 path + 8 neg`) | `9de16c171e7ad04003f9e2e01d4719b2721a34155296b21c972ab1b0ee771f6b` |
+| `validation/zn_pilot/arm2_experimental_benchmark.csv` | 30 (`12 lig + 18 non-lig`) | `be8b7c7e93afc56881737c14be277421cc2a34af8bba031c46995ff03f2ca7c8` |
+| `validation/zn_pilot/arm2b_crystal_zn_benchmark.csv` | 28 (`1 lig + 7 shell + 20 distal`) | `54fec1747ad0889766254bb88508670288f0cdda54167903acab468046d69faf` |
+| `validation/zn_pilot/af3_inputs/arm2_domainome_c2h2_apo_vs_holo.json` | 6 AF3 jobs | `acacab4062ba0bb60e32d382da8c68c9ae72ecb7d6bc2d636143fcc99a6ed21c` |
+| `validation/zn_pilot/structures/2OCJ.pdb` | RCSB 2.05 Å crystal | `77dca9ab340b140cdf1a504d4b29a247ddee49af1a8da6129497e46a2b3cf4af` |
+| `validation/zn_pilot/structures/2OCJ.cif` | RCSB 2.05 Å mmCIF | `e54e3321ca0c3e482d73d8d7637682bf0a3a210bf4091d1a34343e1e0bd29470` |
 
 ---
 

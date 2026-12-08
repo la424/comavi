@@ -1,0 +1,116 @@
+[
+  {
+    "name": "znf292_c2h2_apo",
+    "modelSeeds": [
+      "42"
+    ],
+    "sequences": [
+      {
+        "proteinChain": {
+          "sequence": "TCKFTGCGKVYRSQGELEKHLDDH",
+          "count": 1
+        }
+      }
+    ],
+    "dialect": "alphafoldserver",
+    "version": 1
+  },
+  {
+    "name": "znf292_c2h2_holo_1zn",
+    "modelSeeds": [
+      "42"
+    ],
+    "sequences": [
+      {
+        "proteinChain": {
+          "sequence": "TCKFTGCGKVYRSQGELEKHLDDH",
+          "count": 1
+        }
+      },
+      {
+        "ion": {
+          "ion": "ZN",
+          "count": 1
+        }
+      }
+    ],
+    "dialect": "alphafoldserver",
+    "version": 1
+  },
+  {
+    "name": "znf711_c2h2_apo",
+    "modelSeeds": [
+      "42"
+    ],
+    "sequences": [
+      {
+        "proteinChain": {
+          "sequence": "VCVECGKGFRHPSELKKHMRTH",
+          "count": 1
+        }
+      }
+    ],
+    "dialect": "alphafoldserver",
+    "version": 1
+  },
+  {
+    "name": "znf711_c2h2_holo_1zn",
+    "modelSeeds": [
+      "42"
+    ],
+    "sequences": [
+      {
+        "proteinChain": {
+          "sequence": "VCVECGKGFRHPSELKKHMRTH",
+          "count": 1
+        }
+      },
+      {
+        "ion": {
+          "ion": "ZN",
+          "count": 1
+        }
+      }
+    ],
+    "dialect": "alphafoldserver",
+    "version": 1
+  },
+  {
+    "name": "fezf1_c2h2_apo",
+    "modelSeeds": [
+      "42"
+    ],
+    "sequences": [
+      {
+        "proteinChain": {
+          "sequence": "VCKVCGKGFRQASTLCRHKIIH",
+          "count": 1
+        }
+      }
+    ],
+    "dialect": "alphafoldserver",
+    "version": 1
+  },
+  {
+    "name": "fezf1_c2h2_holo_1zn",
+    "modelSeeds": [
+      "42"
+    ],
+    "sequences": [
+      {
+        "proteinChain": {
+          "sequence": "VCKVCGKGFRQASTLCRHKIIH",
+          "count": 1
+        }
+      },
+      {
+        "ion": {
+          "ion": "ZN",
+          "count": 1
+        }
+      }
+    ],
+    "dialect": "alphafoldserver",
+    "version": 1
+  }
+]
