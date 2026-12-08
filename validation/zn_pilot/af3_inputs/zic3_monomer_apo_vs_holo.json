@@ -2,7 +2,7 @@
   {
     "name": "zic3_monomer_apo",
     "modelSeeds": [
-      42
+      "42"
     ],
     "sequences": [
       {
@@ -18,7 +18,7 @@
   {
     "name": "zic3_monomer_holo_5zn",
     "modelSeeds": [
-      42
+      "42"
     ],
     "sequences": [
       {
