@@ -385,11 +385,14 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="COMAVI isolated sidecar worker for ThermoMPNN & StaB-ddG.")
     ap.add_argument("--request", type=pathlib.Path, required=True, help="JSON request file")
     ap.add_argument("--response", type=pathlib.Path, required=True, help="JSON response output file")
+    default_models_dir = pathlib.Path(
+        os.environ.get("COMAVI_MODELS_DIR", "").strip() or (pathlib.Path.home() / ".comavi" / "models")
+    ).expanduser()
     ap.add_argument(
         "--models-dir",
         type=pathlib.Path,
-        default=pathlib.Path.home() / ".comavi" / "models",
-        help="Root directory containing ThermoMPNN/ and StaB-ddG/ repositories",
+        default=default_models_dir,
+        help="Root directory containing ThermoMPNN/ and StaB-ddG/ repositories (defaults to COMAVI_MODELS_DIR or ~/.comavi/models)",
     )
     args = ap.parse_args(argv)
 

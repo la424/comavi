@@ -19,6 +19,7 @@ from .stab_ddg import (
     StaBddGBackend,
     calibrate_open_mit_ddg,
     map_pdb_resseq_to_seq_index,
+    resolve_models_dir,
 )
 
 # Register built-in backends on import
@@ -41,4 +42,5 @@ __all__ = [
     "list_backends",
     "map_pdb_resseq_to_seq_index",
     "register_backend",
+    "resolve_models_dir",
 ]

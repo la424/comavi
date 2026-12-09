@@ -10,6 +10,7 @@ from __future__ import annotations
 import csv
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -32,6 +33,17 @@ _DEFAULT_SIDECAR_VENV_PYTHON = (
     Path.home() / "Documents" / "comavi-isds-release" / "venv-open-ddg" / "bin" / "python"
 )
 _DEFAULT_MODELS_DIR = Path.home() / ".comavi" / "models"
+
+
+def resolve_models_dir(models_dir: str | Path | None = None) -> Path:
+    """Resolve MIT neural model root via explicit arg, ``COMAVI_MODELS_DIR``, or ``~/.comavi/models``."""
+
+    if models_dir is not None and str(models_dir).strip():
+        return Path(models_dir).expanduser()
+    env_dir = os.environ.get("COMAVI_MODELS_DIR", "").strip()
+    if env_dir:
+        return Path(env_dir).expanduser()
+    return _DEFAULT_MODELS_DIR
 
 # Locked leakage-free uniform 2.0x zero-intercept calibration slopes (ADR 0023, O3-Scoped):
 # ddg_pred_raw = k * ddg_exp_kcal_mol  =>  ddg_calibrated_kcal = ddg_pred_raw / 0.50 = 2.0 * ddg_pred_raw
@@ -206,7 +218,7 @@ class StaBddGBackend(EnergyBackend):
                 f"Unsupported calibration_mode={calibration_mode!r}; expected one of {VALID_CALIBRATION_MODES}"
             )
         self.calibration_mode = cal_mode
-        self.models_dir = Path(models_dir).expanduser() if models_dir is not None else _DEFAULT_MODELS_DIR
+        self.models_dir = resolve_models_dir(models_dir)
         self.stabddg_script = (
             Path(stabddg_script)
             if stabddg_script is not None
@@ -218,8 +230,11 @@ class StaBddGBackend(EnergyBackend):
             else (self.models_dir / "ThermoMPNN" / "analysis" / "custom_inference.py")
         )
         chosen_py = python_bin if python_bin is not None else python_executable
+        env_py = os.environ.get("COMAVI_OPEN_DDG_PYTHON", "").strip()
         if chosen_py is not None:
             self.python_executable = str(Path(chosen_py).expanduser())
+        elif env_py and Path(env_py).expanduser().is_file():
+            self.python_executable = str(Path(env_py).expanduser())
         elif _DEFAULT_SIDECAR_VENV_PYTHON.is_file():
             self.python_executable = str(_DEFAULT_SIDECAR_VENV_PYTHON)
         else:

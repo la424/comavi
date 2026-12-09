@@ -80,7 +80,7 @@ def _write_mini_complex_pdb(path: Path) -> None:
 
 class TestISDSv2AndDualFirewall(unittest.TestCase):
     def test_version_and_exact_parity_with_adr0024_evaluation(self) -> None:
-        self.assertEqual(ENGINE_VERSION, "9.1.0a3")
+        self.assertEqual(ENGINE_VERSION, "9.1.0b1")
         self.assertEqual(ISDS_V2_VERSION, "ISDS-v2")
         self.assertEqual(ISDS_V2_ANCHOR_KCAL, 2.5)
 

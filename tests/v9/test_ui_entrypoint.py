@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 import pandas as pd
 
-from comavi.backends import MissingBackendDependencyError, StaBddGBackend
+from comavi.backends import MissingBackendDependencyError, StaBddGBackend, resolve_models_dir
 from comavi.cli import main as cli_main
 from comavi.monomer import AFDBFetchResult, MONOMER_SCOPE_INTERPRETATION, validate_uniprot_accession
 from comavi.summarize import MixedBackendError, collapse_variant_results
@@ -30,6 +30,7 @@ from comavi.ui import (
     detect_sidecar_open_ddg_python,
     format_tab1_preview_dataframe,
     get_ui_app_path,
+    is_spaces_mode,
     is_streamlit_available,
     list_demo_presets,
     load_demo_preset,
@@ -86,10 +87,10 @@ class TestUIHelpersAndCLI(unittest.TestCase):
     """Tests for PR-3 UI helper functions, Tab 1-4 data builders, and `comavi ui` CLI."""
 
     def test_version_and_optional_ui_extra_declared(self) -> None:
-        self.assertEqual(ENGINE_VERSION, "9.1.0a3")
+        self.assertEqual(ENGINE_VERSION, "9.1.0b1")
         pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
         text = pyproject.read_text(encoding="utf-8")
-        self.assertIn('version = "9.1.0a3"', text)
+        self.assertIn('version = "9.1.0b1"', text)
         self.assertIn("demo_data/*.pdb", text)
         self.assertIn("ui = [", text)
         self.assertIn('"streamlit>=1.36,<2"', text)
@@ -587,6 +588,68 @@ class TestUIHelpersAndCLI(unittest.TestCase):
         # Switch Tab 2 source toggle to workspace mode cleanly
         at.radio(key="comavi_tab2_source").set_value("workspace").run(timeout=25)
         self.assertEqual(len(at.exception), 0, f"Tab 2 workspace switch failed: {at.exception}")
+
+    def test_spaces_mode_models_dir_and_deploy_scaffold_contracts(self) -> None:
+        # 1. COMAVI_MODELS_DIR resolution & StaBddGBackend single-env COMAVI_OPEN_DDG_PYTHON support
+        with tempfile.TemporaryDirectory() as tmp:
+            custom_models = Path(tmp) / "opt_models"
+            fake_py = Path(tmp) / "python_bin"
+            fake_py.write_text("#!/bin/sh\n", encoding="utf-8")
+            with patch.dict(
+                os.environ,
+                {
+                    "COMAVI_MODELS_DIR": str(custom_models),
+                    "COMAVI_OPEN_DDG_PYTHON": str(fake_py),
+                    "COMAVI_SPACES_MODE": "1",
+                },
+                clear=False,
+            ):
+                self.assertEqual(resolve_models_dir(), custom_models)
+                self.assertTrue(is_spaces_mode())
+                self.assertEqual(detect_sidecar_open_ddg_python(), str(fake_py))
+                be = StaBddGBackend()
+                self.assertEqual(be.models_dir, custom_models)
+                self.assertEqual(be.python_executable, str(fake_py))
+
+        # 2. Deploy scaffold contracts (Option A Open-MIT, port 7860, UID 1000, zero FoldX)
+        repo_root = Path(__file__).resolve().parents[2]
+        dockerfile = (repo_root / "deploy" / "spaces" / "Dockerfile").read_text(encoding="utf-8")
+        self.assertIn("ARG INSTALL_OPEN_DDG=1", dockerfile)
+        self.assertIn("useradd -m -u 1000 user", dockerfile)
+        self.assertIn("EXPOSE 7860", dockerfile)
+        self.assertIn("COMAVI_MODELS_DIR=/opt/comavi-models", dockerfile)
+        self.assertIn("COMAVI_OPEN_DDG_PYTHON=/usr/local/bin/python", dockerfile)
+        self.assertIn("COMAVI_SPACES_MODE=1", dockerfile)
+        self.assertIn("/_stcore/health", dockerfile)
+        self.assertIn("download.pytorch.org/whl/cpu", dockerfile)
+        self.assertIn("thermoMPNN_default.pt", dockerfile)
+        self.assertIn("stability_finetuned.pt", dockerfile)
+        self.assertIn("stabddg.pt", dockerfile)
+        self.assertNotIn("foldx_20270131", dockerfile)
+        self.assertNotIn("rotabase.txt", dockerfile)
+
+        readme = (repo_root / "deploy" / "spaces" / "README.md").read_text(encoding="utf-8")
+        self.assertIn("title: COMAVI v9.1 Structural Variant Workbench", readme)
+        self.assertIn("sdk: docker", readme)
+        self.assertIn("app_port: 7860", readme)
+        self.assertIn("license: mit", readme)
+        self.assertIn("suggested_hardware: cpu-basic", readme)
+
+        export_sh = repo_root / "deploy" / "spaces" / "export_hf_space.sh"
+        self.assertTrue(export_sh.is_file())
+
+        # 3. COMAVI_SPACES_MODE=1 AppTest renders public open-source workbench banner cleanly
+        if is_streamlit_available():
+            from streamlit.testing.v1 import AppTest
+
+            with patch.dict(os.environ, {"COMAVI_SPACES_MODE": "1"}, clear=False):
+                at = AppTest.from_file(str(get_ui_app_path())).run(timeout=25)
+                self.assertEqual(len(at.exception), 0, f"Spaces mode AppTest failed: {at.exception}")
+                info_texts = [el.value for el in at.info]
+                self.assertTrue(
+                    any("Public Open-Source Workbench" in txt for txt in info_texts),
+                    f"Expected Public Open-Source Workbench banner in {info_texts}",
+                )
 
 
 if __name__ == "__main__":

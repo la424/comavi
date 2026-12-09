@@ -57,12 +57,19 @@ HOLO_ZN_ADR0022_ADVISORY = (
 )
 
 
+def is_spaces_mode() -> bool:
+    """Return True when running in public Hugging Face Spaces / container mode (`COMAVI_SPACES_MODE=1`)."""
+
+    return os.environ.get("COMAVI_SPACES_MODE", "").strip().lower() in ("1", "true", "yes")
+
+
 def detect_sidecar_open_ddg_python() -> str | None:
     """Discover optional PyTorch sidecar Python for MIT ThermoMPNN/StaB-ddG inference.
 
     Resolution order:
       1. ``COMAVI_OPEN_DDG_PYTHON`` environment variable (if pointing to an existing file),
-      2. Sibling ``../venv-open-ddg/bin/python`` relative to the repo root or CWD.
+      2. Sibling ``../venv-open-ddg/bin/python`` relative to the repo root or CWD,
+      3. Active interpreter ``sys.executable`` when PyTorch is installed in-environment (e.g. Docker).
     """
 
     env_val = os.environ.get("COMAVI_OPEN_DDG_PYTHON", "").strip()
@@ -78,6 +85,9 @@ def detect_sidecar_open_ddg_python() -> str | None:
     for cand in candidates:
         if cand.is_file():
             return str(cand)
+
+    if importlib.util.find_spec("torch") is not None:
+        return sys.executable
     return None
 
 _VARIANT_RE = re.compile(
@@ -798,6 +808,12 @@ def render_app() -> None:
         "Complex-aware structural and genomic evidence framework | Local researcher UI "
         "(QC gates, Monomer & Multimer PPI 3-axis pipelines, ADR 0023 MIT backend & ADR 0024 ISDS-v2)"
     )
+    if is_spaces_mode():
+        st.info(
+            "Public Open-Source Workbench — runs instant geometry triage + MIT ThermoMPNN/StaB-ddG "
+            "(ADR 0023) & ISDS-v2 (ADR 0024); proprietary FoldX 5.1 is excluded and available via "
+            "local install (`pip install 'comavi[ui]'`)."
+        )
 
     # Initialize persistent session state defaults
     st.session_state.setdefault("workspace_runs", [])
@@ -1117,6 +1133,19 @@ def render_app() -> None:
                             st.caption(f"HETATM metal ions ({len(mm_inspection.metal_ions)}): {metals_lbl}{extra_m}")
                         for w_msg in mm_inspection.warnings:
                             st.warning(w_msg)
+                        if is_spaces_mode():
+                            total_prot_aa = sum(
+                                int(c.residue_count)
+                                for c in mm_inspection.chains
+                                if c.ppi_selectable
+                            )
+                            if total_prot_aa > 1000:
+                                st.warning(
+                                    f"Large complex ({total_prot_aa:,} protein residues) on CPU hardware: "
+                                    "instant `geometry_only` runs in <2s, while `stab_ddg` 3-axis neural scoring "
+                                    "may take several minutes on free CPU Spaces (trim to interacting domains for "
+                                    "fastest turnaround)."
+                                )
                     except Exception as exc:
                         st.error(f"Complex inspection error: {exc}")
 
