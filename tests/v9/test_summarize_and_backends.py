@@ -17,9 +17,14 @@ from comavi.backends import (
     FoldX51Backend,
     GeometryOnlyBackend,
     MissingBackendDependencyError,
+    OPEN_MIT_CALIBRATION_SOURCE,
+    OPEN_MIT_METAL_LIMITATION_ADVISORY,
+    OPEN_MIT_ZERO_INT_SLOPES,
     StaBddGBackend,
+    calibrate_open_mit_ddg,
     get_backend,
     list_backends,
+    map_pdb_resseq_to_seq_index,
 )
 from comavi.cli import main as cli_main
 from comavi.summarize import collapse_variant_results, write_collapsed_summary
@@ -180,7 +185,7 @@ class TestCollapseAndSummarizeCLI(unittest.TestCase):
         self.assertEqual(len(out.columns), 17)
 
     def test_cli_summarize_end_to_end_and_version(self) -> None:
-        self.assertEqual(ENGINE_VERSION, "9.0.0a4")
+        self.assertEqual(ENGINE_VERSION, "9.0.0a5")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             in_csv = root / "raw.csv"
@@ -263,7 +268,7 @@ class TestEnergyBackends(unittest.TestCase):
         self.assertEqual(reg["foldx51"]["license_type"], "proprietary_academic")
         self.assertEqual(reg["geometry_only"]["validation_status"], "triage_only")
         self.assertEqual(reg["geometry_only"]["license_type"], "open")
-        self.assertEqual(reg["stab_ddg"]["validation_status"], "experimental_unbenchmarked")
+        self.assertEqual(reg["stab_ddg"]["validation_status"], "validated_open_alternative")
         self.assertEqual(reg["stab_ddg"]["license_type"], "MIT")
 
         self.assertIsInstance(get_backend("foldx51"), FoldX51Backend)
@@ -559,7 +564,10 @@ class TestEnergyBackends(unittest.TestCase):
             device="cuda:0",
         )
         self.assertEqual(backend.license_type, "MIT")
-        self.assertEqual(backend.validation_status, "experimental_unbenchmarked")
+        self.assertEqual(backend.validation_status, "validated_open_alternative")
+        self.assertEqual(backend.calibration_mode, "uniform_2x_adr0023")
+        with self.assertRaises(ValueError):
+            StaBddGBackend(calibration_mode="bad_mode")
         self.assertEqual(backend.format_stabddg_mutation("k", "A", 405, "e"), "KA405E")
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -574,14 +582,29 @@ class TestEnergyBackends(unittest.TestCase):
 
             cmd = backend.build_stabddg_command(
                 pdb_dir=root,
-                input_csv=in_csv,
-                output_csv=root / "out.csv",
+                csv_path=in_csv,
+                output_dir=root / "out",
+                chain_a="A",
+                partner_chains=("B",),
+                mc_samples=20,
+            )
+            self.assertIn("--pdb_dir", cmd)
+            self.assertIn("--csv_path", cmd)
+            self.assertIn("--output_dir", cmd)
+            self.assertIn("--chains", cmd)
+            self.assertEqual(cmd[cmd.index("--chains") + 1], "A_B")
+            self.assertEqual(cmd[cmd.index("--mc_samples") + 1], "20")
+            self.assertEqual(cmd[cmd.index("--device") + 1], "cuda:0")
+
+            single_cmd = backend.build_stabddg_command(
+                pdb_path=pdb,
+                mutation="KA405E",
                 chain_a="A",
                 partner_chains=("B",),
             )
-            self.assertIn("--chains", cmd)
-            self.assertEqual(cmd[cmd.index("--chains") + 1], "A_B")
-            self.assertEqual(cmd[cmd.index("--device") + 1], "cuda:0")
+            self.assertIn("--pdb_path", single_cmd)
+            self.assertIn("--mutation", single_cmd)
+            self.assertEqual(single_cmd[single_cmd.index("--mutation") + 1], "KA405E")
 
             tcmd = backend.build_thermompnn_command(pdb_path=pdb, chain_id="A", out_dir=root)
             self.assertIn("--chain", tcmd)
@@ -619,6 +642,164 @@ class TestEnergyBackends(unittest.TestCase):
                 )
                 self.assertEqual(res_mm.status, "skipped_preflight")
                 self.assertEqual(res_mm.energetics_status, "blocked_wt_residue_mismatch")
+
+    def test_map_pdb_resseq_to_seq_index_gaps_mse_and_wt_guard(self) -> None:
+        # Chain A starts at residue 3 (offset), has a missing gap at 5, an insertion code 6A,
+        # and an MSE HETATM at residue 7 -> seq slots:
+        # 3(GLY)->0, 4(ALA)->1, 5(gap '-')->2, 6(SER)->3, 6A(THR)->4, 7(MSE->MET)->5
+        pdb_lines = [
+            "ATOM      1  CA  GLY A   3       0.000   0.000   0.000  1.00 90.00           C",
+            "ATOM      2  CA  ALA A   4       3.800   0.000   0.000  1.00 90.00           C",
+            "ATOM      3  CA  SER A   6       7.600   0.000   0.000  1.00 90.00           C",
+            "ATOM      4  CA  THR A   6A     11.400   0.000   0.000  1.00 90.00           C",
+            "HETATM    5  CA  MSE A   7      15.200   0.000   0.000  1.00 90.00           C",
+            "END",
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            pdb = Path(tmp) / "gapped.pdb"
+            pdb.write_text("\n".join(pdb_lines) + "\n", encoding="utf-8")
+
+            self.assertEqual(map_pdb_resseq_to_seq_index(pdb, "A", 3, "G", one_based=False), 0)
+            self.assertEqual(map_pdb_resseq_to_seq_index(pdb, "A", 3, "G", one_based=True), 1)
+            self.assertEqual(map_pdb_resseq_to_seq_index(pdb, "A", 6, "S", one_based=False), 3)
+            self.assertEqual(map_pdb_resseq_to_seq_index(pdb, "A", 6, "S", one_based=True), 4)
+            self.assertEqual(
+                map_pdb_resseq_to_seq_index(pdb, "A", 6, "T", one_based=False, insertion_code="A"),
+                4,
+            )
+            self.assertEqual(map_pdb_resseq_to_seq_index(pdb, "A", 7, "M", one_based=False), 5)
+            self.assertEqual(
+                StaBddGBackend.format_stabddg_mutation("S", "A", 6, "A", pdb_path=pdb),
+                "SA4A",
+            )
+
+            # Explicit WT mismatch raises ValueError (no silent off-by-one)
+            with self.assertRaises(ValueError):
+                map_pdb_resseq_to_seq_index(pdb, "A", 6, "A", one_based=False)
+            # Missing gap residue raises ValueError
+            with self.assertRaises(ValueError):
+                map_pdb_resseq_to_seq_index(pdb, "A", 5, "G", one_based=False)
+
+    def test_stab_ddg_backend_worker_monomer_and_ppi_scoring(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pdb = _write_mini_pdb(root / "mini_complex.pdb")
+            fake_stab = root / "run_stabddg.py"
+            fake_thermo = root / "custom_inference.py"
+            fake_stab.write_text("# mock\n", encoding="utf-8")
+            fake_thermo.write_text("# mock\n", encoding="utf-8")
+
+            backend = StaBddGBackend(
+                stabddg_script=fake_stab,
+                thermompnn_script=fake_thermo,
+                python_bin="/opt/venv-open-ddg/bin/python",
+                mc_samples=20,
+                seed=42,
+                use_worker=True,
+            )
+            captured: list[dict] = []
+
+            def _fake_worker(payload: dict) -> dict:
+                captured.append(payload)
+                if payload["mode"] == "thermompnn_fold":
+                    return {"results": [{"id": payload["mutations"][0]["id"], "ddg": 2.31}]}
+                return {"results": [{"id": payload["mutations"][0]["id"], "ddg": 1.52, "mc_sd": 0.14}]}
+
+            with (
+                patch.object(StaBddGBackend, "is_torch_available", return_value=True),
+                patch.object(StaBddGBackend, "_invoke_worker", side_effect=_fake_worker),
+            ):
+                # Monomer path (default calibration_mode="uniform_2x_adr0023") -> ThermoMPNN
+                # residue 253 (min=35 -> idx0=218); raw=2.31, calibrated=2.31/0.50=4.6200
+                res_m = backend.score_variant(
+                    structure_path=pdb,
+                    chain_id="A",
+                    position=253,
+                    ref_aa="C",
+                    alt_aa="S",
+                )
+                self.assertEqual(res_m.status, "ok")
+                self.assertEqual(res_m.validation_status, "validated_open_alternative")
+                self.assertAlmostEqual(res_m.monomer_ddg, round(2.31 / 0.50, 4), places=4)
+                self.assertIsNone(res_m.binding_ddg)
+                self.assertEqual(res_m.metadata["mapped_seq_index_0based"], 218)
+                self.assertEqual(res_m.metadata["sign_convention"], "positive_destabilizing")
+                self.assertAlmostEqual(res_m.metadata["raw_ddg"], 2.31, places=4)
+                self.assertAlmostEqual(res_m.metadata["calibrated_ddg"], 2.31 / 0.50, places=4)
+                self.assertEqual(res_m.metadata["calibration_mode"], "uniform_2x_adr0023")
+                self.assertEqual(res_m.metadata["calibration_source"], "ADR_0023_uniform_2x_zero_intercept")
+                self.assertEqual(res_m.metadata["metal_limitation_advisory"], OPEN_MIT_METAL_LIMITATION_ADVISORY)
+                self.assertIn(OPEN_MIT_METAL_LIMITATION_ADVISORY, res_m.advisories)
+                self.assertFalse(res_m.metadata["isds_v1_eligible"])
+                self.assertEqual(captured[0]["mode"], "thermompnn_fold")
+
+                # PPI path -> StaB-ddG binding, residue 405 (min=35 -> idx0=370, idx1=371)
+                # raw=1.52, calibrated=1.52/0.50=3.0400; sd=0.14/0.50=0.2800
+                res_b = backend.score_variant(
+                    structure_path=pdb,
+                    chain_id="A",
+                    position=405,
+                    ref_aa="K",
+                    alt_aa="E",
+                    partner_chains=("B",),
+                )
+                self.assertEqual(res_b.status, "ok")
+                self.assertAlmostEqual(res_b.binding_ddg, round(1.52 / 0.50, 4), places=4)
+                self.assertAlmostEqual(res_b.binding_sd, round(0.14 / 0.50, 4), places=4)
+                self.assertAlmostEqual(res_b.metadata["raw_ddg"], 1.52, places=4)
+                self.assertAlmostEqual(res_b.metadata["calibrated_ddg"], 1.52 / 0.50, places=4)
+                self.assertEqual(res_b.metadata["metal_limitation_advisory"], OPEN_MIT_METAL_LIMITATION_ADVISORY)
+                self.assertEqual(res_b.metadata["mutation"], "KA371E")
+                self.assertEqual(captured[1]["mode"], "stabddg_bind")
+                self.assertEqual(captured[1]["mc_samples"], 20)
+                self.assertEqual(captured[1]["seed"], 42)
+
+                # Explicit calibration_mode="raw" reports raw_ddg while still preserving calibrated_ddg in metadata
+                raw_backend = StaBddGBackend(
+                    stabddg_script=fake_stab,
+                    thermompnn_script=fake_thermo,
+                    python_bin="/opt/venv-open-ddg/bin/python",
+                    calibration_mode="raw",
+                    use_worker=True,
+                )
+                res_raw = raw_backend.score_variant(
+                    structure_path=pdb,
+                    chain_id="A",
+                    position=253,
+                    ref_aa="C",
+                    alt_aa="S",
+                )
+                self.assertAlmostEqual(res_raw.monomer_ddg, 2.31, places=4)
+                self.assertAlmostEqual(res_raw.metadata["raw_ddg"], 2.31, places=4)
+                self.assertAlmostEqual(res_raw.metadata["calibrated_ddg"], 2.31 / 0.50, places=4)
+                self.assertEqual(res_raw.metadata["calibration_mode"], "raw")
+                self.assertEqual(res_raw.metadata["metal_limitation_advisory"], OPEN_MIT_METAL_LIMITATION_ADVISORY)
+
+    def test_open_mit_zero_intercept_calibration_transform(self) -> None:
+        self.assertEqual(StaBddGBackend.validation_status, "validated_open_alternative")
+        self.assertEqual(
+            OPEN_MIT_ZERO_INT_SLOPES,
+            {
+                "monomer_folding": 0.50,
+                "complex_folding": 0.50,
+                "protein_protein_binding": 0.50,
+            },
+        )
+        self.assertEqual(OPEN_MIT_CALIBRATION_SOURCE, "ADR_0023_uniform_2x_zero_intercept")
+        self.assertEqual(
+            OPEN_MIT_METAL_LIMITATION_ADVISORY,
+            "Neural backend omits coordinated metal ions (e.g., Zn2+); inspect Phase 1 metal_coordinating flag (ADR 0022)",
+        )
+        # Thermodynamic zero-preservation (0.0 -> 0.0) and exact 2.0x scaling (1.25 -> 2.50) across all 3 axes
+        for axis in ("monomer_folding", "complex_folding", "protein_protein_binding"):
+            self.assertEqual(calibrate_open_mit_ddg(0.0, axis), 0.0)
+            self.assertAlmostEqual(calibrate_open_mit_ddg(1.25, axis), 2.50, places=6)
+            self.assertAlmostEqual(calibrate_open_mit_ddg(-0.50, axis), -1.00, places=6)
+            self.assertAlmostEqual(calibrate_open_mit_ddg(1.25, axis, calibration_mode="raw"), 1.25, places=6)
+        with self.assertRaises(ValueError):
+            calibrate_open_mit_ddg(1.0, "unknown_axis")
+        with self.assertRaises(ValueError):
+            calibrate_open_mit_ddg(1.0, "monomer_folding", calibration_mode="free_intercept")
 
 
 if __name__ == "__main__":

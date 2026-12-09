@@ -73,10 +73,10 @@ class TestUIHelpersAndCLI(unittest.TestCase):
     """Tests for PR-3 UI helper functions, Tab 1-4 data builders, and `comavi ui` CLI."""
 
     def test_version_and_optional_ui_extra_declared(self) -> None:
-        self.assertEqual(ENGINE_VERSION, "9.0.0a4")
+        self.assertEqual(ENGINE_VERSION, "9.0.0a5")
         pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
         text = pyproject.read_text(encoding="utf-8")
-        self.assertIn('version = "9.0.0a4"', text)
+        self.assertIn('version = "9.0.0a5"', text)
         self.assertIn("ui = [", text)
         self.assertIn('"streamlit>=1.36,<2"', text)
         self.assertTrue(get_ui_app_path().is_file())
@@ -190,8 +190,11 @@ class TestUIHelpersAndCLI(unittest.TestCase):
         self.assertEqual(by_name["foldx51"]["license_type"], "proprietary_academic")
         self.assertEqual(by_name["geometry_only"]["validation_status"], "triage_only")
         self.assertEqual(by_name["geometry_only"]["license_type"], "open")
-        self.assertEqual(by_name["stab_ddg"]["validation_status"], "experimental_unbenchmarked")
+        self.assertEqual(by_name["stab_ddg"]["validation_status"], "validated_open_alternative")
         self.assertEqual(by_name["stab_ddg"]["license_type"], "MIT")
+        self.assertIn("ADR 0023", by_name["stab_ddg"]["usage_guidance"])
+        self.assertIn("uniform 2x", by_name["stab_ddg"]["usage_guidance"])
+        self.assertIn("metal_coordinating", by_name["stab_ddg"]["usage_guidance"])
 
     def test_cli_ui_help_missing_streamlit_guard_and_launch_command(self) -> None:
         # 1. `--help` documents `--port` and exits cleanly

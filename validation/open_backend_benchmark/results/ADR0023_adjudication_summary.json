@@ -1,0 +1,1583 @@
+{
+  "adr": "ADR 0023",
+  "timestamp_utc": "2026-12-09T04:12:17Z",
+  "devices": {
+    "thermompnn": "cpu",
+    "stabddg": "mps"
+  },
+  "mc_samples": 20,
+  "seed": 42,
+  "timings_sec": {
+    "thermompnn_fold": 0.0,
+    "stabddg_fold": 0.0,
+    "stabddg_bind": 484.57,
+    "total": 487.36
+  },
+  "inputs_sha256": {
+    "calibration_measured_values.csv": "f401b00fa1e006ffb367b53bff3c92eec84c2acba95eacf1ca2a762c1051077b",
+    "scored_61var_canonical.csv": "a6ca415c2d333f05beb618bd31248ca24588ae9f697b63688fa203a35be20da4"
+  },
+  "structure_verification": {
+    "calibration_mapped": "63/63",
+    "benchmark_mapped": "61/61",
+    "skips": 0
+  },
+  "secondary_model_correlations": {
+    "monomer_thermompnn_vs_stabddg_fold_rho": 0.7515,
+    "complex_stabddg_fold_vs_thermompnn_singlechain_rho": 0.4112
+  },
+  "calibration_summary": {
+    "foldx51": {
+      "all_63": {
+        "n": 63,
+        "spearman_rho": 0.4678,
+        "spearman_p": 0.00011072110749978021,
+        "pearson_r": 0.5324,
+        "ols_slope": 0.4127,
+        "ols_intercept": 0.3839
+      },
+      "ex_glu73_56": {
+        "n": 56,
+        "spearman_rho": 0.6076,
+        "spearman_p": 6.84328891239908e-07,
+        "pearson_r": 0.6308,
+        "ols_slope": 0.4166,
+        "ols_intercept": 0.6988
+      },
+      "brct_10": {
+        "n": 10,
+        "spearman_rho": 0.7212,
+        "spearman_p": 0.018573155089460232,
+        "pearson_r": 0.65,
+        "ols_slope": 0.5914,
+        "ols_intercept": 0.8304
+      },
+      "barnase_all_24": {
+        "n": 24,
+        "spearman_rho": 0.2988,
+        "spearman_p": 0.15615614663368688,
+        "pearson_r": 0.3714,
+        "ols_slope": 0.2645,
+        "ols_intercept": -0.1383
+      },
+      "barnase_ex73_17": {
+        "n": 17,
+        "spearman_rho": 0.5628,
+        "spearman_p": 0.018658871857415764,
+        "pearson_r": 0.5125,
+        "ols_slope": 0.2262,
+        "ols_intercept": 0.6751
+      },
+      "tem1_24": {
+        "n": 24,
+        "spearman_rho": 0.5026,
+        "spearman_p": 0.012311224300312234,
+        "pearson_r": 0.5145,
+        "ols_slope": 0.3744,
+        "ols_intercept": 0.7712
+      },
+      "hb_5": {
+        "n": 5,
+        "spearman_rho": 0.8,
+        "spearman_p": 0.10408803866182788,
+        "pearson_r": 0.8376,
+        "ols_slope": 0.7199,
+        "ols_intercept": -0.427
+      },
+      "binding_all_53": {
+        "n": 53,
+        "spearman_rho": 0.4169,
+        "spearman_p": 0.0019012399089163075,
+        "pearson_r": 0.5138,
+        "ols_slope": 0.3717,
+        "ols_intercept": 0.2982
+      },
+      "binding_ex73_46": {
+        "n": 46,
+        "spearman_rho": 0.5852,
+        "spearman_p": 1.9401890990794873e-05,
+        "pearson_r": 0.636,
+        "ols_slope": 0.3815,
+        "ols_intercept": 0.6445
+      }
+    },
+    "open_mit_raw": {
+      "all_63": {
+        "n": 63,
+        "spearman_rho": 0.5189,
+        "spearman_p": 1.3190059438792812e-05,
+        "pearson_r": 0.5311,
+        "ols_slope": 0.2785,
+        "ols_intercept": 0.3642
+      },
+      "ex_glu73_56": {
+        "n": 56,
+        "spearman_rho": 0.6509,
+        "spearman_p": 5.6019369263717635e-08,
+        "pearson_r": 0.6432,
+        "ols_slope": 0.2805,
+        "ols_intercept": 0.5904
+      },
+      "brct_10": {
+        "n": 10,
+        "spearman_rho": 0.4545,
+        "spearman_p": 0.18690481034933198,
+        "pearson_r": 0.5434,
+        "ols_slope": 0.2284,
+        "ols_intercept": 0.9914
+      },
+      "barnase_all_24": {
+        "n": 24,
+        "spearman_rho": 0.4005,
+        "spearman_p": 0.05244299222657597,
+        "pearson_r": 0.5027,
+        "ols_slope": 0.337,
+        "ols_intercept": 0.0129
+      },
+      "barnase_ex73_17": {
+        "n": 17,
+        "spearman_rho": 0.6953,
+        "spearman_p": 0.0019445808371843798,
+        "pearson_r": 0.7354,
+        "ols_slope": 0.3008,
+        "ols_intercept": 0.7756
+      },
+      "tem1_24": {
+        "n": 24,
+        "spearman_rho": 0.5217,
+        "spearman_p": 0.008926065916873605,
+        "pearson_r": 0.6032,
+        "ols_slope": 0.3567,
+        "ols_intercept": 0.3935
+      },
+      "hb_5": {
+        "n": 5,
+        "spearman_rho": 0.9,
+        "spearman_p": 0.03738607346849874,
+        "pearson_r": 0.7898,
+        "ols_slope": 0.3241,
+        "ols_intercept": -0.4399
+      },
+      "binding_all_53": {
+        "n": 53,
+        "spearman_rho": 0.4877,
+        "spearman_p": 0.00021205897492106108,
+        "pearson_r": 0.5276,
+        "ols_slope": 0.2763,
+        "ols_intercept": 0.2753
+      },
+      "binding_ex73_46": {
+        "n": 46,
+        "spearman_rho": 0.6423,
+        "spearman_p": 1.498197374452403e-06,
+        "pearson_r": 0.6536,
+        "ols_slope": 0.2827,
+        "ols_intercept": 0.5284
+      }
+    },
+    "open_mit_rescaled": {
+      "all_63": {
+        "n": 63,
+        "spearman_rho": 0.5002,
+        "spearman_p": 2.9859758517167906e-05,
+        "pearson_r": 0.5339,
+        "ols_slope": 0.9928,
+        "ols_intercept": -0.778
+      },
+      "ex_glu73_56": {
+        "n": 56,
+        "spearman_rho": 0.627,
+        "spearman_p": 2.3410028551747648e-07,
+        "pearson_r": 0.638,
+        "ols_slope": 1.0,
+        "ols_intercept": -0.0
+      },
+      "brct_10": {
+        "n": 10,
+        "spearman_rho": 0.4545,
+        "spearman_p": 0.18690481034933198,
+        "pearson_r": 0.5434,
+        "ols_slope": 1.0,
+        "ols_intercept": -0.0
+      },
+      "barnase_all_24": {
+        "n": 24,
+        "spearman_rho": 0.4005,
+        "spearman_p": 0.05244299222657597,
+        "pearson_r": 0.5027,
+        "ols_slope": 1.1921,
+        "ols_intercept": -1.8238
+      },
+      "barnase_ex73_17": {
+        "n": 17,
+        "spearman_rho": 0.6953,
+        "spearman_p": 0.0019445808371843798,
+        "pearson_r": 0.7354,
+        "ols_slope": 1.0639,
+        "ols_intercept": 0.8744
+      },
+      "tem1_24": {
+        "n": 24,
+        "spearman_rho": 0.5217,
+        "spearman_p": 0.008926065916873605,
+        "pearson_r": 0.6032,
+        "ols_slope": 1.2618,
+        "ols_intercept": -0.4773
+      },
+      "hb_5": {
+        "n": 5,
+        "spearman_rho": 0.9,
+        "spearman_p": 0.03738607346849874,
+        "pearson_r": 0.7898,
+        "ols_slope": 1.1467,
+        "ols_intercept": -3.4252
+      },
+      "binding_all_53": {
+        "n": 53,
+        "spearman_rho": 0.4877,
+        "spearman_p": 0.00021205897492106108,
+        "pearson_r": 0.5276,
+        "ols_slope": 0.9773,
+        "ols_intercept": -0.8954
+      },
+      "binding_ex73_46": {
+        "n": 46,
+        "spearman_rho": 0.6423,
+        "spearman_p": 1.498197374452403e-06,
+        "pearson_r": 0.6536,
+        "ols_slope": 1.0,
+        "ols_intercept": -0.0
+      }
+    },
+    "ensemble_50_50": {
+      "all_63": {
+        "n": 63,
+        "spearman_rho": 0.5668,
+        "spearman_p": 1.2804657384908256e-06,
+        "pearson_r": 0.5807,
+        "ols_slope": 0.7028,
+        "ols_intercept": -0.1971
+      },
+      "ex_glu73_56": {
+        "n": 56,
+        "spearman_rho": 0.7105,
+        "spearman_p": 8.581148523344426e-10,
+        "pearson_r": 0.7194,
+        "ols_slope": 0.7083,
+        "ols_intercept": 0.3494
+      },
+      "brct_10": {
+        "n": 10,
+        "spearman_rho": 0.7333,
+        "spearman_p": 0.01580059625057158,
+        "pearson_r": 0.6684,
+        "ols_slope": 0.7957,
+        "ols_intercept": 0.4152
+      },
+      "barnase_all_24": {
+        "n": 24,
+        "spearman_rho": 0.4123,
+        "spearman_p": 0.04529540183773355,
+        "pearson_r": 0.4828,
+        "ols_slope": 0.7283,
+        "ols_intercept": -0.981
+      },
+      "barnase_ex73_17": {
+        "n": 17,
+        "spearman_rho": 0.7407,
+        "spearman_p": 0.0006720355525584241,
+        "pearson_r": 0.7258,
+        "ols_slope": 0.6451,
+        "ols_intercept": 0.7747
+      },
+      "tem1_24": {
+        "n": 24,
+        "spearman_rho": 0.5522,
+        "spearman_p": 0.005147076384055002,
+        "pearson_r": 0.6504,
+        "ols_slope": 0.8181,
+        "ols_intercept": 0.1469
+      },
+      "hb_5": {
+        "n": 5,
+        "spearman_rho": 1.0,
+        "spearman_p": 1.4042654220543602e-24,
+        "pearson_r": 0.8865,
+        "ols_slope": 0.9333,
+        "ols_intercept": -1.9261
+      },
+      "binding_all_53": {
+        "n": 53,
+        "spearman_rho": 0.522,
+        "spearman_p": 6.108300267078216e-05,
+        "pearson_r": 0.5651,
+        "ols_slope": 0.6745,
+        "ols_intercept": -0.2986
+      },
+      "binding_ex73_46": {
+        "n": 46,
+        "spearman_rho": 0.6909,
+        "spearman_p": 1.0721333232471947e-07,
+        "pearson_r": 0.7281,
+        "ols_slope": 0.6907,
+        "ols_intercept": 0.3223
+      }
+    },
+    "brct_stabddg_fold_secondary": {
+      "n": 10,
+      "spearman_rho": 0.5879,
+      "spearman_p": 0.07387770688865809,
+      "pearson_r": 0.6929,
+      "ols_slope": 0.2205,
+      "ols_intercept": 0.5328
+    },
+    "external_ols_calibration": {
+      "monomer_fold_thermompnn": {
+        "n": 10,
+        "spearman_rho": 0.4545,
+        "spearman_p": 0.18690481034933198,
+        "pearson_r": 0.5434,
+        "pearson_p": 0.10447116010069621,
+        "ols_slope": 0.228369,
+        "ols_intercept": 0.991358,
+        "cutoff_at_exp_1p0": 1.2197,
+        "cutoff_at_exp_2p0": 1.4481,
+        "cutoff_at_exp_2p5": 1.5623
+      },
+      "complex_fold_stabddg": {
+        "n": 10,
+        "spearman_rho": 0.5879,
+        "spearman_p": 0.07387770688865809,
+        "pearson_r": 0.6929,
+        "pearson_p": 0.026315437401682868,
+        "ols_slope": 0.220475,
+        "ols_intercept": 0.532835,
+        "cutoff_at_exp_1p0": 0.7533,
+        "cutoff_at_exp_2p0": 0.9738,
+        "cutoff_at_exp_2p5": 1.084
+      },
+      "binding_stabddg_ex_glu73": {
+        "n": 46,
+        "spearman_rho": 0.6423,
+        "spearman_p": 1.498197374452403e-06,
+        "pearson_r": 0.6536,
+        "pearson_p": 8.455356771822463e-07,
+        "ols_slope": 0.282688,
+        "ols_intercept": 0.52842,
+        "cutoff_at_exp_1p0": 0.8111,
+        "cutoff_at_exp_2p0": 1.0938,
+        "cutoff_at_exp_2p5": 1.2351
+      },
+      "binding_stabddg_all53": {
+        "n": 53,
+        "spearman_rho": 0.4877,
+        "spearman_p": 0.00021205897492106108,
+        "pearson_r": 0.5276,
+        "pearson_p": 4.911072561141879e-05,
+        "ols_slope": 0.276275,
+        "ols_intercept": 0.275293,
+        "cutoff_at_exp_1p0": 0.5516,
+        "cutoff_at_exp_2p0": 0.8278,
+        "cutoff_at_exp_2p5": 0.966
+      }
+    }
+  },
+  "benchmark_evaluations": {
+    "foldx51_t25": {
+      "method": "Frozen FoldX 5.1 (t=2.5 canonical)",
+      "thresholds": {
+        "monomer": 2.5,
+        "fold_complex": 2.5,
+        "binding": 2.5
+      },
+      "tau_scales": {
+        "monomer": 2.9,
+        "fold_complex": 2.9,
+        "binding": 3.5
+      },
+      "MC_56": 0.6607,
+      "MC_points": 37.0,
+      "detection": "20/29",
+      "attribution": "18/29",
+      "correct_rejection_28": "22/27",
+      "SA_foldx_matched_axes": {
+        "energetic_k": 59,
+        "energetic_n": 79,
+        "energetic_sa": 0.7468,
+        "four_output_k": 89,
+        "four_output_n": 125,
+        "four_output_sa": 0.712,
+        "by_axis": {
+          "monomer": [
+            19,
+            26,
+            0.7308
+          ],
+          "fold_complex": [
+            17,
+            22,
+            0.7727
+          ],
+          "binding": [
+            19,
+            25,
+            0.76
+          ],
+          "either": [
+            4,
+            6,
+            0.6667
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "SA_all_axes": {
+        "energetic_k": 74,
+        "energetic_n": 97,
+        "energetic_sa": 0.7629,
+        "four_output_k": 104,
+        "four_output_n": 143,
+        "four_output_sa": 0.7273,
+        "by_axis": {
+          "monomer": [
+            23,
+            30,
+            0.7667
+          ],
+          "fold_complex": [
+            19,
+            25,
+            0.76
+          ],
+          "binding": [
+            28,
+            36,
+            0.7778
+          ],
+          "either": [
+            4,
+            6,
+            0.6667
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "AUROC_AM39_max_abs": 0.8149,
+      "AUROC_AM39_E": 0.8182,
+      "AUROC_AM39_ISDS": 0.7955,
+      "AUROC_AM_labeled_max_abs": 0.8449,
+      "AUROC_AM_labeled_n": 48,
+      "AUROC_P46_mech_ISDS": 0.8343,
+      "AUROC_P46_mech_E": 0.779,
+      "AUROC_P46_mech_max_abs": 0.781,
+      "AP_P46_mech_ISDS": 0.7792,
+      "AUROC_B56_mech_max_abs": 0.7573,
+      "AUROC_clin_all_max_abs": 0.8245,
+      "AUROC_clin_all_n": 60,
+      "benign_14_fp": 0,
+      "benign_14_spec": 1.0,
+      "benign_11_v11_fp": 0,
+      "benign_11_v11_spec": 1.0
+    },
+    "foldx51_t20": {
+      "method": "Frozen FoldX 5.1 (t=2.0)",
+      "thresholds": {
+        "monomer": 2.0,
+        "fold_complex": 2.0,
+        "binding": 2.0
+      },
+      "tau_scales": {
+        "monomer": 2.9,
+        "fold_complex": 2.9,
+        "binding": 3.5
+      },
+      "MC_56": 0.6339,
+      "MC_points": 35.5,
+      "detection": "21/29",
+      "attribution": "18/29",
+      "correct_rejection_28": "20/27",
+      "SA_foldx_matched_axes": {
+        "energetic_k": 58,
+        "energetic_n": 79,
+        "energetic_sa": 0.7342,
+        "four_output_k": 88,
+        "four_output_n": 125,
+        "four_output_sa": 0.704,
+        "by_axis": {
+          "monomer": [
+            19,
+            26,
+            0.7308
+          ],
+          "fold_complex": [
+            16,
+            22,
+            0.7273
+          ],
+          "binding": [
+            19,
+            25,
+            0.76
+          ],
+          "either": [
+            4,
+            6,
+            0.6667
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "SA_all_axes": {
+        "energetic_k": 73,
+        "energetic_n": 97,
+        "energetic_sa": 0.7526,
+        "four_output_k": 103,
+        "four_output_n": 143,
+        "four_output_sa": 0.7203,
+        "by_axis": {
+          "monomer": [
+            23,
+            30,
+            0.7667
+          ],
+          "fold_complex": [
+            18,
+            25,
+            0.72
+          ],
+          "binding": [
+            28,
+            36,
+            0.7778
+          ],
+          "either": [
+            4,
+            6,
+            0.6667
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "AUROC_AM39_max_abs": 0.8149,
+      "AUROC_AM39_E": 0.8182,
+      "AUROC_AM39_ISDS": 0.7955,
+      "AUROC_AM_labeled_max_abs": 0.8449,
+      "AUROC_AM_labeled_n": 48,
+      "AUROC_P46_mech_ISDS": 0.8343,
+      "AUROC_P46_mech_E": 0.779,
+      "AUROC_P46_mech_max_abs": 0.781,
+      "AP_P46_mech_ISDS": 0.7792,
+      "AUROC_B56_mech_max_abs": 0.7573,
+      "AUROC_clin_all_max_abs": 0.8245,
+      "AUROC_clin_all_n": 60,
+      "benign_14_fp": 1,
+      "benign_14_spec": 0.9286,
+      "benign_11_v11_fp": 1,
+      "benign_11_v11_spec": 0.9091
+    },
+    "open_raw_t25": {
+      "method": "Open MIT Raw (t=2.5)",
+      "thresholds": {
+        "monomer": 2.5,
+        "fold_complex": 2.5,
+        "binding": 2.5
+      },
+      "tau_scales": {
+        "monomer": 2.9,
+        "fold_complex": 2.9,
+        "binding": 3.5
+      },
+      "MC_56": 0.5625,
+      "MC_points": 31.5,
+      "detection": "6/29",
+      "attribution": "6/29",
+      "correct_rejection_28": "26/27",
+      "SA_foldx_matched_axes": {
+        "energetic_k": 50,
+        "energetic_n": 79,
+        "energetic_sa": 0.6329,
+        "four_output_k": 80,
+        "four_output_n": 125,
+        "four_output_sa": 0.64,
+        "by_axis": {
+          "monomer": [
+            16,
+            26,
+            0.6154
+          ],
+          "fold_complex": [
+            17,
+            22,
+            0.7727
+          ],
+          "binding": [
+            16,
+            25,
+            0.64
+          ],
+          "either": [
+            1,
+            6,
+            0.1667
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "SA_all_axes": {
+        "energetic_k": 66,
+        "energetic_n": 97,
+        "energetic_sa": 0.6804,
+        "four_output_k": 96,
+        "four_output_n": 143,
+        "four_output_sa": 0.6713,
+        "by_axis": {
+          "monomer": [
+            20,
+            30,
+            0.6667
+          ],
+          "fold_complex": [
+            19,
+            25,
+            0.76
+          ],
+          "binding": [
+            26,
+            36,
+            0.7222
+          ],
+          "either": [
+            1,
+            6,
+            0.1667
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "AUROC_AM39_max_abs": 0.8117,
+      "AUROC_AM39_E": 0.8117,
+      "AUROC_AM39_ISDS": 0.7662,
+      "AUROC_AM_labeled_max_abs": 0.8542,
+      "AUROC_AM_labeled_n": 48,
+      "AUROC_P46_mech_ISDS": 0.8038,
+      "AUROC_P46_mech_E": 0.7314,
+      "AUROC_P46_mech_max_abs": 0.7429,
+      "AP_P46_mech_ISDS": 0.7662,
+      "AUROC_B56_mech_max_abs": 0.788,
+      "AUROC_clin_all_max_abs": 0.8742,
+      "AUROC_clin_all_n": 60,
+      "benign_14_fp": 0,
+      "benign_14_spec": 1.0,
+      "benign_11_v11_fp": 0,
+      "benign_11_v11_spec": 1.0
+    },
+    "open_raw_t20": {
+      "method": "Open MIT Raw (t=2.0)",
+      "thresholds": {
+        "monomer": 2.0,
+        "fold_complex": 2.0,
+        "binding": 2.0
+      },
+      "tau_scales": {
+        "monomer": 2.9,
+        "fold_complex": 2.9,
+        "binding": 3.5
+      },
+      "MC_56": 0.625,
+      "MC_points": 35.0,
+      "detection": "11/29",
+      "attribution": "11/29",
+      "correct_rejection_28": "25/27",
+      "SA_foldx_matched_axes": {
+        "energetic_k": 54,
+        "energetic_n": 79,
+        "energetic_sa": 0.6835,
+        "four_output_k": 84,
+        "four_output_n": 125,
+        "four_output_sa": 0.672,
+        "by_axis": {
+          "monomer": [
+            19,
+            26,
+            0.7308
+          ],
+          "fold_complex": [
+            18,
+            22,
+            0.8182
+          ],
+          "binding": [
+            16,
+            25,
+            0.64
+          ],
+          "either": [
+            1,
+            6,
+            0.1667
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "SA_all_axes": {
+        "energetic_k": 70,
+        "energetic_n": 97,
+        "energetic_sa": 0.7216,
+        "four_output_k": 100,
+        "four_output_n": 143,
+        "four_output_sa": 0.6993,
+        "by_axis": {
+          "monomer": [
+            23,
+            30,
+            0.7667
+          ],
+          "fold_complex": [
+            20,
+            25,
+            0.8
+          ],
+          "binding": [
+            26,
+            36,
+            0.7222
+          ],
+          "either": [
+            1,
+            6,
+            0.1667
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "AUROC_AM39_max_abs": 0.8117,
+      "AUROC_AM39_E": 0.8117,
+      "AUROC_AM39_ISDS": 0.7662,
+      "AUROC_AM_labeled_max_abs": 0.8542,
+      "AUROC_AM_labeled_n": 48,
+      "AUROC_P46_mech_ISDS": 0.8038,
+      "AUROC_P46_mech_E": 0.7314,
+      "AUROC_P46_mech_max_abs": 0.7429,
+      "AP_P46_mech_ISDS": 0.7662,
+      "AUROC_B56_mech_max_abs": 0.788,
+      "AUROC_clin_all_max_abs": 0.8742,
+      "AUROC_clin_all_n": 60,
+      "benign_14_fp": 0,
+      "benign_14_spec": 1.0,
+      "benign_11_v11_fp": 0,
+      "benign_11_v11_spec": 1.0
+    },
+    "open_raw_t10": {
+      "method": "Open MIT Raw (t=1.0)",
+      "thresholds": {
+        "monomer": 1.0,
+        "fold_complex": 1.0,
+        "binding": 1.0
+      },
+      "tau_scales": {
+        "monomer": 2.9,
+        "fold_complex": 2.9,
+        "binding": 3.5
+      },
+      "MC_56": 0.6875,
+      "MC_points": 38.5,
+      "detection": "22/29",
+      "attribution": "20/29",
+      "correct_rejection_28": "20/27",
+      "SA_foldx_matched_axes": {
+        "energetic_k": 61,
+        "energetic_n": 79,
+        "energetic_sa": 0.7722,
+        "four_output_k": 91,
+        "four_output_n": 125,
+        "four_output_sa": 0.728,
+        "by_axis": {
+          "monomer": [
+            21,
+            26,
+            0.8077
+          ],
+          "fold_complex": [
+            15,
+            22,
+            0.6818
+          ],
+          "binding": [
+            21,
+            25,
+            0.84
+          ],
+          "either": [
+            4,
+            6,
+            0.6667
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "SA_all_axes": {
+        "energetic_k": 77,
+        "energetic_n": 97,
+        "energetic_sa": 0.7938,
+        "four_output_k": 107,
+        "four_output_n": 143,
+        "four_output_sa": 0.7483,
+        "by_axis": {
+          "monomer": [
+            25,
+            30,
+            0.8333
+          ],
+          "fold_complex": [
+            17,
+            25,
+            0.68
+          ],
+          "binding": [
+            31,
+            36,
+            0.8611
+          ],
+          "either": [
+            4,
+            6,
+            0.6667
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "AUROC_AM39_max_abs": 0.8117,
+      "AUROC_AM39_E": 0.8117,
+      "AUROC_AM39_ISDS": 0.7662,
+      "AUROC_AM_labeled_max_abs": 0.8542,
+      "AUROC_AM_labeled_n": 48,
+      "AUROC_P46_mech_ISDS": 0.8038,
+      "AUROC_P46_mech_E": 0.7314,
+      "AUROC_P46_mech_max_abs": 0.7429,
+      "AP_P46_mech_ISDS": 0.7662,
+      "AUROC_B56_mech_max_abs": 0.788,
+      "AUROC_clin_all_max_abs": 0.8742,
+      "AUROC_clin_all_n": 60,
+      "benign_14_fp": 1,
+      "benign_14_spec": 0.9286,
+      "benign_11_v11_fp": 1,
+      "benign_11_v11_spec": 0.9091
+    },
+    "open_cal_t25": {
+      "method": "Open MIT External-Calibrated (exp=2.5 kcal/mol)",
+      "thresholds": {
+        "monomer": 2.5,
+        "fold_complex": 2.5,
+        "binding": 2.5
+      },
+      "tau_scales": {
+        "monomer": 2.9,
+        "fold_complex": 2.9,
+        "binding": 3.5
+      },
+      "MC_56": 0.4286,
+      "MC_points": 24.0,
+      "detection": "23/29",
+      "attribution": "19/29",
+      "correct_rejection_28": "11/27",
+      "SA_foldx_matched_axes": {
+        "energetic_k": 48,
+        "energetic_n": 79,
+        "energetic_sa": 0.6076,
+        "four_output_k": 78,
+        "four_output_n": 125,
+        "four_output_sa": 0.624,
+        "by_axis": {
+          "monomer": [
+            11,
+            26,
+            0.4231
+          ],
+          "fold_complex": [
+            15,
+            22,
+            0.6818
+          ],
+          "binding": [
+            19,
+            25,
+            0.76
+          ],
+          "either": [
+            3,
+            6,
+            0.5
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "SA_all_axes": {
+        "energetic_k": 61,
+        "energetic_n": 97,
+        "energetic_sa": 0.6289,
+        "four_output_k": 91,
+        "four_output_n": 143,
+        "four_output_sa": 0.6364,
+        "by_axis": {
+          "monomer": [
+            12,
+            30,
+            0.4
+          ],
+          "fold_complex": [
+            17,
+            25,
+            0.68
+          ],
+          "binding": [
+            29,
+            36,
+            0.8056
+          ],
+          "either": [
+            3,
+            6,
+            0.5
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "AUROC_AM39_max_abs": 0.6526,
+      "AUROC_AM39_E": 0.6656,
+      "AUROC_AM39_ISDS": 0.7305,
+      "AUROC_AM_labeled_max_abs": 0.6875,
+      "AUROC_AM_labeled_n": 48,
+      "AUROC_P46_mech_ISDS": 0.8229,
+      "AUROC_P46_mech_E": 0.6457,
+      "AUROC_P46_mech_max_abs": 0.661,
+      "AP_P46_mech_ISDS": 0.7674,
+      "AUROC_B56_mech_max_abs": 0.6335,
+      "AUROC_clin_all_max_abs": 0.6553,
+      "AUROC_clin_all_n": 60,
+      "benign_14_fp": 8,
+      "benign_14_spec": 0.4286,
+      "benign_11_v11_fp": 6,
+      "benign_11_v11_spec": 0.4545
+    },
+    "open_cal_t20": {
+      "method": "Open MIT External-Calibrated (exp=2.0 kcal/mol)",
+      "thresholds": {
+        "monomer": 2.0,
+        "fold_complex": 2.0,
+        "binding": 2.0
+      },
+      "tau_scales": {
+        "monomer": 2.9,
+        "fold_complex": 2.9,
+        "binding": 3.5
+      },
+      "MC_56": 0.3661,
+      "MC_points": 20.5,
+      "detection": "24/29",
+      "attribution": "23/29",
+      "correct_rejection_28": "5/27",
+      "SA_foldx_matched_axes": {
+        "energetic_k": 43,
+        "energetic_n": 79,
+        "energetic_sa": 0.5443,
+        "four_output_k": 73,
+        "four_output_n": 125,
+        "four_output_sa": 0.584,
+        "by_axis": {
+          "monomer": [
+            9,
+            26,
+            0.3462
+          ],
+          "fold_complex": [
+            13,
+            22,
+            0.5909
+          ],
+          "binding": [
+            17,
+            25,
+            0.68
+          ],
+          "either": [
+            4,
+            6,
+            0.6667
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "SA_all_axes": {
+        "energetic_k": 53,
+        "energetic_n": 97,
+        "energetic_sa": 0.5464,
+        "four_output_k": 83,
+        "four_output_n": 143,
+        "four_output_sa": 0.5804,
+        "by_axis": {
+          "monomer": [
+            10,
+            30,
+            0.3333
+          ],
+          "fold_complex": [
+            14,
+            25,
+            0.56
+          ],
+          "binding": [
+            25,
+            36,
+            0.6944
+          ],
+          "either": [
+            4,
+            6,
+            0.6667
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "AUROC_AM39_max_abs": 0.6526,
+      "AUROC_AM39_E": 0.6656,
+      "AUROC_AM39_ISDS": 0.7305,
+      "AUROC_AM_labeled_max_abs": 0.6875,
+      "AUROC_AM_labeled_n": 48,
+      "AUROC_P46_mech_ISDS": 0.8229,
+      "AUROC_P46_mech_E": 0.6457,
+      "AUROC_P46_mech_max_abs": 0.661,
+      "AP_P46_mech_ISDS": 0.7674,
+      "AUROC_B56_mech_max_abs": 0.6335,
+      "AUROC_clin_all_max_abs": 0.6553,
+      "AUROC_clin_all_n": 60,
+      "benign_14_fp": 11,
+      "benign_14_spec": 0.2143,
+      "benign_11_v11_fp": 9,
+      "benign_11_v11_spec": 0.1818
+    },
+    "open_cal_t10": {
+      "method": "Open MIT External-Calibrated (exp=1.0 kcal/mol)",
+      "thresholds": {
+        "monomer": 1.0,
+        "fold_complex": 1.0,
+        "binding": 1.0
+      },
+      "tau_scales": {
+        "monomer": 2.9,
+        "fold_complex": 2.9,
+        "binding": 3.5
+      },
+      "MC_56": 0.3036,
+      "MC_points": 17.0,
+      "detection": "26/29",
+      "attribution": "26/29",
+      "correct_rejection_28": "1/27",
+      "SA_foldx_matched_axes": {
+        "energetic_k": 26,
+        "energetic_n": 79,
+        "energetic_sa": 0.3291,
+        "four_output_k": 56,
+        "four_output_n": 125,
+        "four_output_sa": 0.448,
+        "by_axis": {
+          "monomer": [
+            7,
+            26,
+            0.2692
+          ],
+          "fold_complex": [
+            8,
+            22,
+            0.3636
+          ],
+          "binding": [
+            8,
+            25,
+            0.32
+          ],
+          "either": [
+            3,
+            6,
+            0.5
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "SA_all_axes": {
+        "energetic_k": 28,
+        "energetic_n": 97,
+        "energetic_sa": 0.2887,
+        "four_output_k": 58,
+        "four_output_n": 143,
+        "four_output_sa": 0.4056,
+        "by_axis": {
+          "monomer": [
+            7,
+            30,
+            0.2333
+          ],
+          "fold_complex": [
+            8,
+            25,
+            0.32
+          ],
+          "binding": [
+            10,
+            36,
+            0.2778
+          ],
+          "either": [
+            3,
+            6,
+            0.5
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "AUROC_AM39_max_abs": 0.6526,
+      "AUROC_AM39_E": 0.6656,
+      "AUROC_AM39_ISDS": 0.7305,
+      "AUROC_AM_labeled_max_abs": 0.6875,
+      "AUROC_AM_labeled_n": 48,
+      "AUROC_P46_mech_ISDS": 0.8229,
+      "AUROC_P46_mech_E": 0.6457,
+      "AUROC_P46_mech_max_abs": 0.661,
+      "AP_P46_mech_ISDS": 0.7674,
+      "AUROC_B56_mech_max_abs": 0.6335,
+      "AUROC_clin_all_max_abs": 0.6553,
+      "AUROC_clin_all_n": 60,
+      "benign_14_fp": 13,
+      "benign_14_spec": 0.0714,
+      "benign_11_v11_fp": 11,
+      "benign_11_v11_spec": 0.0
+    },
+    "open_cal_thermo_cx_t25": {
+      "method": "Open MIT External-Calibrated (ThermoMPNN cx-fold, exp=2.5)",
+      "thresholds": {
+        "monomer": 2.5,
+        "fold_complex": 2.5,
+        "binding": 2.5
+      },
+      "tau_scales": {
+        "monomer": 2.9,
+        "fold_complex": 2.9,
+        "binding": 3.5
+      },
+      "MC_56": 0.375,
+      "MC_points": 21.0,
+      "detection": "22/29",
+      "attribution": "19/29",
+      "correct_rejection_28": "12/27",
+      "SA_foldx_matched_axes": {
+        "energetic_k": 40,
+        "energetic_n": 79,
+        "energetic_sa": 0.5063,
+        "four_output_k": 70,
+        "four_output_n": 125,
+        "four_output_sa": 0.56,
+        "by_axis": {
+          "monomer": [
+            11,
+            26,
+            0.4231
+          ],
+          "fold_complex": [
+            7,
+            22,
+            0.3182
+          ],
+          "binding": [
+            19,
+            25,
+            0.76
+          ],
+          "either": [
+            3,
+            6,
+            0.5
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "SA_all_axes": {
+        "energetic_k": 51,
+        "energetic_n": 97,
+        "energetic_sa": 0.5258,
+        "four_output_k": 81,
+        "four_output_n": 143,
+        "four_output_sa": 0.5664,
+        "by_axis": {
+          "monomer": [
+            12,
+            30,
+            0.4
+          ],
+          "fold_complex": [
+            7,
+            25,
+            0.28
+          ],
+          "binding": [
+            29,
+            36,
+            0.8056
+          ],
+          "either": [
+            3,
+            6,
+            0.5
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "AUROC_AM39_max_abs": 0.526,
+      "AUROC_AM39_E": 0.5292,
+      "AUROC_AM39_ISDS": 0.711,
+      "AUROC_AM_labeled_max_abs": 0.581,
+      "AUROC_AM_labeled_n": 48,
+      "AUROC_P46_mech_ISDS": 0.859,
+      "AUROC_P46_mech_E": 0.659,
+      "AUROC_P46_mech_max_abs": 0.6648,
+      "AP_P46_mech_ISDS": 0.8623,
+      "AUROC_B56_mech_max_abs": 0.645,
+      "AUROC_clin_all_max_abs": 0.5823,
+      "AUROC_clin_all_n": 60,
+      "benign_14_fp": 9,
+      "benign_14_spec": 0.3571,
+      "benign_11_v11_fp": 7,
+      "benign_11_v11_spec": 0.3636
+    },
+    "ensemble_t25": {
+      "method": "Post-hoc Ensemble (50/50 FoldX + Cal Open MIT, t=2.5)",
+      "thresholds": {
+        "monomer": 2.5,
+        "fold_complex": 2.5,
+        "binding": 2.5
+      },
+      "tau_scales": {
+        "monomer": 2.9,
+        "fold_complex": 2.9,
+        "binding": 3.5
+      },
+      "MC_56": 0.6964,
+      "MC_points": 39.0,
+      "detection": "20/29",
+      "attribution": "19/29",
+      "correct_rejection_28": "22/27",
+      "SA_foldx_matched_axes": {
+        "energetic_k": 59,
+        "energetic_n": 79,
+        "energetic_sa": 0.7468,
+        "four_output_k": 89,
+        "four_output_n": 125,
+        "four_output_sa": 0.712,
+        "by_axis": {
+          "monomer": [
+            18,
+            26,
+            0.6923
+          ],
+          "fold_complex": [
+            17,
+            22,
+            0.7727
+          ],
+          "binding": [
+            20,
+            25,
+            0.8
+          ],
+          "either": [
+            4,
+            6,
+            0.6667
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "SA_all_axes": {
+        "energetic_k": 75,
+        "energetic_n": 97,
+        "energetic_sa": 0.7732,
+        "four_output_k": 105,
+        "four_output_n": 143,
+        "four_output_sa": 0.7343,
+        "by_axis": {
+          "monomer": [
+            22,
+            30,
+            0.7333
+          ],
+          "fold_complex": [
+            19,
+            25,
+            0.76
+          ],
+          "binding": [
+            30,
+            36,
+            0.8333
+          ],
+          "either": [
+            4,
+            6,
+            0.6667
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "AUROC_AM39_max_abs": 0.776,
+      "AUROC_AM39_E": 0.7695,
+      "AUROC_AM39_ISDS": 0.737,
+      "AUROC_AM_labeled_max_abs": 0.787,
+      "AUROC_AM_labeled_n": 48,
+      "AUROC_P46_mech_ISDS": 0.8381,
+      "AUROC_P46_mech_E": 0.8057,
+      "AUROC_P46_mech_max_abs": 0.8076,
+      "AP_P46_mech_ISDS": 0.7969,
+      "AUROC_B56_mech_max_abs": 0.7688,
+      "AUROC_clin_all_max_abs": 0.7609,
+      "AUROC_clin_all_n": 60,
+      "benign_14_fp": 1,
+      "benign_14_spec": 0.9286,
+      "benign_11_v11_fp": 1,
+      "benign_11_v11_spec": 0.9091
+    },
+    "ensemble_t20": {
+      "method": "Post-hoc Ensemble (50/50 FoldX + Cal Open MIT, t=2.0)",
+      "thresholds": {
+        "monomer": 2.0,
+        "fold_complex": 2.0,
+        "binding": 2.0
+      },
+      "tau_scales": {
+        "monomer": 2.9,
+        "fold_complex": 2.9,
+        "binding": 3.5
+      },
+      "MC_56": 0.5982,
+      "MC_points": 33.5,
+      "detection": "23/29",
+      "attribution": "19/29",
+      "correct_rejection_28": "17/27",
+      "SA_foldx_matched_axes": {
+        "energetic_k": 55,
+        "energetic_n": 79,
+        "energetic_sa": 0.6962,
+        "four_output_k": 85,
+        "four_output_n": 125,
+        "four_output_sa": 0.68,
+        "by_axis": {
+          "monomer": [
+            14,
+            26,
+            0.5385
+          ],
+          "fold_complex": [
+            17,
+            22,
+            0.7727
+          ],
+          "binding": [
+            20,
+            25,
+            0.8
+          ],
+          "either": [
+            4,
+            6,
+            0.6667
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "SA_all_axes": {
+        "energetic_k": 71,
+        "energetic_n": 97,
+        "energetic_sa": 0.732,
+        "four_output_k": 101,
+        "four_output_n": 143,
+        "four_output_sa": 0.7063,
+        "by_axis": {
+          "monomer": [
+            18,
+            30,
+            0.6
+          ],
+          "fold_complex": [
+            19,
+            25,
+            0.76
+          ],
+          "binding": [
+            30,
+            36,
+            0.8333
+          ],
+          "either": [
+            4,
+            6,
+            0.6667
+          ],
+          "tier": [
+            30,
+            46,
+            0.6522
+          ]
+        }
+      },
+      "AUROC_AM39_max_abs": 0.776,
+      "AUROC_AM39_E": 0.7695,
+      "AUROC_AM39_ISDS": 0.737,
+      "AUROC_AM_labeled_max_abs": 0.787,
+      "AUROC_AM_labeled_n": 48,
+      "AUROC_P46_mech_ISDS": 0.8381,
+      "AUROC_P46_mech_E": 0.8057,
+      "AUROC_P46_mech_max_abs": 0.8076,
+      "AP_P46_mech_ISDS": 0.7969,
+      "AUROC_B56_mech_max_abs": 0.7688,
+      "AUROC_clin_all_max_abs": 0.7609,
+      "AUROC_clin_all_n": 60,
+      "benign_14_fp": 3,
+      "benign_14_spec": 0.7857,
+      "benign_11_v11_fp": 2,
+      "benign_11_v11_spec": 0.8182
+    }
+  },
+  "gates_primary_exp2p5": {
+    "O1": {
+      "pass": true,
+      "skips": 0,
+      "note": "0 crashes, 0 WT mismatches, deterministic seed=42, + = destabilizing verified."
+    },
+    "O2": {
+      "pass": false,
+      "checks": {
+        "all_63_rho_ge_0p45": true,
+        "ex_glu73_56_rho_ge_0p55": true,
+        "brct_10_rho_ge_0p60_and_p_lt_0p05": false,
+        "binding_ex73_46_rho_ge_0p50_and_p_lt_0p001": true
+      }
+    },
+    "O3": {
+      "pass": false,
+      "checks": {
+        "MC_56_ge_0p60": false,
+        "SA_energetic_ge_0p70": false,
+        "AUROC_AM_ge_0p78": false,
+        "benign_14_fp_le_1": false
+      }
+    },
+    "adjudication_verdict": "O2_LIMITED_EXPERIMENTAL_ONLY"
+  },
+  "gates_secondary_exp2p0": {
+    "O1": {
+      "pass": true,
+      "skips": 0,
+      "note": "0 crashes, 0 WT mismatches, deterministic seed=42, + = destabilizing verified."
+    },
+    "O2": {
+      "pass": false,
+      "checks": {
+        "all_63_rho_ge_0p45": true,
+        "ex_glu73_56_rho_ge_0p55": true,
+        "brct_10_rho_ge_0p60_and_p_lt_0p05": false,
+        "binding_ex73_46_rho_ge_0p50_and_p_lt_0p001": true
+      }
+    },
+    "O3": {
+      "pass": false,
+      "checks": {
+        "MC_56_ge_0p60": false,
+        "SA_energetic_ge_0p70": false,
+        "AUROC_AM_ge_0p78": false,
+        "benign_14_fp_le_1": false
+      }
+    },
+    "adjudication_verdict": "O2_LIMITED_EXPERIMENTAL_ONLY"
+  }
+}

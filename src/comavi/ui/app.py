@@ -85,6 +85,11 @@ def build_backend_registry_table() -> list[dict[str, Any]]:
     guidance = {
         "validated_canonical": "Canonical FoldX 5.1 benchmarked engine (ISDS-v1 validated).",
         "triage_only": "Instant geometry/QC/feature triage only; energetic ΔΔG and mechanism calls withheld.",
+        "validated_open_alternative": (
+            "MIT-licensed open alternative (ThermoMPNN + StaB-ddG; ADR 0023 O3-Scoped with "
+            "uniform 2x zero-intercept scale k=0.50; excluded from frozen ISDS-v1; "
+            "omits metal ions — check Phase 1 metal_coordinating flag)."
+        ),
         "experimental_unbenchmarked": "Experimental MIT neural adapter; not calibrated for ISDS-v1 clinical triage.",
     }
     rows: list[dict[str, Any]] = []
@@ -199,7 +204,9 @@ def run_monomer_triage_for_ui(
         # Validate experimental dependency status cleanly before scoring loop
         stab_records: list[dict[str, Any]] = []
         advisories = [
-            "Experimental unbenchmarked MIT neural backend (StaB-ddG); monomer-only scope."
+            "MIT-licensed open alternative (ThermoMPNN + StaB-ddG; ADR 0023 O3-Scoped, "
+            "uniform 2x zero-intercept scale k=0.50); monomer-only scope. "
+            "Neural backend omits coordinated metal ions (e.g., Zn2+); inspect Phase 1 metal_coordinating flag (ADR 0022)."
         ]
         for v in parsed:
             try:
@@ -367,7 +374,7 @@ def render_app() -> None:
                 format_func=lambda x: {
                     "geometry_only": "geometry_only (instant open triage; default)",
                     "foldx51": "foldx51 (validated canonical; requires local binary)",
-                    "stab_ddg": "stab_ddg (experimental MIT; unbenchmarked)",
+                    "stab_ddg": "stab_ddg (validated open alternative; MIT, uniform 2x calibrated)",
                 }[x],
             )
             foldx_path = ""
@@ -375,9 +382,10 @@ def render_app() -> None:
             if backend_choice == "foldx51":
                 foldx_path = st.text_input("Local FoldX 5.1 binary path", value="")
             elif backend_choice == "stab_ddg":
-                st.warning(
-                    "Experimental unbenchmarked MIT neural adapter (`stab_ddg`). "
-                    "Requires PyTorch + local `run_stabddg.py`."
+                st.info(
+                    "Validated open alternative (`stab_ddg`, MIT: ThermoMPNN + StaB-ddG; "
+                    "ADR 0023 O3-Scoped, uniform 2x zero-intercept scale `k = 0.50`, excluded from frozen ISDS-v1). "
+                    "Requires PyTorch sidecar (`venv-open-ddg`); omits metal ions — inspect Phase 1 `metal_coordinating` flag."
                 )
                 stab_path = st.text_input("Local `run_stabddg.py` path", value="")
             offline_flag = st.checkbox("Offline mode (cache / local files only)", value=False)
