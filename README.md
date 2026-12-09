@@ -2,6 +2,9 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21284083.svg)](https://doi.org/10.5281/zenodo.21284083)
 [![verify](https://github.com/la424/comavi/actions/workflows/verify.yml/badge.svg)](https://github.com/la424/comavi/actions/workflows/verify.yml)
+[![Open in Spaces](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-md.svg)](https://huggingface.co/spaces/la424/comavi-workbench)
+
+> **COMAVI v9.1 Beta (Zero-Install Open-Source Workbench):** Launch the live [Hugging Face ZeroGPU Space](https://huggingface.co/spaces/la424/comavi-workbench) for instant CPU geometry/QC triage plus MIT-licensed `ThermoMPNN + StaB-ddG` (`ISDS-v2`) monomer & multimer PPI evaluation with zero FoldX setup — see [v9.1 Release Notes](docs/v9/COMAVI_V9_1_RELEASE_NOTES.md).
 
 COMAVI is a FoldX-based structural variant-interpretation pipeline. Most structural
 variant-effect tools score a mutation against a single protein in isolation. But
