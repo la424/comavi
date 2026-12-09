@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Export a clean, standalone Hugging Face Spaces Gradio + ZeroGPU bundle
-# (README.md, app.py, requirements.txt, packages.txt) without duplicating the repository.
+# (README.md, app.py, requirements.txt) without duplicating the repository
+# and without touching an existing .git directory in OUT_DIR.
 #
 # Usage:
 #   bash deploy/spaces_gradio/export_hf_gradio_space.sh [--out /tmp/comavi-hf-gradio-space] [--ref comavi-v9] [--dry-run]
@@ -49,14 +50,13 @@ if [[ "$DRY_RUN" == "1" ]]; then
   echo "  - ${OUT_DIR}/README.md"
   echo "  - ${OUT_DIR}/app.py"
   echo "  - ${OUT_DIR}/requirements.txt (comavi installed from ${GIT_URL}@${GIT_REF})"
-  echo "  - ${OUT_DIR}/packages.txt"
   exit 0
 fi
 
 mkdir -p "${OUT_DIR}"
 cp "${SCRIPT_DIR}/README.md" "${OUT_DIR}/README.md"
 cp "${SCRIPT_DIR}/app.py" "${OUT_DIR}/app.py"
-cp "${SCRIPT_DIR}/packages.txt" "${OUT_DIR}/packages.txt"
+rm -f "${OUT_DIR}/packages.txt"
 
 sed "s|git+https://github.com/la424/comavi.git@comavi-v9|git+${GIT_URL}@${GIT_REF}|g" \
   "${SCRIPT_DIR}/requirements.txt" > "${OUT_DIR}/requirements.txt"

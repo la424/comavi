@@ -91,6 +91,7 @@ class TestUIHelpersAndCLI(unittest.TestCase):
         pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
         text = pyproject.read_text(encoding="utf-8")
         self.assertIn('version = "9.1.0b2"', text)
+        self.assertIn('requires-python = ">=3.10"', text)
         self.assertIn("demo_data/*.pdb", text)
         self.assertIn("ui = [", text)
         self.assertIn('"streamlit>=1.36,<2"', text)
@@ -660,11 +661,14 @@ class TestUIHelpersAndCLI(unittest.TestCase):
         app_py = space_dir / "app.py"
         readme_md = space_dir / "README.md"
         reqs_txt = space_dir / "requirements.txt"
-        pkgs_txt = space_dir / "packages.txt"
         export_sh = space_dir / "export_hf_gradio_space.sh"
 
-        for p in (app_py, readme_md, reqs_txt, pkgs_txt, export_sh):
+        for p in (app_py, readme_md, reqs_txt, export_sh):
             self.assertTrue(p.is_file(), f"Missing Gradio Space file: {p}")
+        self.assertFalse(
+            (space_dir / "packages.txt").exists(),
+            "Redundant packages.txt should be omitted so HF Spaces skips apt-get",
+        )
 
         # 1. Static / AST checks on app.py (ZeroGPU import ordering, @spaces.GPU, iframe srcdoc, zero FoldX binary)
         src_text = app_py.read_text(encoding="utf-8")
@@ -703,12 +707,20 @@ class TestUIHelpersAndCLI(unittest.TestCase):
         self.assertNotIn("foldx_binary", src_text)
         self.assertNotIn("rotabase.txt", src_text)
 
-        # 2. README.md, requirements.txt, packages.txt contracts
+        # 2. README.md and requirements.txt contracts
         readme_text = readme_md.read_text(encoding="utf-8")
+        self.assertIn("colorTo: green", readme_text)
         self.assertIn("sdk: gradio", readme_text)
         self.assertIn("app_file: app.py", readme_text)
         self.assertIn("suggested_hardware: zero-a10g", readme_text)
         self.assertIn("license: mit", readme_text)
+        short_desc_lines = [
+            ln.split(":", 1)[1].strip()
+            for ln in readme_text.splitlines()
+            if ln.startswith("short_description:")
+        ]
+        self.assertEqual(len(short_desc_lines), 1)
+        self.assertLessEqual(len(short_desc_lines[0]), 60)
 
         req_lines = [
             ln.strip().lower()
@@ -721,7 +733,6 @@ class TestUIHelpersAndCLI(unittest.TestCase):
                 any(ln == forbidden or ln.startswith(f"{forbidden}==") or ln.startswith(f"{forbidden}>=") for ln in req_lines),
                 f"requirements.txt must omit HF ZeroGPU preinstalled package {forbidden!r}",
             )
-        self.assertIn("git", pkgs_txt.read_text(encoding="utf-8"))
 
         # 3. Direct offline Python tests of pure helpers (zero gradio/spaces dependency required)
         spec = importlib.util.spec_from_file_location("comavi_gradio_space_app", app_py)

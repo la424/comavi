@@ -2,13 +2,13 @@
 title: COMAVI v9.1 Structural Variant Workbench
 emoji: 🧬
 colorFrom: blue
-colorTo: teal
+colorTo: green
 sdk: gradio
 sdk_version: 5.23.1
 app_file: app.py
 suggested_hardware: zero-a10g
 license: mit
-short_description: Multimer PPI & Monomer Variant Triage (MIT ThermoMPNN + StaB-ddG + ISDS-v2)
+short_description: Multimer PPI & Monomer Triage (MIT StaB-ddG + ISDS-v2)
 ---
 
 # COMAVI v9.1 — Free Open-Source Structural Variant Workbench (Gradio + ZeroGPU)
@@ -46,5 +46,5 @@ comavi ui
    ```bash
    bash deploy/spaces_gradio/export_hf_gradio_space.sh --out /tmp/comavi-hf-gradio-space --ref comavi-v9
    ```
-2. Push `/tmp/comavi-hf-gradio-space` (`README.md`, `app.py`, `requirements.txt`, `packages.txt`)
+2. Push `/tmp/comavi-hf-gradio-space` (`README.md`, `app.py`, `requirements.txt`)
    to a new Hugging Face Space configured with **Gradio SDK** and **ZeroGPU (`zero-a10g`)** hardware.
