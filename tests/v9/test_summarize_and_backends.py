@@ -7,7 +7,7 @@ import json
 import math
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -27,7 +27,12 @@ from comavi.backends import (
     map_pdb_resseq_to_seq_index,
 )
 from comavi.cli import main as cli_main
-from comavi.summarize import collapse_variant_results, write_collapsed_summary
+from comavi.summarize import (
+    MixedBackendError,
+    collapse_variant_results,
+    validate_backend_consistency,
+    write_collapsed_summary,
+)
 from comavi.version import ENGINE_VERSION
 
 
@@ -180,12 +185,14 @@ class TestCollapseAndSummarizeCLI(unittest.TestCase):
     def test_empty_input_returns_canonical_columns(self) -> None:
         out = collapse_variant_results(pd.DataFrame())
         self.assertEqual(len(out), 0)
+        self.assertIn("energy_backend", out.columns)
+        self.assertIn("isds_v1_eligible", out.columns)
         self.assertIn("clean_max_isds_v1", out.columns)
         self.assertIn("partner_breakdown", out.columns)
-        self.assertEqual(len(out.columns), 17)
+        self.assertEqual(len(out.columns), 19)
 
     def test_cli_summarize_end_to_end_and_version(self) -> None:
-        self.assertEqual(ENGINE_VERSION, "9.0.0b1")
+        self.assertEqual(ENGINE_VERSION, "9.0.0b2")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             in_csv = root / "raw.csv"
@@ -256,6 +263,222 @@ class TestCollapseAndSummarizeCLI(unittest.TestCase):
             md_text = out_md.read_text(encoding="utf-8")
             self.assertIn("shroom3", md_text)
             self.assertIn("G35V", md_text)
+
+    def test_backend_consistency_and_isds_v1_eligibility_firewall(self) -> None:
+        # 1. Legacy v7/v8 CSV without energy_backend passes cleanly as legacy_unspecified
+        legacy_df = pd.DataFrame(
+            [
+                {
+                    "gene": "SHROOM3",
+                    "variant": "G35V",
+                    "system": "shroom3_ctnnb1",
+                    "evaluable": True,
+                    "comavi_tier": "Tier 1",
+                    "comavi_score": 8.4,
+                    "best_plddt": 84.5,
+                    "ddg_binding": -12.06,
+                    "ddg_binding_sd": 0.30,
+                    "isds_v1": 0.888,
+                    "isds_dominant_axis": "binding",
+                }
+            ]
+        )
+        cons_legacy = validate_backend_consistency(legacy_df)
+        self.assertFalse(cons_legacy["mixed"])
+        self.assertEqual(cons_legacy["energy_backend"], "legacy_unspecified")
+        out_legacy = collapse_variant_results(legacy_df)
+        self.assertEqual(out_legacy.iloc[0]["energy_backend"], "legacy_unspecified")
+        self.assertTrue(bool(out_legacy.iloc[0]["isds_v1_eligible"]))
+        self.assertAlmostEqual(out_legacy.iloc[0]["clean_max_isds_v1"], 0.888, places=4)
+
+        # 2. Mixed energy_backend (foldx51 + stab_ddg) raises MixedBackendError by default
+        mixed_backend_df = pd.DataFrame(
+            [
+                {
+                    "gene": "SHROOM3",
+                    "variant": "G35V",
+                    "system": "shroom3_ctnnb1",
+                    "energy_backend": "foldx51",
+                    "evaluable": True,
+                    "comavi_tier": "Tier 1",
+                    "best_plddt": 84.5,
+                    "ddg_binding": -12.06,
+                    "isds_v1": 0.888,
+                    "isds_dominant_axis": "binding",
+                },
+                {
+                    "gene": "SHROOM3",
+                    "variant": "G35V",
+                    "system": "shroom3_dvl2",
+                    "energy_backend": "stab_ddg",
+                    "evaluable": True,
+                    "comavi_tier": "Tier 2",
+                    "best_plddt": 82.0,
+                    "ddg_binding": 3.20,
+                    "isds_v1": 0.750,
+                    "isds_dominant_axis": "binding",
+                },
+            ]
+        )
+        with self.assertRaises(MixedBackendError) as ctx_b:
+            collapse_variant_results(mixed_backend_df)
+        self.assertIn("energy_backend", str(ctx_b.exception))
+        self.assertIn("foldx51", str(ctx_b.exception))
+        self.assertIn("stab_ddg", str(ctx_b.exception))
+        self.assertIn("--allow-mixed-backends", str(ctx_b.exception))
+
+        # 3. Mixed calibration_mode (raw vs uniform_2x_adr0023) raises MixedBackendError
+        mixed_cal_df = pd.DataFrame(
+            [
+                {
+                    "gene": "ZIC3",
+                    "variant": "C253S",
+                    "system": "zic3_monomer",
+                    "energy_backend": "stab_ddg",
+                    "calibration_mode": "raw",
+                    "evaluable": True,
+                    "best_plddt": 91.0,
+                    "ddg_monomer": 1.40,
+                },
+                {
+                    "gene": "ZIC3",
+                    "variant": "H281Y",
+                    "system": "zic3_monomer",
+                    "energy_backend": "stab_ddg",
+                    "calibration_mode": "uniform_2x_adr0023",
+                    "evaluable": True,
+                    "best_plddt": 92.0,
+                    "ddg_monomer": 3.10,
+                },
+            ]
+        )
+        with self.assertRaises(MixedBackendError) as ctx_cal:
+            collapse_variant_results(mixed_cal_df)
+        self.assertIn("calibration_mode", str(ctx_cal.exception))
+        self.assertIn("raw", str(ctx_cal.exception))
+        self.assertIn("uniform_2x_adr0023", str(ctx_cal.exception))
+
+        # 4. Mixed cofactor_mode (apo vs holo_zn) raises MixedBackendError
+        mixed_cof_df = pd.DataFrame(
+            [
+                {
+                    "gene": "ZIC3",
+                    "variant": "C253S",
+                    "system": "zic3_monomer",
+                    "energy_backend": "foldx51",
+                    "cofactor_mode": "apo",
+                    "evaluable": True,
+                    "best_plddt": 91.0,
+                    "ddg_monomer": 2.40,
+                    "isds_v1": 0.720,
+                },
+                {
+                    "gene": "ZIC3",
+                    "variant": "C253S",
+                    "system": "zic3_holo",
+                    "energy_backend": "foldx51",
+                    "cofactor_mode": "holo_zn",
+                    "evaluable": True,
+                    "best_plddt": 91.0,
+                    "ddg_monomer": 6.80,
+                    "isds_v1": 0.910,
+                },
+            ]
+        )
+        with self.assertRaises(MixedBackendError) as ctx_cof:
+            collapse_variant_results(mixed_cof_df)
+        self.assertIn("cofactor_mode", str(ctx_cof.exception))
+        self.assertIn("apo", str(ctx_cof.exception))
+        self.assertIn("holo_zn", str(ctx_cof.exception))
+
+        # 5. allow_mixed_backends=True succeeds, flags mixed_backend_override, and masks clean_max_isds_v1 to NaN
+        overridden = collapse_variant_results(mixed_backend_df, allow_mixed_backends=True)
+        self.assertEqual(len(overridden), 1)
+        self.assertEqual(overridden.iloc[0]["energy_backend"], "mixed")
+        self.assertFalse(bool(overridden.iloc[0]["isds_v1_eligible"]))
+        self.assertIn("mixed_backend_override", overridden.iloc[0]["qc_flags"])
+        self.assertTrue(pd.isna(overridden.iloc[0]["clean_max_isds_v1"]))
+
+        # 6. Uniform stab_ddg and uniform holo_zn collapse cleanly but mask clean_max_isds_v1 to NaN
+        stab_df = pd.DataFrame(
+            [
+                {
+                    "gene": "ZIC3",
+                    "variant": "C253S",
+                    "system": "zic3_monomer",
+                    "energy_backend": "stab_ddg",
+                    "calibration_mode": "uniform_2x_adr0023",
+                    "evaluable": True,
+                    "comavi_tier": "Tier 1",
+                    "best_plddt": 91.0,
+                    "ddg_monomer": 3.40,
+                    "isds_v1": 0.850,  # supplied numerically; firewall MUST mask it
+                    "isds_dominant_axis": "monomer",
+                }
+            ]
+        )
+        out_stab = collapse_variant_results(stab_df)
+        self.assertEqual(out_stab.iloc[0]["energy_backend"], "stab_ddg")
+        self.assertFalse(bool(out_stab.iloc[0]["isds_v1_eligible"]))
+        self.assertTrue(pd.isna(out_stab.iloc[0]["clean_max_isds_v1"]))
+        self.assertAlmostEqual(out_stab.iloc[0]["dominant_ddg"], 3.40, places=2)
+
+        holo_df = pd.DataFrame(
+            [
+                {
+                    "gene": "ZIC3",
+                    "variant": "C253S",
+                    "system": "zic3_holo",
+                    "energy_backend": "foldx51",
+                    "cofactor_mode": "holo_zn",
+                    "evaluable": True,
+                    "comavi_tier": "Tier 1",
+                    "best_plddt": 91.0,
+                    "ddg_monomer": 6.72,
+                    "isds_v1": 0.920,  # supplied numerically; firewall MUST mask it
+                    "isds_dominant_axis": "monomer",
+                }
+            ]
+        )
+        out_holo = collapse_variant_results(holo_df)
+        self.assertEqual(out_holo.iloc[0]["energy_backend"], "foldx51")
+        self.assertFalse(bool(out_holo.iloc[0]["isds_v1_eligible"]))
+        self.assertTrue(pd.isna(out_holo.iloc[0]["clean_max_isds_v1"]))
+
+        # 7. CLI exits with code 2 on mixed backends and code 0 with --allow-mixed-backends
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            in_mixed = root / "mixed.csv"
+            out_mixed = root / "collapsed_mixed.csv"
+            mixed_backend_df.to_csv(in_mixed, index=False)
+
+            err_buf = io.StringIO()
+            with redirect_stderr(err_buf):
+                rc_refused = cli_main(["summarize", "--input", str(in_mixed), "--out", str(out_mixed)])
+            self.assertEqual(rc_refused, 2)
+            self.assertIn("energy_backend", err_buf.getvalue())
+            self.assertFalse(out_mixed.exists())
+
+            out_buf = io.StringIO()
+            with redirect_stdout(out_buf):
+                rc_ok = cli_main(
+                    [
+                        "summarize",
+                        "--input",
+                        str(in_mixed),
+                        "--out",
+                        str(out_mixed),
+                        "--allow-mixed-backends",
+                        "--json",
+                    ]
+                )
+            self.assertEqual(rc_ok, 0)
+            self.assertTrue(out_mixed.is_file())
+            payload = json.loads(out_buf.getvalue())
+            self.assertEqual(payload["records"][0]["energy_backend"], "mixed")
+            self.assertFalse(payload["records"][0]["isds_v1_eligible"])
+            self.assertIsNone(payload["records"][0]["clean_max_isds_v1"])
+            self.assertIn("mixed_backend_override", payload["records"][0]["qc_flags"])
 
 
 class TestEnergyBackends(unittest.TestCase):

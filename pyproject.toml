@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "comavi"
-version = "9.0.0b1"
+version = "9.0.0b2"
 description = "Complex-aware structural and genomic evidence framework for variant interpretation"
 readme = "docs/v8/README.md"
 requires-python = ">=3.11"

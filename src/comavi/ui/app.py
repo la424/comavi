@@ -24,7 +24,7 @@ from ..monomer import (
     fetch_alphafold_monomer,
     run_monomer_evaluation,
 )
-from ..summarize import collapse_variant_results
+from ..summarize import MixedBackendError, collapse_variant_results
 from ..version import ENGINE_VERSION
 from .viewer3d import build_3dmol_html
 
@@ -355,15 +355,30 @@ def summarize_uploaded_results_for_ui(
     df: pd.DataFrame,
     *,
     qc_strict: bool = True,
+    allow_mixed_backends: bool = False,
 ) -> dict[str, Any]:
     """Run PR-2 `collapse_variant_results` and build downloadable CSV/Markdown payloads."""
 
-    collapsed = collapse_variant_results(df, qc_strict=qc_strict)
+    collapsed = collapse_variant_results(
+        df,
+        qc_strict=qc_strict,
+        allow_mixed_backends=allow_mixed_backends,
+    )
     csv_text = collapsed.to_csv(index=False)
     md_text = _dataframe_to_markdown_report(collapsed)
     records = json.loads(collapsed.to_json(orient="records"))
     n_flagged = sum(1 for r in records if str(r.get("qc_flags") or "").strip())
     n_metal = sum(1 for r in records if bool(r.get("metal_coordinating")))
+    detected_backend = (
+        str(collapsed["energy_backend"].iloc[0])
+        if len(collapsed) > 0 and "energy_backend" in collapsed.columns
+        else "legacy_unspecified"
+    )
+    isds_eligible = (
+        bool(collapsed["isds_v1_eligible"].all())
+        if len(collapsed) > 0 and "isds_v1_eligible" in collapsed.columns
+        else True
+    )
     return {
         "collapsed_df": collapsed,
         "records": records,
@@ -373,6 +388,8 @@ def summarize_uploaded_results_for_ui(
         "n_variants": len(collapsed),
         "n_qc_flagged": n_flagged,
         "n_metal_flagged": n_metal,
+        "energy_backend": detected_backend,
+        "isds_v1_eligible": isds_eligible,
         "qc_inspector_rows": build_qc_and_feature_inspector_rows(records),
     }
 
@@ -537,11 +554,31 @@ def render_app() -> None:
             "Strict QC gating (exclude WT-clashed binding & failed |ΔΔG| < 1.96 × SD replicate CIs)",
             value=True,
         )
+        allow_mixed = st.checkbox(
+            "Override: allow mixed backends (suppresses ISDS-v1)",
+            value=False,
+        )
         if uploaded_csv is not None:
             try:
                 raw_df = pd.read_csv(io.BytesIO(uploaded_csv.getvalue()))
-                summary = summarize_uploaded_results_for_ui(raw_df, qc_strict=qc_strict)
+                summary = summarize_uploaded_results_for_ui(
+                    raw_df,
+                    qc_strict=qc_strict,
+                    allow_mixed_backends=allow_mixed,
+                )
                 st.session_state["comavi_last_qc_rows"] = summary["qc_inspector_rows"]
+
+                if summary["isds_v1_eligible"]:
+                    st.info(
+                        f"Detected backend: `{summary['energy_backend']}` | "
+                        f"`isds_v1_eligible = True` (canonical ISDS-v1 enabled)"
+                    )
+                else:
+                    st.warning(
+                        f"Detected backend: `{summary['energy_backend']}` | "
+                        f"`isds_v1_eligible = False` (ISDS-v1 eligibility firewall active: "
+                        "`clean_max_isds_v1` masked to NaN)"
+                    )
 
                 m1, m2, m3, m4 = st.columns(4)
                 m1.metric("Input rows", summary["n_input_rows"])
@@ -563,6 +600,10 @@ def render_app() -> None:
                     data=summary["markdown_text"],
                     file_name="comavi_collapsed_summary.md",
                     mime="text/markdown",
+                )
+            except MixedBackendError as exc:
+                st.error(
+                    f"Mixed backend / calibration / cofactor collision blocked: {exc}"
                 )
             except Exception as exc:
                 st.error(f"Failed to collapse uploaded CSV: {exc}")

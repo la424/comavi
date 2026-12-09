@@ -1158,6 +1158,14 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Disable strict QC gating (do not exclude WT-clash binding or failed replicate CI axes)",
     )
+    sum_cmd.add_argument(
+        "--allow-mixed-backends",
+        action="store_true",
+        help=(
+            "Override single-backend/calibration/cofactor consistency check "
+            "(flags mixed_backend_override in qc_flags and suppresses clean_max_isds_v1)"
+        ),
+    )
     sum_cmd.add_argument("--json", action="store_true", help="Print collapsed summary JSON to stdout")
 
     # --- COMAVI v9 PR-3 commands ---
@@ -2378,17 +2386,24 @@ def _run_v9_features(args: argparse.Namespace) -> int:
 def _run_v9_summarize(args: argparse.Namespace) -> int:
     import pandas as pd
 
-    from .summarize import collapse_variant_results, write_collapsed_summary
+    from .summarize import MixedBackendError, collapse_variant_results, write_collapsed_summary
 
     try:
         df = pd.read_csv(args.input_csv)
-        collapsed = collapse_variant_results(df, qc_strict=not args.no_qc_strict)
+        collapsed = collapse_variant_results(
+            df,
+            qc_strict=not args.no_qc_strict,
+            allow_mixed_backends=bool(getattr(args, "allow_mixed_backends", False)),
+        )
         written = write_collapsed_summary(
             collapsed,
             args.out_csv,
             json_path=args.json_out,
             markdown_path=args.md_out,
         )
+    except MixedBackendError as exc:
+        print(f"comavi summarize refused (mixed backend/mode): {exc}", file=sys.stderr)
+        return 2
     except Exception as exc:
         print(f"comavi summarize failed: {exc}", file=sys.stderr)
         return 1

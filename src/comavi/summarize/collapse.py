@@ -29,6 +29,149 @@ _AXIS_NORMALIZE = {
     "protein_protein_binding": "protein_protein_binding",
 }
 
+_ISDS_V1_INELIGIBLE_BACKENDS = frozenset({"stab_ddg", "geometry_only"})
+
+
+class MixedBackendError(ValueError):
+    """Raised when a results table mixes incompatible energy backends, calibration modes, or cofactor modes."""
+
+
+def _norm_meta_token(val: Any, *, normalize_hyphens: bool = False) -> str | None:
+    if val is None:
+        return None
+    try:
+        if pd.isna(val):
+            return None
+    except (TypeError, ValueError):
+        pass
+    s = str(val).strip().lower()
+    if not s or s in ("nan", "none"):
+        return None
+    if normalize_hyphens:
+        s = s.replace("-", "_")
+    return s
+
+
+def _extract_backend_series(df: pd.DataFrame) -> list[str | None]:
+    has_eb = "energy_backend" in df.columns
+    has_b = "backend" in df.columns
+    if not has_eb and not has_b:
+        return [None] * len(df)
+    out: list[str | None] = []
+    for idx in range(len(df)):
+        eb_v = _norm_meta_token(df["energy_backend"].iloc[idx], normalize_hyphens=True) if has_eb else None
+        b_v = _norm_meta_token(df["backend"].iloc[idx], normalize_hyphens=True) if has_b else None
+        out.append(eb_v if eb_v is not None else b_v)
+    return out
+
+
+def validate_backend_consistency(
+    df: pd.DataFrame,
+    *,
+    allow_mixed_backends: bool = False,
+) -> dict[str, Any]:
+    """Validate that a results table uses a single consistent backend, calibration, and cofactor mode.
+
+    Inspects optional columns ``energy_backend`` (or alias ``backend``), ``calibration_mode``,
+    and ``cofactor_mode`` (case-insensitive, ignoring NaN/blank). Legacy tables omitting
+    ``energy_backend`` are treated cleanly as uniform ``"legacy_unspecified"``.
+    """
+
+    if df is None or len(df) == 0:
+        return {
+            "mixed": False,
+            "energy_backend": "legacy_unspecified",
+            "calibration_mode": "",
+            "cofactor_mode": "",
+            "conflicts": {},
+        }
+
+    conflicts: dict[str, dict[str, int]] = {}
+
+    # 1. energy_backend (or alias backend)
+    backend_vals = [v for v in _extract_backend_series(df) if v is not None]
+    backend_counts: dict[str, int] = {}
+    for v in backend_vals:
+        backend_counts[v] = backend_counts.get(v, 0) + 1
+    if len(backend_counts) > 1:
+        conflicts["energy_backend"] = backend_counts
+    resolved_backend = (
+        "mixed"
+        if len(backend_counts) > 1
+        else (next(iter(backend_counts)) if len(backend_counts) == 1 else "legacy_unspecified")
+    )
+
+    # 2. calibration_mode & cofactor_mode
+    resolved_meta: dict[str, str] = {}
+    for col in ("calibration_mode", "cofactor_mode"):
+        counts: dict[str, int] = {}
+        if col in df.columns:
+            for raw in df[col]:
+                tok = _norm_meta_token(raw, normalize_hyphens=False)
+                if tok is not None:
+                    counts[tok] = counts.get(tok, 0) + 1
+        if len(counts) > 1:
+            conflicts[col] = counts
+            resolved_meta[col] = "mixed"
+        elif len(counts) == 1:
+            resolved_meta[col] = next(iter(counts))
+        else:
+            resolved_meta[col] = ""
+
+    if conflicts and not allow_mixed_backends:
+        parts = []
+        for col, cmap in conflicts.items():
+            detail = ", ".join(
+                f"{val!r} ({cnt} {'row' if cnt == 1 else 'rows'})"
+                for val, cnt in sorted(cmap.items())
+            )
+            parts.append(f"{col}: {detail}")
+        raise MixedBackendError(
+            "Refusing to collapse mixed energetic scoring regimes — "
+            + "; ".join(parts)
+            + ". Summarize each backend/calibration/cofactor mode separately, "
+            "or pass --allow-mixed-backends (which flags mixed_backend_override "
+            "and suppresses clean_max_isds_v1)."
+        )
+
+    return {
+        "mixed": bool(conflicts),
+        "energy_backend": resolved_backend,
+        "calibration_mode": resolved_meta["calibration_mode"],
+        "cofactor_mode": resolved_meta["cofactor_mode"],
+        "conflicts": conflicts,
+    }
+
+
+def _row_isds_v1_eligible(row: pd.Series, *, table_mixed: bool = False) -> bool:
+    """Enforce the ISDS-v1 eligibility firewall on a single input row."""
+
+    if table_mixed:
+        return False
+    if "isds_v1_eligible" in row.index:
+        raw_elig = row.get("isds_v1_eligible")
+        if raw_elig is not None and not (isinstance(raw_elig, float) and math.isnan(raw_elig)):
+            try:
+                is_na = pd.isna(raw_elig)
+            except (TypeError, ValueError):
+                is_na = False
+            if not is_na and str(raw_elig).strip() != "":
+                if not _sb(raw_elig):
+                    return False
+
+    backend = _norm_meta_token(
+        row.get("energy_backend", row.get("backend")),
+        normalize_hyphens=True,
+    )
+    if backend in _ISDS_V1_INELIGIBLE_BACKENDS:
+        return False
+
+    cofactor = _norm_meta_token(row.get("cofactor_mode"))
+    if cofactor == "holo_zn":
+        return False
+
+    return True
+
 
 def _sf(val: Any) -> float | None:
     if val is None or (isinstance(val, float) and math.isnan(val)):
@@ -196,15 +339,22 @@ def collapse_variant_results(
     df: pd.DataFrame,
     *,
     qc_strict: bool = True,
+    allow_mixed_backends: bool = False,
 ) -> pd.DataFrame:
     """Collapse any variant x system COMAVI table to 1 clean QC-gated row per variant.
 
     Works identically on monomer-only and multi-system multimer tables for any gene set.
+    Enforces single-backend/calibration/cofactor consistency (fail-closed via
+    ``MixedBackendError`` unless ``allow_mixed_backends=True``) and the ``ISDS-v1``
+    eligibility firewall (masking ``clean_max_isds_v1`` to ``NaN`` for ``stab_ddg``,
+    ``geometry_only``, ``holo_zn``, explicit ``isds_v1_eligible=False``, or mixed tables).
     """
 
     out_cols = [
         "gene",
         "variant",
+        "energy_backend",
+        "isds_v1_eligible",
         "evaluation_scope",
         "n_systems_evaluated",
         "n_systems_evaluable",
@@ -223,6 +373,10 @@ def collapse_variant_results(
     ]
     if df is None or len(df) == 0:
         return pd.DataFrame(columns=out_cols)
+
+    consistency = validate_backend_consistency(df, allow_mixed_backends=allow_mixed_backends)
+    table_mixed = bool(consistency["mixed"])
+    table_backend = str(consistency["energy_backend"])
 
     work = df.copy()
     if "gene" not in work.columns:
@@ -278,13 +432,21 @@ def collapse_variant_results(
         all_passing_axes: list[dict[str, Any]] = []
         all_flags: list[str] = []
         clean_isds_vals: list[float] = []
+        row_elig_flags: list[bool] = []
         metal_any = False
         motifs_seen: list[str] = []
         breakdown: list[dict[str, Any]] = []
 
+        if table_mixed:
+            all_flags.append("mixed_backend_override")
+
         for _, row in grp.iterrows():
             sys_name = str(row.get("system", row.get("system_id", "monomer")) or "monomer")
             axes_ok, row_flags, row_clean_isds = _extract_row_axes_and_qc(row, qc_strict=qc_strict)
+            row_elig = _row_isds_v1_eligible(row, table_mixed=table_mixed)
+            row_elig_flags.append(row_elig)
+            if not row_elig:
+                row_clean_isds = None
             all_passing_axes.extend(axes_ok)
             for fl in row_flags:
                 if fl not in all_flags:
@@ -313,12 +475,18 @@ def collapse_variant_results(
                     "system": sys_name,
                     "tier": _canonical_tier_label(row.get("comavi_tier", row.get("min_tier", row.get("tier")))),
                     "clean_isds_v1": round(row_clean_isds, 4) if row_clean_isds is not None else None,
+                    "isds_v1_eligible": row_elig,
                     "dominant_axis": best_sys_ax["axis"] if best_sys_ax else "none",
                     "dominant_ddg": round(best_sys_ax["ddg"], 3) if best_sys_ax else None,
                 }
             )
 
-        clean_max_isds = round(max(clean_isds_vals), 4) if clean_isds_vals else None
+        variant_isds_eligible = bool(not table_mixed and any(row_elig_flags))
+        clean_max_isds = (
+            round(max(clean_isds_vals), 4)
+            if (variant_isds_eligible and clean_isds_vals)
+            else float("nan")
+        )
 
         # Choose dominant passing energetic axis across all systems by max |ddg|
         # (only when at least one system is structurally evaluable)
@@ -338,6 +506,8 @@ def collapse_variant_results(
             {
                 "gene": gene_norm,
                 "variant": var_key,
+                "energy_backend": table_backend,
+                "isds_v1_eligible": variant_isds_eligible,
                 "evaluation_scope": eval_scope,
                 "n_systems_evaluated": n_eval_total,
                 "n_systems_evaluable": n_evaluable,

@@ -16,6 +16,7 @@ import pandas as pd
 
 from comavi.backends import MissingBackendDependencyError, StaBddGBackend
 from comavi.cli import main as cli_main
+from comavi.summarize import MixedBackendError
 from comavi.ui import (
     SUPPORTED_METAL_RESNAMES,
     UI_INSTALL_HINT,
@@ -77,10 +78,10 @@ class TestUIHelpersAndCLI(unittest.TestCase):
     """Tests for PR-3 UI helper functions, Tab 1-4 data builders, and `comavi ui` CLI."""
 
     def test_version_and_optional_ui_extra_declared(self) -> None:
-        self.assertEqual(ENGINE_VERSION, "9.0.0b1")
+        self.assertEqual(ENGINE_VERSION, "9.0.0b2")
         pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
         text = pyproject.read_text(encoding="utf-8")
-        self.assertIn('version = "9.0.0b1"', text)
+        self.assertIn('version = "9.0.0b2"', text)
         self.assertIn("ui = [", text)
         self.assertIn('"streamlit>=1.36,<2"', text)
         self.assertTrue(get_ui_app_path().is_file())
@@ -184,10 +185,25 @@ class TestUIHelpersAndCLI(unittest.TestCase):
         self.assertEqual(strict_summary["n_input_rows"], 2)
         self.assertEqual(strict_summary["n_variants"], 1)
         self.assertEqual(strict_summary["n_qc_flagged"], 1)
+        self.assertEqual(strict_summary["energy_backend"], "legacy_unspecified")
+        self.assertTrue(strict_summary["isds_v1_eligible"])
         self.assertAlmostEqual(strict_summary["records"][0]["clean_max_isds_v1"], 0.888, places=4)
         self.assertIn("partner_breakdown", strict_summary["csv_text"])
         self.assertIn("G35V", strict_summary["markdown_text"])
         self.assertEqual(strict_summary["qc_inspector_rows"][0]["overall_qc"], "fail")
+
+        # Tab 2 mixed-backend guardrail raises MixedBackendError by default and suppresses ISDS-v1 on override
+        mixed_df = raw_df.copy()
+        mixed_df["energy_backend"] = ["foldx51", "stab_ddg"]
+        with self.assertRaises(MixedBackendError):
+            summarize_uploaded_results_for_ui(mixed_df, qc_strict=True)
+        overridden_ui = summarize_uploaded_results_for_ui(
+            mixed_df, qc_strict=True, allow_mixed_backends=True
+        )
+        self.assertEqual(overridden_ui["energy_backend"], "mixed")
+        self.assertFalse(overridden_ui["isds_v1_eligible"])
+        self.assertIsNone(overridden_ui["records"][0]["clean_max_isds_v1"])
+        self.assertIn("mixed_backend_override", overridden_ui["records"][0]["qc_flags"])
 
         # Tab 4 backend registry
         reg_rows = build_backend_registry_table()

@@ -1,7 +1,7 @@
-# COMAVI v9.0.0b1 Release Notes (`9.0.0a1` → `9.0.0b1`)
+# COMAVI v9.0.0b2 Release Notes (`9.0.0a1` → `9.0.0b2`)
 
 **Branch:** `comavi-v9`  
-**Release:** `9.0.0b1` (Beta 1 — Feature-Complete v9 Workbench, QC Gates, ADR 0022 Holo-Zn, ADR 0023 MIT Neural Backend, and 3Dmol.js UI)  
+**Release:** `9.0.0b2` (Beta 2 — Single-Backend Consistency & ISDS-v1 Firewall on top of Feature-Complete v9 Workbench, QC Gates, ADR 0022 Holo-Zn, ADR 0023 MIT Neural Backend, and 3Dmol.js UI)  
 **Frozen v7/v8 Compatibility:** `docs/v8/frozen_v7_paths.json`, `scripts/comavi_v7/`, `reference_outputs/`, `results/v8/`, and canonical FoldX 5.1 `ISDS-v1` remain **100% unmodified** (verified by `scripts/verify_frozen_v7_boundary.py` and `310/310` v8 regression tests).
 
 ---
@@ -53,3 +53,12 @@
   - Wired `COMAVI_OPEN_DDG_PYTHON` / `../venv-open-ddg/bin/python` auto-discovery for `stab_ddg` and an opt-in `holo_zn` checkbox (displaying the `ADR 0022` `Z2-Scoped` advisory) for `foldx51` in Tab 1.
 - **Zero-FoldX Spaces / Docker Lite Scaffold (`deploy/spaces/`):**
   - Added `deploy/spaces/Dockerfile` and `deploy/spaces/README.md` to deploy `comavi ui --port 7860 --headless` with zero proprietary FoldX dependencies and optional MIT open-neural sidecar support.
+
+### PR-7 (`9.0.0b2`) — Fail-Closed Single-Backend Consistency & `ISDS-v1` Eligibility Firewall
+- **Single-Backend / Calibration / Cofactor Validator (`src/comavi/summarize/collapse.py`):**
+  - Added `MixedBackendError` and `validate_backend_consistency(...)` at the entry of `collapse_variant_results(...)`, refusing to silently mix heterogeneous `energy_backend` (or `backend`), `calibration_mode`, or `cofactor_mode` rows unless explicitly overridden (`allow_mixed_backends=True`, which appends `mixed_backend_override` to `qc_flags` and suppresses `clean_max_isds_v1` to `NaN`). Legacy v7/v8 CSVs without `energy_backend` pass cleanly as `"legacy_unspecified"`.
+- **`ISDS-v1` Eligibility Firewall:**
+  - Enforced across `collapse_variant_results(...)`: rows with `isds_v1_eligible=False`, `energy_backend ∈ {"stab_ddg", "geometry_only"}`, `cofactor_mode="holo_zn"`, or mixed-backend overrides are strictly excluded from `clean_max_isds_v1` (masked to `NaN`), and collapsed tables emit self-documenting `energy_backend` and `isds_v1_eligible` columns.
+- **CLI & UI Integration:**
+  - `comavi summarize` adds `--allow-mixed-backends` and exits with code `2` + diagnostic stderr message on `MixedBackendError`.
+  - Streamlit Tab 2 displays detected `energy_backend` / `isds_v1_eligible` badges, catches `MixedBackendError` cleanly with a clear error banner, and provides an unchecked-by-default mixed-backend override checkbox.
