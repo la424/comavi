@@ -194,7 +194,7 @@ class TestCollapseAndSummarizeCLI(unittest.TestCase):
         self.assertEqual(len(out.columns), 19)
 
     def test_cli_summarize_end_to_end_and_version(self) -> None:
-        self.assertEqual(ENGINE_VERSION, "9.0.0b2")
+        self.assertEqual(ENGINE_VERSION, "9.0.0b3")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             in_csv = root / "raw.csv"

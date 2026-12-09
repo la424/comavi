@@ -397,6 +397,54 @@ def _dataframe_to_markdown_report(collapsed_df: pd.DataFrame) -> str:
     return "# COMAVI Collapsed Variant Summary\n\n" + hdr + sep + "".join(body)
 
 
+def format_tab1_preview_dataframe(
+    records: Sequence[dict[str, Any]],
+    *,
+    backend_name: str = "geometry_only",
+) -> pd.DataFrame:
+    """Order high-signal monomer columns first and suppress redundant/all-None multimer columns."""
+
+    df = pd.DataFrame(list(records))
+    if df.empty:
+        return df
+
+    # Drop redundant scope_interpretation (already shown in the Tab 1 blue banner & full CSV download)
+    if "scope_interpretation" in df.columns:
+        df = df.drop(columns=["scope_interpretation"])
+
+    # Drop all-None/all-NaN multimer columns in monomer-only preview
+    drop_multimer = [
+        c
+        for c in df.columns
+        if (c.startswith("complex_fold_") or c.startswith("binding_")) and df[c].isna().all()
+    ]
+    if drop_multimer:
+        df = df.drop(columns=drop_multimer)
+
+    bname = (backend_name or "").strip().lower().replace("-", "_")
+    priority = [
+        "variant_id",
+        "plddt",
+        "comavi_tier",
+        "comavi_score",
+        "monomer_ddg",
+    ]
+    if bname == "stab_ddg":
+        priority.extend(["raw_ddg", "calibrated_ddg"])
+    priority.extend(
+        [
+            "metal_coordinating",
+            "metal_flag_source",
+            "idr_functional_motifs",
+            "status",
+        ]
+    )
+
+    ordered = [c for c in priority if c in df.columns]
+    remaining = [c for c in df.columns if c not in ordered]
+    return df[ordered + remaining]
+
+
 def summarize_uploaded_results_for_ui(
     df: pd.DataFrame,
     *,
@@ -405,6 +453,7 @@ def summarize_uploaded_results_for_ui(
 ) -> dict[str, Any]:
     """Run PR-2 `collapse_variant_results` and build downloadable CSV/Markdown payloads."""
 
+    has_metal_col = "metal_coordinating" in df.columns and bool(df["metal_coordinating"].notna().any())
     collapsed = collapse_variant_results(
         df,
         qc_strict=qc_strict,
@@ -434,6 +483,8 @@ def summarize_uploaded_results_for_ui(
         "n_variants": len(collapsed),
         "n_qc_flagged": n_flagged,
         "n_metal_flagged": n_metal,
+        "has_metal_coordinating_column": has_metal_col,
+        "metal_metric_display": int(n_metal) if has_metal_col else "N/A (not in CSV)",
         "energy_backend": detected_backend,
         "isds_v1_eligible": isds_eligible,
         "qc_inspector_rows": build_qc_and_feature_inspector_rows(records),
@@ -564,7 +615,17 @@ def render_app() -> None:
                     st.caption(res["fetch_note"])
                 for adv in res["advisories"]:
                     st.warning(adv)
-                st.dataframe(pd.DataFrame(res["records"]), use_container_width=True)
+                preview_df = format_tab1_preview_dataframe(
+                    res["records"], backend_name=res["backend_name"]
+                )
+                st.dataframe(preview_df, hide_index=True, use_container_width=True)
+                full_csv = pd.DataFrame(res["records"]).to_csv(index=False)
+                st.download_button(
+                    "Download Full Monomer CSV",
+                    data=full_csv,
+                    file_name=f"comavi_monomer_{gene_in.strip().lower() or 'results'}.csv",
+                    mime="text/csv",
+                )
             except Exception as exc:
                 st.error(f"Monomer evaluation error: {exc}")
 
@@ -630,9 +691,24 @@ def render_app() -> None:
                 m1.metric("Input rows", summary["n_input_rows"])
                 m2.metric("Collapsed variants", summary["n_variants"])
                 m3.metric("QC-flagged variants", summary["n_qc_flagged"])
-                m4.metric("Metal-coordinating", summary["n_metal_flagged"])
+                m4.metric("Metal-coordinating", summary["metal_metric_display"])
 
-                st.dataframe(summary["collapsed_df"], use_container_width=True)
+                filt_df = summary["collapsed_df"].copy()
+                f1, f2, f3 = st.columns([2, 2, 1])
+                all_genes = sorted(str(g) for g in filt_df["gene"].dropna().unique()) if "gene" in filt_df.columns else []
+                sel_genes = f1.multiselect("Filter by Gene", options=all_genes, default=[])
+                all_tiers = sorted(str(t) for t in filt_df["best_tier"].dropna().unique()) if "best_tier" in filt_df.columns else []
+                sel_tiers = f2.multiselect("Filter by Best Tier", options=all_tiers, default=[])
+                qc_only = f3.checkbox("QC-flagged only", value=False)
+
+                if sel_genes and "gene" in filt_df.columns:
+                    filt_df = filt_df[filt_df["gene"].astype(str).isin(sel_genes)]
+                if sel_tiers and "best_tier" in filt_df.columns:
+                    filt_df = filt_df[filt_df["best_tier"].astype(str).isin(sel_tiers)]
+                if qc_only and "qc_flags" in filt_df.columns:
+                    filt_df = filt_df[filt_df["qc_flags"].fillna("").astype(str).str.strip() != ""]
+
+                st.dataframe(filt_df, hide_index=True, use_container_width=True)
 
                 dl1, dl2 = st.columns(2)
                 dl1.download_button(

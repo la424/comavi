@@ -27,7 +27,9 @@ from comavi.ui import (
     build_qc_and_feature_inspector_rows,
     build_streamlit_launch_command,
     detect_sidecar_open_ddg_python,
+    format_tab1_preview_dataframe,
     get_ui_app_path,
+    is_streamlit_available,
     parse_variant_list_text,
     run_monomer_triage_for_ui,
     summarize_uploaded_results_for_ui,
@@ -80,10 +82,10 @@ class TestUIHelpersAndCLI(unittest.TestCase):
     """Tests for PR-3 UI helper functions, Tab 1-4 data builders, and `comavi ui` CLI."""
 
     def test_version_and_optional_ui_extra_declared(self) -> None:
-        self.assertEqual(ENGINE_VERSION, "9.0.0b2")
+        self.assertEqual(ENGINE_VERSION, "9.0.0b3")
         pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
         text = pyproject.read_text(encoding="utf-8")
-        self.assertIn('version = "9.0.0b2"', text)
+        self.assertIn('version = "9.0.0b3"', text)
         self.assertIn("ui = [", text)
         self.assertIn('"streamlit>=1.36,<2"', text)
         self.assertTrue(get_ui_app_path().is_file())
@@ -287,12 +289,18 @@ class TestUIHelpersAndCLI(unittest.TestCase):
         self.assertIn("radius: 1.2", html_plddt)
         for metal in SUPPORTED_METAL_RESNAMES:
             self.assertIn(f'"{metal}"', html_plddt)
-        # AlphaFold pLDDT 4-band colors + offline fallback notice
+        # AlphaFold pLDDT 4-band colors + offline fallback notice + responsive full width & auto-zoom
         self.assertIn("#0053D6", html_plddt)
         self.assertIn("#65CBF3", html_plddt)
         self.assertIn("#FFDB13", html_plddt)
         self.assertIn("#FF7D45", html_plddt)
         self.assertIn("3Dmol.js viewer unavailable offline", html_plddt)
+        self.assertIn(".comavi-viewer-wrap { width: 100%;", html_plddt)
+        self.assertIn('window.addEventListener("resize"', html_plddt)
+        self.assertIn("viewer.zoomTo({ chain: chainId, resi: resiList }", html_plddt)
+        self.assertIn("viewer.zoom(0.85);", html_plddt)
+        self.assertIn("Zoom to mutations", html_plddt)
+        self.assertIn("Reset full view", html_plddt)
 
         # mmCIF format + chain color mode
         cif_text = "data_test\n_atom_site.group_PDB ATOM\n"
@@ -382,6 +390,81 @@ class TestUIHelpersAndCLI(unittest.TestCase):
         self.assertIn("start with a letter", str(ctx_zero.exception))
         with self.assertRaises(ValueError):
             validate_uniprot_accession("BAD")
+
+    def test_tab1_preview_ordering_and_tab2_missing_metal_metric(self) -> None:
+        # Tab 1 preview puts high-signal columns first and drops all-None multimer & scope_interpretation cols
+        stab_rows = [
+            {
+                "scope_interpretation": "Monomer-only evaluation...",
+                "complex_fold_ddg": None,
+                "complex_fold_sd": None,
+                "binding_ddg": None,
+                "binding_sd": None,
+                "variant_id": "ZIC3_H286R",
+                "plddt": 72.5,
+                "monomer_ddg": 3.1014,
+                "raw_ddg": 1.5507,
+                "calibrated_ddg": 3.1014,
+                "metal_coordinating": True,
+                "metal_flag_source": "apo_cys_his_cluster",
+                "idr_functional_motifs": "",
+                "status": "ok",
+            }
+        ]
+        prev = format_tab1_preview_dataframe(stab_rows, backend_name="stab_ddg")
+        self.assertNotIn("scope_interpretation", prev.columns)
+        self.assertNotIn("complex_fold_ddg", prev.columns)
+        self.assertNotIn("binding_ddg", prev.columns)
+        self.assertEqual(
+            list(prev.columns[:9]),
+            [
+                "variant_id",
+                "plddt",
+                "monomer_ddg",
+                "raw_ddg",
+                "calibrated_ddg",
+                "metal_coordinating",
+                "metal_flag_source",
+                "idr_functional_motifs",
+                "status",
+            ],
+        )
+
+        # Tab 2 metric reports "N/A (not in CSV)" when metal_coordinating column is absent vs integer when present
+        legacy_no_metal = pd.DataFrame(
+            [
+                {
+                    "gene": "SHROOM3",
+                    "variant": "G35V",
+                    "system": "shroom3_ctnnb1",
+                    "evaluable": True,
+                    "comavi_tier": "Tier 1",
+                    "best_plddt": 84.5,
+                    "ddg_binding": -12.06,
+                    "ddg_binding_sd": 0.30,
+                    "isds_v1": 0.888,
+                    "isds_dominant_axis": "binding",
+                }
+            ]
+        )
+        summ_no_metal = summarize_uploaded_results_for_ui(legacy_no_metal, qc_strict=True)
+        self.assertFalse(summ_no_metal["has_metal_coordinating_column"])
+        self.assertEqual(summ_no_metal["metal_metric_display"], "N/A (not in CSV)")
+
+        with_metal = legacy_no_metal.copy()
+        with_metal["metal_coordinating"] = [True]
+        summ_with_metal = summarize_uploaded_results_for_ui(with_metal, qc_strict=True)
+        self.assertTrue(summ_with_metal["has_metal_coordinating_column"])
+        self.assertEqual(summ_with_metal["metal_metric_display"], 1)
+
+    def test_streamlit_apptest_renders_all_four_tabs_cleanly(self) -> None:
+        if not is_streamlit_available():
+            self.skipTest("optional streamlit extra not installed in this environment")
+        from streamlit.testing.v1 import AppTest
+
+        at = AppTest.from_file(str(get_ui_app_path())).run(timeout=20)
+        self.assertEqual(len(at.exception), 0, f"Unexpected AppTest exception: {at.exception}")
+        self.assertEqual(len(at.tabs), 4)
 
 
 if __name__ == "__main__":

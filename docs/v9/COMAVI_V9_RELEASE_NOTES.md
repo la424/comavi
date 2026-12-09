@@ -1,7 +1,7 @@
-# COMAVI v9.0.0b2 Release Notes (`9.0.0a1` → `9.0.0b2`)
+# COMAVI v9.0.0b3 Release Notes (`9.0.0a1` → `9.0.0b3`)
 
 **Branch:** `comavi-v9`  
-**Release:** `9.0.0b2` (Beta 2 — Single-Backend Consistency & ISDS-v1 Firewall on top of Feature-Complete v9 Workbench, QC Gates, ADR 0022 Holo-Zn, ADR 0023 MIT Neural Backend, and 3Dmol.js UI)  
+**Release:** `9.0.0b3` (Beta 3 — Live-Tested 3Dmol.js & Workbench UX Polish on top of Feature-Complete v9 Workbench, QC Gates, ADR 0022 Holo-Zn, ADR 0023 MIT Neural Backend, and Single-Backend Firewall)  
 **Frozen v7/v8 Compatibility:** `docs/v8/frozen_v7_paths.json`, `scripts/comavi_v7/`, `reference_outputs/`, `results/v8/`, and canonical FoldX 5.1 `ISDS-v1` remain **100% unmodified** (verified by `scripts/verify_frozen_v7_boundary.py` and `310/310` v8 regression tests).
 
 ---
@@ -62,3 +62,10 @@
 - **CLI & UI Integration:**
   - `comavi summarize` adds `--allow-mixed-backends` and exits with code `2` + diagnostic stderr message on `MixedBackendError`.
   - Streamlit Tab 2 displays detected `energy_backend` / `isds_v1_eligible` badges, catches `MixedBackendError` cleanly with a clear error banner, and provides an unchecked-by-default mixed-backend override checkbox.
+
+### `9.0.0b3` Polish — Responsive 3Dmol.js Auto-Zoom, Tab 1/2 Cleanup & v9 CI
+- **3Dmol.js Viewer (`src/comavi/ui/viewer3d.py`):** Full responsive width (`width: 100%`) with resize handling, automatic camera centering on mutated residue selection (`zoomTo` + `zoom(0.85)`), and overlay `Zoom to mutations` / `Reset full view` buttons.
+- **Tab 1 & Tab 2 Workbench UX (`src/comavi/ui/app.py`, `src/comavi/features/metal.py`):**
+  - High-signal Tab 1 column ordering (`format_tab1_preview_dataframe`) dropping all-`None` multimer columns and redundant `scope_interpretation` from the on-screen preview (retained in full CSV export), plus live `AFDBFetchResult` `.cif` → `stab_ddg` compatibility and leading-`0` UniProt accession validation.
+  - Tab 2 reports `"N/A (not in CSV)"` when `metal_coordinating` is absent from legacy CSVs, adds interactive Gene / Best Tier / QC-flagged quick filters, and refines neutral (`|ΔΔG| < 1.0`) replicate-CI warnings (reducing CHD cohort QC flags from `87/144` to `30/144`).
+  - Updated apo metal cluster advisory to backend-neutral copy (`"apo FoldX and neural ΔΔG models may underestimate destabilization"`) and added `.github/workflows/v9.yml`.

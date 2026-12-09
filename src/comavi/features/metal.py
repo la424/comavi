@@ -229,7 +229,7 @@ def detect_metal_coordination(
                 advisory=(
                     f"Unmodeled Zn²⁺/metal pocket suspected in apo structure: {resname}{resseq} "
                     f"clusters within {apo_cluster_cutoff:.1f} Å of {len(partners)} CYS/HIS "
-                    f"ligands ({partner_list}); apo FoldX may underestimate destabilization."
+                    f"ligands ({partner_list}); apo FoldX and neural ΔΔG models may underestimate destabilization."
                 ),
                 details={"hetatm_metal_count": 0, "apo_partner_count": len(partners)},
             )

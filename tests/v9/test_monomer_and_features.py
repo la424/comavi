@@ -136,6 +136,10 @@ class TestMonomerAndFeatures(unittest.TestCase):
             self.assertIn("apo_cys_his_cluster", ann_c253.metal_flag_source)
             self.assertIn("uniprot_metal_binding", ann_c253.metal_flag_source)
             self.assertIsNotNone(ann_c253.metal_advisory)
+            self.assertIn(
+                "apo FoldX and neural ΔΔG models may underestimate destabilization",
+                ann_c253.metal_advisory,
+            )
 
             # Apo H281Y -> flagged as metal coordinating
             ann_h281 = annotate_variant_features(
@@ -226,7 +230,7 @@ class TestMonomerAndFeatures(unittest.TestCase):
             self.assertEqual(by_pos[0].qc_construct_status, "out_of_construct")
 
     def test_cli_run_monomer_and_features_and_version(self) -> None:
-        self.assertEqual(ENGINE_VERSION, "9.0.0b2")
+        self.assertEqual(ENGINE_VERSION, "9.0.0b3")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             pdb = root / "zic3_apo.pdb"

@@ -141,9 +141,13 @@ def build_3dmol_html(
 <head>
 <meta charset="utf-8" />
 <style>
-  body {{ margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #ffffff; }}
-  .comavi-viewer-wrap {{ width: {w}px; max-width: 100%; border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; }}
-  .comavi-viewer-canvas {{ position: relative; width: 100%; height: {h}px; background: #FFFFFF; }}
+  html, body {{ width: 100%; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #ffffff; }}
+  .comavi-viewer-wrap {{ width: 100%; box-sizing: border-box; border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden; background: #FFFFFF; }}
+  .comavi-viewer-stage {{ position: relative; width: 100%; height: {h}px; background: #FFFFFF; }}
+  .comavi-viewer-canvas {{ position: relative; width: 100%; height: 100%; background: #FFFFFF; }}
+  .comavi-viewer-controls {{ position: absolute; top: 10px; right: 10px; z-index: 20; display: flex; gap: 6px; }}
+  .comavi-viewer-btn {{ background: rgba(255, 255, 255, 0.92); color: #0F172A; border: 1px solid #CBD5E1; border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }}
+  .comavi-viewer-btn:hover {{ background: #F1F5F9; border-color: #94A3B8; }}
   .comavi-viewer-legend {{ font-size: 12px; color: #334155; padding: 6px 10px; background: #F8FAFC; border-top: 1px solid #E2E8F0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }}
   .comavi-offline-fallback {{ display: none; padding: 18px; color: #7C2D12; background: #FFF7ED; font-size: 13px; line-height: 1.5; }}
 </style>
@@ -151,11 +155,17 @@ def build_3dmol_html(
 </head>
 <body>
 <div class="comavi-viewer-wrap">
-  <div id="{container_id}" class="comavi-viewer-canvas">
-    <div id="{container_id}-fallback" class="comavi-offline-fallback">
-      <strong>3Dmol.js viewer unavailable offline.</strong>
-      Unable to load <code>{THREEDMOL_CDN_URL}</code> (offline mode or blocked CDN).
-      All structural coordinates, QC gates, and tabular variant annotations remain fully available in COMAVI.
+  <div class="comavi-viewer-stage">
+    <div class="comavi-viewer-controls">
+      <button id="{container_id}-zoom-mut" type="button" class="comavi-viewer-btn">Zoom to mutations</button>
+      <button id="{container_id}-reset-view" type="button" class="comavi-viewer-btn">Reset full view</button>
+    </div>
+    <div id="{container_id}" class="comavi-viewer-canvas">
+      <div id="{container_id}-fallback" class="comavi-offline-fallback">
+        <strong>3Dmol.js viewer unavailable offline.</strong>
+        Unable to load <code>{THREEDMOL_CDN_URL}</code> (offline mode or blocked CDN).
+        All structural coordinates, QC gates, and tabular variant annotations remain fully available in COMAVI.
+      </div>
     </div>
   </div>
   <div class="comavi-viewer-legend">
@@ -170,8 +180,12 @@ def build_3dmol_html(
 (function() {{
   var container = document.getElementById({ _js_safe_json(container_id) });
   var fallback = document.getElementById({ _js_safe_json(container_id + "-fallback") });
+  var btnZoomMut = document.getElementById({ _js_safe_json(container_id + "-zoom-mut") });
+  var btnReset = document.getElementById({ _js_safe_json(container_id + "-reset-view") });
   if (typeof window.$3Dmol === "undefined") {{
     if (fallback) fallback.style.display = "block";
+    if (btnZoomMut) btnZoomMut.style.display = "none";
+    if (btnReset) btnReset.style.display = "none";
     return;
   }}
 
@@ -181,6 +195,7 @@ def build_3dmol_html(
   var highlightResidues = {highlights_js};
   var interfaceResidues = {interfaces_js};
   var metalResnames = {metals_js};
+  var defaultChainId = { _js_safe_json(default_chain) };
 
   var viewer = window.$3Dmol.createViewer(container, {{ backgroundColor: "white" }});
   viewer.addModel(structureText, structureFmt);
@@ -217,8 +232,10 @@ def build_3dmol_html(
   );
 
   // Mutated residue(s) rendered as red sticks + spheres with floating labels
+  var resiList = [];
   for (var i = 0; i < highlightResidues.length; i++) {{
     var hr = highlightResidues[i];
+    resiList.push(hr.resi);
     var sel = {{ chain: hr.chain, resi: hr.resi }};
     viewer.addStyle(sel, {{
       stick: {{ color: "#DC2626", radius: 0.28 }},
@@ -235,14 +252,40 @@ def build_3dmol_html(
     }}, sel);
   }}
 
-  if (highlightResidues.length > 0) {{
-    var first = highlightResidues[0];
-    viewer.zoomTo({{ chain: first.chain, resi: first.resi }}, 450);
-    viewer.zoom(0.65);
-  }} else {{
-    viewer.zoomTo();
+  var chainId = highlightResidues.length > 0 ? highlightResidues[0].chain : defaultChainId;
+  function zoomToMutations(durationMs) {{
+    if (resiList.length > 0) {{
+      viewer.zoomTo({{ chain: chainId, resi: resiList }}, durationMs || 0);
+      viewer.zoom(0.85);
+    }} else {{
+      viewer.zoomTo({{}}, durationMs || 0);
+    }}
+    viewer.render();
   }}
-  viewer.render();
+
+  function resetFullView(durationMs) {{
+    viewer.zoomTo({{}}, durationMs || 0);
+    viewer.render();
+  }}
+
+  if (btnZoomMut) {{
+    if (resiList.length === 0) btnZoomMut.style.display = "none";
+    btnZoomMut.addEventListener("click", function() {{ zoomToMutations(300); }});
+  }}
+  if (btnReset) {{
+    btnReset.addEventListener("click", function() {{ resetFullView(300); }});
+  }}
+
+  window.addEventListener("resize", function() {{
+    viewer.resize();
+    viewer.render();
+  }});
+
+  if (resiList.length > 0) {{
+    zoomToMutations(0);
+  }} else {{
+    resetFullView(0);
+  }}
 }})();
 </script>
 </body>
