@@ -112,6 +112,10 @@ class TestMonomerAndFeatures(unittest.TestCase):
             self.assertEqual(c253.flag_source, "hetatm_direct")
             self.assertEqual(c253.nearest_metal, "ZN")
             self.assertLessEqual(c253.nearest_metal_distance, 2.5)
+            self.assertIn(
+                "verify metal retention in FoldX (holo_zn); note neural backends strip HETATM ions.",
+                c253.advisory or "",
+            )
 
             distal = detect_metal_coordination(holo, "A", 300)
             self.assertFalse(distal.metal_coordinating)
@@ -230,7 +234,7 @@ class TestMonomerAndFeatures(unittest.TestCase):
             self.assertEqual(by_pos[0].qc_construct_status, "out_of_construct")
 
     def test_cli_run_monomer_and_features_and_version(self) -> None:
-        self.assertEqual(ENGINE_VERSION, "9.0.0b3")
+        self.assertEqual(ENGINE_VERSION, "9.1.0a1")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             pdb = root / "zic3_apo.pdb"

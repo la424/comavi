@@ -1185,6 +1185,49 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Launch Streamlit in headless mode without opening a browser tab",
     )
 
+    # --- COMAVI v9.1 multimer / PPI complex command ---
+    mm_cmd = subparsers.add_parser(
+        "multimer",
+        help="Run first-class 3-axis multimer / PPI complex evaluation (v9.1)",
+    )
+    mm_cmd.add_argument("--structure", dest="structure_path", type=Path, required=True, help="Complex structure (.cif or .pdb)")
+    mm_cmd.add_argument("--target-chain", dest="target_chain", required=True, help="Mutated target protein chain ID (e.g., A)")
+    mm_cmd.add_argument(
+        "--partner-chains",
+        dest="partner_chains",
+        required=True,
+        help="Comma-separated partner protein chain ID(s) (e.g., B or B,C)",
+    )
+    mm_cmd.add_argument(
+        "--variants",
+        dest="variants",
+        required=True,
+        help="Comma-separated missense variants (e.g., K405E,S402P,C253S)",
+    )
+    mm_cmd.add_argument("--gene", default="UNKNOWN", help="Target gene symbol (default: UNKNOWN)")
+    mm_cmd.add_argument("--system", dest="system_name", default=None, help="Optional system label for summary output")
+    mm_cmd.add_argument("--uniprot", dest="uniprot_id", default=None, help="Optional UniProt accession for Phase 1 motif/metal annotations")
+    mm_cmd.add_argument(
+        "--backend",
+        dest="backend_name",
+        choices=("geometry_only", "stab_ddg", "foldx51"),
+        default="geometry_only",
+        help="Energetic scoring backend (default: geometry_only)",
+    )
+    mm_cmd.add_argument(
+        "--cofactor-mode",
+        dest="cofactor_mode",
+        choices=("apo", "holo_zn"),
+        default="apo",
+        help="FoldX 5.1 cofactor mode: apo (canonical) or holo_zn (ADR 0022 Z2-Scoped)",
+    )
+    mm_cmd.add_argument("--open-ddg-python", dest="open_ddg_python", type=Path, default=None, help="Optional PyTorch sidecar Python for stab_ddg")
+    mm_cmd.add_argument("--foldx-binary", dest="foldx_binary", type=Path, default=None, help="Local FoldX 5.1 binary path (for --backend foldx51)")
+    mm_cmd.add_argument("--replicates", type=int, default=3, help="FoldX BuildModel replicate count (default: 3)")
+    mm_cmd.add_argument("--out", dest="out_csv", type=Path, default=None, help="Output multimer results CSV path (comavi summarize compatible)")
+    mm_cmd.add_argument("--offline", action="store_true", help="Do not query remote UniProt API")
+    mm_cmd.add_argument("--json", action="store_true", help="Print full JSON result to stdout")
+
     return parser
 
 
@@ -2321,6 +2364,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_v9_summarize(args)
     if args.command == "ui":
         return _run_v9_ui(args)
+    if args.command == "multimer":
+        return _run_v9_multimer(args)
 
     parser.print_help()
     return 0
@@ -2426,6 +2471,52 @@ def _run_v9_ui(args: argparse.Namespace) -> int:
     cmd = build_streamlit_launch_command(port=args.port, headless=args.headless)
     completed = subprocess.run(cmd, check=False)
     return int(completed.returncode)
+
+
+def _run_v9_multimer(args: argparse.Namespace) -> int:
+    from .multimer import MultimerRunConfig, run_multimer_pipeline
+    from .ui import detect_sidecar_open_ddg_python
+
+    partners = [c.strip() for c in str(args.partner_chains).split(",") if c.strip()]
+    py_bin = args.open_ddg_python
+    if py_bin is None and args.backend_name == "stab_ddg":
+        detected = detect_sidecar_open_ddg_python()
+        py_bin = Path(detected) if detected else None
+
+    try:
+        cfg = MultimerRunConfig(
+            structure_path=args.structure_path,
+            target_chain=args.target_chain,
+            partner_chains=partners,
+            variants=args.variants,
+            gene=args.gene,
+            system_name=args.system_name,
+            uniprot_id=args.uniprot_id,
+            backend_name=args.backend_name,
+            open_ddg_python=py_bin,
+            foldx_binary=args.foldx_binary,
+            cofactor_mode=args.cofactor_mode,
+            replicates=args.replicates,
+            offline=bool(args.offline),
+        )
+        res = run_multimer_pipeline(cfg)
+        if args.out_csv is not None:
+            res.write_csv(args.out_csv)
+    except Exception as exc:
+        print(f"comavi multimer failed: {exc}", file=sys.stderr)
+        return 2
+
+    if args.json:
+        print(json.dumps(res.to_dict(), indent=2))
+    else:
+        print(
+            f"COMAVI {ENGINE_VERSION} multimer [{res.energy_backend}] | "
+            f"system={res.system} | target={res.target_chain} vs partners={','.join(res.partner_chains)} | "
+            f"variants={len(res.records)} | isds_v1_eligible={res.isds_v1_eligible}"
+        )
+        if args.out_csv is not None:
+            print(f"Wrote: {args.out_csv}")
+    return 0
 
 
 def _run_dna_binding_beta1(args: argparse.Namespace) -> int:

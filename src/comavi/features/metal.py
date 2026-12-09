@@ -133,7 +133,7 @@ def detect_metal_coordination(
                 advisory=(
                     f"Direct {ion_id} coordination detected ({resname}{resseq}.{aname} "
                     f"is {best_dist:.2f} Å from {ion_id} chain {mchain}:{mresseq}); "
-                    "verify metal retention in FoldX."
+                    "verify metal retention in FoldX (holo_zn); note neural backends strip HETATM ions."
                 ),
                 details={
                     "metal_chain": mchain,

@@ -33,6 +33,11 @@ from comavi.monomer import (
     fetch_alphafold_monomer,
     run_monomer_evaluation,
 )
+from comavi.multimer import (
+    MultimerRunConfig,
+    inspect_complex_structure,
+    run_multimer_pipeline,
+)
 from comavi.qc import check_bfactor_plddt
 from comavi.summarize import MixedBackendError, collapse_variant_results
 from comavi.ui.viewer3d import build_3dmol_html
@@ -445,6 +450,146 @@ def format_tab1_preview_dataframe(
     return df[ordered + remaining]
 
 
+def format_tab1_multimer_preview_dataframe(
+    records: Sequence[dict[str, Any]],
+    *,
+    backend_name: str = "geometry_only",
+) -> pd.DataFrame:
+    """Order high-signal 3-axis multimer columns first for clean Tab 1 display."""
+
+    df = pd.DataFrame(list(records))
+    if df.empty:
+        return df
+
+    if "scope_interpretation" in df.columns:
+        df = df.drop(columns=["scope_interpretation"])
+    if "advisories" in df.columns:
+        df = df.drop(columns=["advisories"])
+
+    bname = (backend_name or "").strip().lower().replace("-", "_")
+    priority = [
+        "variant_id",
+        "plddt",
+        "is_interface",
+        "inter_contacts",
+        "min_partner_dist_A",
+        "comavi_tier",
+        "comavi_score",
+        "burial",
+        "ddg_monomer",
+        "ddg_complex_folding",
+        "ddg_binding",
+        "mechanism_call",
+        "metal_coordinating",
+        "metal_flag_source",
+        "qc_flags",
+        "status",
+    ]
+    if bname == "stab_ddg":
+        priority.extend(["raw_ddg_monomer", "raw_ddg_complex_folding", "raw_ddg_binding"])
+    if bname == "geometry_only":
+        # Hide empty energetic columns in instant geometry triage preview
+        drop_empty = [
+            c
+            for c in df.columns
+            if (c.startswith("ddg_") or c.startswith("raw_ddg_") or c.startswith("calibrated_ddg_"))
+            and df[c].isna().all()
+        ]
+        if drop_empty:
+            df = df.drop(columns=drop_empty)
+
+    ordered = [c for c in priority if c in df.columns]
+    remaining = [c for c in df.columns if c not in ordered]
+    return df[ordered + remaining]
+
+
+def run_multimer_triage_for_ui(
+    *,
+    structure_path: str | Path,
+    target_chain: str,
+    partner_chains: Sequence[str],
+    variants_text: str,
+    gene_name: str = "UNKNOWN",
+    system_name: str | None = None,
+    uniprot_id: str | None = None,
+    backend_name: str = "geometry_only",
+    open_ddg_python: str | Path | None = None,
+    foldx_binary: str | Path | None = None,
+    holo_zn: bool = False,
+    replicates: int = 3,
+    is_alphafold: bool = True,
+    offline: bool = False,
+    feature_json: dict[str, Any] | Path | str | None = None,
+) -> dict[str, Any]:
+    """Execute Tab 1 Multimer / PPI Complex pipeline without Streamlit coupling."""
+
+    resolved_path = Path(structure_path)
+    bname = (backend_name or "geometry_only").strip().lower().replace("-", "_")
+    resolved_py = (
+        str(open_ddg_python)
+        if open_ddg_python
+        else (detect_sidecar_open_ddg_python() if bname == "stab_ddg" else None)
+    )
+    cofactor_mode = "holo_zn" if (bname == "foldx51" and holo_zn) else "apo"
+
+    cfg = MultimerRunConfig(
+        structure_path=resolved_path,
+        target_chain=target_chain,
+        partner_chains=list(partner_chains),
+        variants=variants_text,
+        gene=gene_name,
+        system_name=system_name or None,
+        uniprot_id=(uniprot_id or "").strip().upper() or None,
+        backend_name=bname,
+        open_ddg_python=resolved_py,
+        foldx_binary=Path(foldx_binary) if foldx_binary else None,
+        cofactor_mode=cofactor_mode,
+        replicates=int(replicates),
+        is_alphafold=is_alphafold,
+        offline=offline,
+        feature_json=feature_json,
+    )
+    res = run_multimer_pipeline(cfg)
+    rec_dicts = [r.to_dict() for r in res.records]
+    struct_text = resolved_path.read_text(encoding="utf-8", errors="replace")
+    highlights = [
+        {"position": r.position, "label": r.variant, "chain_id": res.target_chain}
+        for r in res.records
+        if r.qc_construct_status in ("ok", "pass")
+    ]
+    n_interface = sum(1 for r in res.records if r.is_interface)
+    n_tier12 = sum(1 for r in res.records if r.comavi_tier in ("Tier 1", "Tier 2"))
+    n_metal = sum(1 for r in res.records if r.metal_coordinating)
+
+    return {
+        "engine_version": ENGINE_VERSION,
+        "evaluation_scope": res.evaluation_scope,
+        "ppi_interfaces_evaluated": res.ppi_interfaces_evaluated,
+        "backend_name": res.energy_backend,
+        "calibration_mode": res.calibration_mode,
+        "cofactor_mode": res.cofactor_mode,
+        "isds_v1_eligible": res.isds_v1_eligible,
+        "system": res.system,
+        "target_chain": res.target_chain,
+        "partner_chains": list(res.partner_chains),
+        "structure_text": struct_text,
+        "structure_fmt": res.structure_format,
+        "interface_residues_by_chain": res.interface_residues_by_chain,
+        "highlight_residues": highlights,
+        "records": rec_dicts,
+        "preview_df": format_tab1_multimer_preview_dataframe(rec_dicts, backend_name=res.energy_backend),
+        "csv_text": res.to_dataframe().to_csv(index=False),
+        "qc_inspector_rows": build_qc_and_feature_inspector_rows(rec_dicts),
+        "advisories": list(res.advisories),
+        "kpi": {
+            "n_variants": len(res.records),
+            "n_interface": n_interface,
+            "n_tier12": n_tier12,
+            "n_metal": n_metal,
+        },
+    }
+
+
 def summarize_uploaded_results_for_ui(
     df: pd.DataFrame,
     *,
@@ -512,7 +657,7 @@ def render_app() -> None:
 
     tab1, tab2, tab3, tab4 = st.tabs(
         [
-            "1. Quick Monomer Triage / Run",
+            "1. Quick Triage / Complex Run",
             "2. Multi-System Summary (summarize)",
             "3. QC & Metal/IDR Inspector",
             "4. Backend Registry & Validation Status",
@@ -520,121 +665,320 @@ def render_app() -> None:
     )
 
     with tab1:
-        st.subheader("Quick Monomer Triage / Run")
-        st.info(MONOMER_SCOPE_INTERPRETATION)
+        st.subheader("Structural Variant Evaluation (Monomer or Multimer / PPI Complex)")
+        tab1_mode = st.radio(
+            "Evaluation mode",
+            options=["monomer", "multimer"],
+            format_func=lambda m: (
+                "Monomer (Single Chain / AFDB)" if m == "monomer" else "Multimer / PPI Complex"
+            ),
+            horizontal=True,
+            key="comavi_tab1_mode",
+        )
 
-        col_a, col_b = st.columns(2)
-        with col_a:
-            gene_in = st.text_input("Gene symbol", value="ZIC3")
-            uniprot_in = st.text_input(
-                "UniProt accession (auto-fetch AlphaFold DB monomer)",
-                value="O60481",
-            )
-            uploaded_struct = st.file_uploader(
-                "Or upload local structure (.cif / .pdb)",
-                type=["cif", "mmcif", "pdb"],
-            )
-            chain_in = st.text_input("Target chain ID", value="A")
+        if tab1_mode == "monomer":
+            st.info(MONOMER_SCOPE_INTERPRETATION)
 
-        with col_b:
-            variants_in = st.text_area(
-                "Missense variants (comma or newline separated)",
-                value="C253S, H281Y",
-                height=100,
-            )
-            backend_choice = st.selectbox(
-                "Energy backend",
-                options=["geometry_only", "foldx51", "stab_ddg"],
-                format_func=lambda x: {
-                    "geometry_only": "geometry_only (instant open triage; default)",
-                    "foldx51": "foldx51 (validated canonical; requires local binary)",
-                    "stab_ddg": "stab_ddg (validated open alternative; MIT, uniform 2x calibrated)",
-                }[x],
-            )
-            foldx_path = ""
-            holo_zn_flag = False
-            stab_path = ""
-            sidecar_py_in = ""
-            if backend_choice == "foldx51":
-                foldx_path = st.text_input("Local FoldX 5.1 binary path", value="")
-                holo_zn_flag = st.checkbox(
-                    "Enable holo-Zn cofactor mode (`holo_zn`, ADR 0022 Z2-Scoped)",
-                    value=False,
+            col_a, col_b = st.columns(2)
+            with col_a:
+                gene_in = st.text_input("Gene symbol", value="ZIC3")
+                uniprot_in = st.text_input(
+                    "UniProt accession (auto-fetch AlphaFold DB monomer)",
+                    value="O60481",
                 )
-                if holo_zn_flag:
-                    st.warning(HOLO_ZN_ADR0022_ADVISORY)
-            elif backend_choice == "stab_ddg":
-                detected_py = detect_sidecar_open_ddg_python() or ""
-                st.info(
-                    "Validated open alternative (`stab_ddg`, MIT: ThermoMPNN + StaB-ddG; "
-                    "ADR 0023 O3-Scoped, uniform 2x zero-intercept scale `k = 0.50`, excluded from frozen ISDS-v1). "
-                    "Requires PyTorch sidecar (`COMAVI_OPEN_DDG_PYTHON` or `../venv-open-ddg/bin/python`); "
-                    "omits metal ions — inspect Phase 1 `metal_coordinating` flag."
+                uploaded_struct = st.file_uploader(
+                    "Or upload local structure (.cif / .pdb)",
+                    type=["cif", "mmcif", "pdb"],
                 )
-                sidecar_py_in = st.text_input(
-                    "Sidecar Python binary (`COMAVI_OPEN_DDG_PYTHON` or `../venv-open-ddg/bin/python`)",
-                    value=detected_py,
-                )
-                stab_path = st.text_input("Optional local `run_stabddg.py` path", value="")
-            offline_flag = st.checkbox("Offline mode (cache / local files only)", value=False)
+                chain_in = st.text_input("Target chain ID", value="A")
 
-        if st.button("Run Monomer Evaluation", type="primary"):
-            try:
-                tmp_path: Path | None = None
-                if uploaded_struct is not None:
-                    suffix = Path(uploaded_struct.name).suffix or ".cif"
-                    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tf:
-                        tf.write(uploaded_struct.getvalue())
-                        tmp_path = Path(tf.name)
+            with col_b:
+                variants_in = st.text_area(
+                    "Missense variants (comma or newline separated)",
+                    value="C253S, H281Y",
+                    height=100,
+                )
+                backend_choice = st.selectbox(
+                    "Energy backend",
+                    options=["geometry_only", "foldx51", "stab_ddg"],
+                    format_func=lambda x: {
+                        "geometry_only": "geometry_only (instant open triage; default)",
+                        "foldx51": "foldx51 (validated canonical; requires local binary)",
+                        "stab_ddg": "stab_ddg (validated open alternative; MIT, uniform 2x calibrated)",
+                    }[x],
+                )
+                foldx_path = ""
+                holo_zn_flag = False
+                stab_path = ""
+                sidecar_py_in = ""
+                if backend_choice == "foldx51":
+                    foldx_path = st.text_input("Local FoldX 5.1 binary path", value="")
+                    holo_zn_flag = st.checkbox(
+                        "Enable holo-Zn cofactor mode (`holo_zn`, ADR 0022 Z2-Scoped)",
+                        value=False,
+                    )
+                    if holo_zn_flag:
+                        st.warning(HOLO_ZN_ADR0022_ADVISORY)
+                elif backend_choice == "stab_ddg":
+                    detected_py = detect_sidecar_open_ddg_python() or ""
+                    st.info(
+                        "Validated open alternative (`stab_ddg`, MIT: ThermoMPNN + StaB-ddG; "
+                        "ADR 0023 O3-Scoped, uniform 2x zero-intercept scale `k = 0.50`, excluded from frozen ISDS-v1). "
+                        "Requires PyTorch sidecar (`COMAVI_OPEN_DDG_PYTHON` or `../venv-open-ddg/bin/python`); "
+                        "omits metal ions — inspect Phase 1 `metal_coordinating` flag."
+                    )
+                    sidecar_py_in = st.text_input(
+                        "Sidecar Python binary (`COMAVI_OPEN_DDG_PYTHON` or `../venv-open-ddg/bin/python`)",
+                        value=detected_py,
+                    )
+                    stab_path = st.text_input("Optional local `run_stabddg.py` path", value="")
+                offline_flag = st.checkbox("Offline mode (cache / local files only)", value=False)
 
-                res = run_monomer_triage_for_ui(
-                    variants_text=variants_in,
-                    gene_name=gene_in,
-                    uniprot_id=uniprot_in,
-                    structure_path=tmp_path,
-                    chain_id=chain_in,
-                    backend_name=backend_choice,
-                    foldx_binary=foldx_path or None,
-                    holo_zn=holo_zn_flag,
-                    stabddg_script=stab_path or None,
-                    python_bin=sidecar_py_in or None,
-                    offline=offline_flag,
+            if st.button("Run Monomer Evaluation", type="primary"):
+                try:
+                    tmp_path: Path | None = None
+                    if uploaded_struct is not None:
+                        suffix = Path(uploaded_struct.name).suffix or ".cif"
+                        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tf:
+                            tf.write(uploaded_struct.getvalue())
+                            tmp_path = Path(tf.name)
+
+                    res = run_monomer_triage_for_ui(
+                        variants_text=variants_in,
+                        gene_name=gene_in,
+                        uniprot_id=uniprot_in,
+                        structure_path=tmp_path,
+                        chain_id=chain_in,
+                        backend_name=backend_choice,
+                        foldx_binary=foldx_path or None,
+                        holo_zn=holo_zn_flag,
+                        stabddg_script=stab_path or None,
+                        python_bin=sidecar_py_in or None,
+                        offline=offline_flag,
+                    )
+                    st.session_state["comavi_last_qc_rows"] = res["qc_inspector_rows"]
+                    st.session_state["comavi_last_structure"] = {
+                        "structure_text": res["structure_text"],
+                        "fmt": res["structure_fmt"],
+                        "chain_id": res["chain_id"],
+                        "partner_chains": [],
+                        "interface_residues": None,
+                        "highlight_residues": res["highlight_residues"],
+                        "default_color_by": "plddt",
+                    }
+                    st.success(
+                        f"Completed [{res['backend_name']}] | scope=`{res['evaluation_scope']}` "
+                        f"| ppi_interfaces_evaluated=`{res['ppi_interfaces_evaluated']}`"
+                    )
+                    if res["fetch_note"]:
+                        st.caption(res["fetch_note"])
+                    for adv in res["advisories"]:
+                        st.warning(adv)
+                    preview_df = format_tab1_preview_dataframe(
+                        res["records"], backend_name=res["backend_name"]
+                    )
+                    st.dataframe(preview_df, hide_index=True, use_container_width=True)
+                    full_csv = pd.DataFrame(res["records"]).to_csv(index=False)
+                    st.download_button(
+                        "Download Full Monomer CSV",
+                        data=full_csv,
+                        file_name=f"comavi_monomer_{gene_in.strip().lower() or 'results'}.csv",
+                        mime="text/csv",
+                    )
+                except Exception as exc:
+                    st.error(f"Monomer evaluation error: {exc}")
+        else:
+            st.info(
+                "Multimer / PPI Complex evaluation (`evaluation_scope = 'multimer_complex'`, "
+                "`ppi_interfaces_evaluated = True`): auto-detects protein chains & metal HETATMs, "
+                "computes 5.0 Å PPI interface geometry + canonical COMAVI Tiers 1–4 (+1.5 interface bonus), "
+                "and runs 3-axis energetics (monomer folding, complex folding, PPI binding)."
+            )
+            mc1, mc2 = st.columns(2)
+            with mc1:
+                mm_upload = st.file_uploader(
+                    "Upload multi-chain complex (.cif / .pdb)",
+                    type=["cif", "mmcif", "pdb"],
+                    key="comavi_mm_upload",
                 )
-                st.session_state["comavi_last_qc_rows"] = res["qc_inspector_rows"]
-                st.session_state["comavi_last_structure"] = {
-                    "structure_text": res["structure_text"],
-                    "fmt": res["structure_fmt"],
-                    "chain_id": res["chain_id"],
-                    "highlight_residues": res["highlight_residues"],
-                }
-                st.success(
-                    f"Completed [{res['backend_name']}] | scope=`{res['evaluation_scope']}` "
-                    f"| ppi_interfaces_evaluated=`{res['ppi_interfaces_evaluated']}`"
+                mm_local_path = st.text_input(
+                    "Or enter local complex path (.cif / .pdb)",
+                    value="",
+                    key="comavi_mm_local_path",
                 )
-                if res["fetch_note"]:
-                    st.caption(res["fetch_note"])
-                for adv in res["advisories"]:
-                    st.warning(adv)
-                preview_df = format_tab1_preview_dataframe(
-                    res["records"], backend_name=res["backend_name"]
+                mm_resolved_path: Path | None = None
+                if mm_upload is not None:
+                    mm_suffix = Path(mm_upload.name).suffix or ".cif"
+                    with tempfile.NamedTemporaryFile(delete=False, suffix=mm_suffix) as tf:
+                        tf.write(mm_upload.getvalue())
+                        mm_resolved_path = Path(tf.name)
+                elif mm_local_path.strip():
+                    cand = Path(mm_local_path.strip()).expanduser()
+                    if cand.is_file():
+                        mm_resolved_path = cand
+                    else:
+                        st.error(f"Local complex file not found: {cand}")
+
+                mm_inspection = None
+                if mm_resolved_path is not None:
+                    try:
+                        mm_inspection = inspect_complex_structure(mm_resolved_path)
+                        st.markdown("**Detected Chains & Metal Ions**")
+                        chain_cols = [
+                            "chain_id",
+                            "polymer_type",
+                            "residue_count",
+                            "resseq_range",
+                            "mean_plddt",
+                        ]
+                        chain_df = pd.DataFrame([c.to_dict() for c in mm_inspection.chains])
+                        st.dataframe(
+                            chain_df[[c for c in chain_cols if c in chain_df.columns]],
+                            hide_index=True,
+                            use_container_width=True,
+                        )
+                        if mm_inspection.metal_ions:
+                            metals_lbl = ", ".join(
+                                f"{m.element} ({m.chain_id}:{m.resseq})"
+                                for m in mm_inspection.metal_ions[:12]
+                            )
+                            extra_m = (
+                                f" (+{len(mm_inspection.metal_ions) - 12} more)"
+                                if len(mm_inspection.metal_ions) > 12
+                                else ""
+                            )
+                            st.caption(f"HETATM metal ions ({len(mm_inspection.metal_ions)}): {metals_lbl}{extra_m}")
+                        for w_msg in mm_inspection.warnings:
+                            st.warning(w_msg)
+                    except Exception as exc:
+                        st.error(f"Complex inspection error: {exc}")
+
+            with mc2:
+                prot_options = list(mm_inspection.protein_chains) if mm_inspection else ["A", "B"]
+                mm_target_chain = st.selectbox(
+                    "Target chain (mutated protein)",
+                    options=prot_options,
+                    index=0,
+                    key="comavi_mm_target",
                 )
-                st.dataframe(preview_df, hide_index=True, use_container_width=True)
-                full_csv = pd.DataFrame(res["records"]).to_csv(index=False)
-                st.download_button(
-                    "Download Full Monomer CSV",
-                    data=full_csv,
-                    file_name=f"comavi_monomer_{gene_in.strip().lower() or 'results'}.csv",
-                    mime="text/csv",
+                partner_pool = [c for c in prot_options if c != mm_target_chain]
+                mm_partner_chains = st.multiselect(
+                    "Partner chain(s) for PPI interface",
+                    options=partner_pool,
+                    default=partner_pool,
+                    key="comavi_mm_partners",
                 )
-            except Exception as exc:
-                st.error(f"Monomer evaluation error: {exc}")
+                mm_gene = st.text_input("Gene symbol", value="ZIC3", key="comavi_mm_gene")
+                mm_system = st.text_input(
+                    "System name (optional; defaults to file_target_vs_partners)",
+                    value="",
+                    key="comavi_mm_system",
+                )
+                mm_uniprot = st.text_input(
+                    "UniProt accession (optional; for Phase 1 motif/metal lookup)",
+                    value="",
+                    key="comavi_mm_uniprot",
+                )
+                mm_variants = st.text_area(
+                    "Missense variants (comma or newline separated)",
+                    value="K405E, S402P, C253S",
+                    height=90,
+                    key="comavi_mm_variants",
+                )
+                mm_backend = st.selectbox(
+                    "Energy backend",
+                    options=["geometry_only", "stab_ddg", "foldx51"],
+                    format_func=lambda x: {
+                        "geometry_only": "geometry_only (instant 3D interface & Tier 1-4 triage)",
+                        "stab_ddg": "stab_ddg (validated open alternative; MIT, 3-axis uniform 2x)",
+                        "foldx51": "foldx51 (validated canonical; requires local binary)",
+                    }[x],
+                    key="comavi_mm_backend",
+                )
+                mm_sidecar_py = ""
+                mm_foldx_path = ""
+                mm_holo_zn = False
+                if mm_backend == "stab_ddg":
+                    mm_detected_py = detect_sidecar_open_ddg_python() or ""
+                    st.info(
+                        "MIT 3-axis open backend (`ThermoMPNN` monomer + `StaB-ddG` complex fold & PPI binding; "
+                        "ADR 0023 uniform 2x scale `k = 0.50`, `isds_v1_eligible = False`)."
+                    )
+                    mm_sidecar_py = st.text_input(
+                        "Sidecar Python binary (`COMAVI_OPEN_DDG_PYTHON` or `../venv-open-ddg/bin/python`)",
+                        value=mm_detected_py,
+                        key="comavi_mm_sidecar",
+                    )
+                elif mm_backend == "foldx51":
+                    mm_foldx_path = st.text_input("Local FoldX 5.1 binary path", value="", key="comavi_mm_foldx")
+                    mm_holo_zn = st.checkbox(
+                        "Enable holo-Zn cofactor mode (`holo_zn`, ADR 0022 Z2-Scoped)",
+                        value=False,
+                        key="comavi_mm_holo_zn",
+                    )
+                    if mm_holo_zn:
+                        st.warning(HOLO_ZN_ADR0022_ADVISORY)
+                mm_offline = st.checkbox("Offline mode (cache / local files only)", value=False, key="comavi_mm_offline")
+
+            if st.button("Run Multimer / PPI Evaluation", type="primary", key="comavi_mm_run_btn"):
+                if mm_resolved_path is None:
+                    st.error("Upload a complex (.cif / .pdb) or provide a valid local file path first.")
+                else:
+                    try:
+                        mm_res = run_multimer_triage_for_ui(
+                            structure_path=mm_resolved_path,
+                            target_chain=mm_target_chain,
+                            partner_chains=mm_partner_chains,
+                            variants_text=mm_variants,
+                            gene_name=mm_gene,
+                            system_name=mm_system.strip() or None,
+                            uniprot_id=mm_uniprot.strip() or None,
+                            backend_name=mm_backend,
+                            open_ddg_python=mm_sidecar_py.strip() or None,
+                            foldx_binary=mm_foldx_path.strip() or None,
+                            holo_zn=mm_holo_zn,
+                            offline=mm_offline,
+                        )
+                        st.session_state["comavi_last_qc_rows"] = mm_res["qc_inspector_rows"]
+                        st.session_state["comavi_last_structure"] = {
+                            "structure_text": mm_res["structure_text"],
+                            "fmt": mm_res["structure_fmt"],
+                            "chain_id": mm_res["target_chain"],
+                            "partner_chains": mm_res["partner_chains"],
+                            "interface_residues": mm_res["interface_residues_by_chain"],
+                            "highlight_residues": mm_res["highlight_residues"],
+                            "default_color_by": "chain",
+                        }
+                        st.success(
+                            f"Completed [{mm_res['backend_name']}] | scope=`{mm_res['evaluation_scope']}` "
+                            f"| ppi_interfaces_evaluated=`{mm_res['ppi_interfaces_evaluated']}` "
+                            f"| isds_v1_eligible=`{mm_res['isds_v1_eligible']}`"
+                        )
+                        k1, k2, k3, k4 = st.columns(4)
+                        k1.metric("Variants", mm_res["kpi"]["n_variants"])
+                        k2.metric("PPI Interface Hits", mm_res["kpi"]["n_interface"])
+                        k3.metric("Tier 1–2", mm_res["kpi"]["n_tier12"])
+                        k4.metric("Metal-Coordinating", mm_res["kpi"]["n_metal"])
+                        for adv in mm_res["advisories"]:
+                            st.warning(adv)
+                        st.dataframe(mm_res["preview_df"], hide_index=True, use_container_width=True)
+                        st.download_button(
+                            "Download Multimer CSV (Tab 2 summarize compatible)",
+                            data=mm_res["csv_text"],
+                            file_name=f"comavi_multimer_{mm_res['system']}.csv",
+                            mime="text/csv",
+                        )
+                    except Exception as exc:
+                        st.error(f"Multimer evaluation error: {exc}")
 
         last_struct = st.session_state.get("comavi_last_structure")
         if last_struct:
             st.markdown("#### Interactive 3D Structure Viewer (3Dmol.js)")
+            default_mode = last_struct.get("default_color_by", "plddt")
+            color_opts = ["chain", "plddt"] if default_mode == "chain" else ["plddt", "chain"]
             color_choice_t1 = st.radio(
                 "Color cartoon by",
-                options=["plddt", "chain"],
+                options=color_opts,
                 format_func=lambda m: "pLDDT (AlphaFold confidence)" if m == "plddt" else "Chain",
                 horizontal=True,
                 key="comavi_3dmol_color_tab1",
@@ -644,11 +988,13 @@ def render_app() -> None:
                 fmt=last_struct["fmt"],
                 chain_id=last_struct["chain_id"],
                 highlight_residues=last_struct["highlight_residues"],
+                interface_residues=last_struct.get("interface_residues"),
+                partner_chains=last_struct.get("partner_chains"),
                 color_by=color_choice_t1,
                 width=760,
                 height=460,
             )
-            components.html(viewer_html, height=520, scrolling=False)
+            components.html(viewer_html, height=530, scrolling=False)
 
     with tab2:
         st.subheader("Multi-System Summary (`comavi summarize`)")
@@ -756,11 +1102,13 @@ def render_app() -> None:
                 fmt=tab3_struct["fmt"],
                 chain_id=tab3_struct["chain_id"],
                 highlight_residues=tab3_struct["highlight_residues"],
+                interface_residues=tab3_struct.get("interface_residues"),
+                partner_chains=tab3_struct.get("partner_chains"),
                 color_by=color_choice_t3,
                 width=760,
                 height=460,
             )
-            components.html(viewer_html_t3, height=520, scrolling=False)
+            components.html(viewer_html_t3, height=530, scrolling=False)
 
     with tab4:
         st.subheader("Backend Registry & Validation Status")

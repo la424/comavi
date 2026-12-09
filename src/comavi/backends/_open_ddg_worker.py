@@ -246,21 +246,33 @@ def _run_stabddg_fold(req: dict[str, Any], models_dir: pathlib.Path, device: tor
 
         mut_mat = torch.from_numpy(_build_mut_seq_matrix(struct, mutations).copy()).to(device)
         N, L = mut_mat.shape
-        M = max(1, batch_size // max(1, L))
+        if device.type == "mps" and L > 1500:
+            torch.mps.empty_cache()
+            return _run_stabddg_fold(req, models_dir, torch.device("cpu"))
+        budget = min(batch_size, 2500) if device.type == "mps" else batch_size
+        M = max(1, budget // max(1, L))
 
         ens = []
-        with torch.no_grad():
-            for _ in range(mc_samples):
-                chunks = []
-                for start in range(0, N, M):
-                    end = min(N, start + M)
-                    chunks.append(model.folding_ddG(struct, mut_mat[start:end]).detach().cpu())
-                ens.append(torch.cat(chunks).reshape(-1))
-            # Negate log-likelihood delta so positive = destabilizing (COMAVI/FoldX convention)
-            pred_mean = -1.0 * torch.stack(ens, dim=0).mean(dim=0)
-            pred_sd = torch.stack(ens, dim=0).std(dim=0) if mc_samples >= 2 else torch.zeros_like(pred_mean)
+        try:
+            with torch.no_grad():
+                for _ in range(mc_samples):
+                    chunks = []
+                    for start in range(0, N, M):
+                        end = min(N, start + M)
+                        chunks.append(model.folding_ddG(struct, mut_mat[start:end]).detach().cpu())
+                    ens.append(torch.cat(chunks).reshape(-1))
+                # Negate log-likelihood delta so positive = destabilizing (COMAVI/FoldX convention)
+                pred_mean = -1.0 * torch.stack(ens, dim=0).mean(dim=0)
+                pred_sd = torch.stack(ens, dim=0).std(dim=0) if mc_samples >= 2 else torch.zeros_like(pred_mean)
+                if device.type == "mps":
+                    torch.mps.synchronize()
             if device.type == "mps":
-                torch.mps.synchronize()
+                torch.mps.empty_cache()
+        except RuntimeError:
+            if device.type == "mps":
+                torch.mps.empty_cache()
+                return _run_stabddg_fold(req, models_dir, torch.device("cpu"))
+            raise
 
     elapsed = time.perf_counter() - t0
     results = [

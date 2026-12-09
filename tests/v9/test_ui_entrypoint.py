@@ -82,10 +82,10 @@ class TestUIHelpersAndCLI(unittest.TestCase):
     """Tests for PR-3 UI helper functions, Tab 1-4 data builders, and `comavi ui` CLI."""
 
     def test_version_and_optional_ui_extra_declared(self) -> None:
-        self.assertEqual(ENGINE_VERSION, "9.0.0b3")
+        self.assertEqual(ENGINE_VERSION, "9.1.0a1")
         pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
         text = pyproject.read_text(encoding="utf-8")
-        self.assertIn('version = "9.0.0b3"', text)
+        self.assertIn('version = "9.1.0a1"', text)
         self.assertIn("ui = [", text)
         self.assertIn('"streamlit>=1.36,<2"', text)
         self.assertTrue(get_ui_app_path().is_file())

@@ -1,19 +1,32 @@
-"""Zero-dependency self-contained 3Dmol.js HTML viewer builder for COMAVI v9 UI.
+"""Zero-dependency self-contained 3Dmol.js HTML viewer builder for COMAVI v9/v9.1 UI.
 
 Pure Python (standard library only): safe to import and unit-test offline without
-installing Streamlit or any JS/browser runtime.
+installing Streamlit or any JS/browser runtime. Supports both monomer structures and
+multi-chain PPI complexes with distinct chain coloring, cyan PPI interface sticks,
+gold metal spheres, crimson mutated residue highlights, and responsive auto-zoom.
 """
 
 from __future__ import annotations
 
 import json
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 SUPPORTED_METAL_RESNAMES: tuple[str, ...] = ("ZN", "MG", "CA", "FE", "CU", "MN")
 VALID_COLOR_MODES: tuple[str, ...] = ("plddt", "chain")
 THREEDMOL_CDN_URL = "https://3Dmol.org/build/3Dmol-min.js"
+
+# Crisp accessible palette for chain coloring: target chain in steel blue, partners in distinct tones
+TARGET_CHAIN_COLOR = "#3B82F6"
+PARTNER_CHAIN_PALETTE: tuple[str, ...] = (
+    "#10B981",  # emerald
+    "#8B5CF6",  # violet
+    "#F59E0B",  # amber
+    "#EC4899",  # pink
+    "#14B8A6",  # teal
+    "#6366F1",  # indigo
+)
 
 
 def _js_safe_json(obj: Any) -> str:
@@ -62,11 +75,17 @@ def _normalize_highlight_residues(
 
 
 def _normalize_interface_residues(
-    interface_residues: Sequence[Any] | None,
+    interface_residues: Sequence[Any] | Mapping[str, Sequence[int]] | None,
     default_chain: str,
 ) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     if not interface_residues:
+        return out
+    if isinstance(interface_residues, Mapping):
+        for ch_key, res_list in interface_residues.items():
+            ch = str(ch_key).strip() or default_chain
+            for pos in res_list:
+                out.append({"chain": ch, "resi": int(pos)})
         return out
     for item in interface_residues:
         if isinstance(item, int):
@@ -87,21 +106,26 @@ def build_3dmol_html(
     fmt: str = "cif",
     chain_id: str = "A",
     highlight_residues: Sequence[Any] | None = None,
-    interface_residues: Sequence[Any] | None = None,
+    interface_residues: Sequence[Any] | Mapping[str, Sequence[int]] | None = None,
+    partner_chains: Sequence[str] | None = None,
     color_by: str = "plddt",
     width: int = 720,
     height: int = 460,
 ) -> str:
-    """Build self-contained 3Dmol.js HTML visualizing a PDB/mmCIF structure.
+    """Build self-contained 3Dmol.js HTML visualizing a monomer or multi-chain PPI complex.
 
     Features:
-      - Backbone cartoon colored by AlphaFold pLDDT bands (blue/cyan/yellow/orange)
-        when ``color_by="plddt"``, or by chain when ``color_by="chain"``.
-      - Mutated residue(s) rendered as red sticks + spheres with floating labels.
-      - Optional PPI interface residues highlighted as cyan sticks.
+      - Responsive full-width container (``width: 100%``) with resize handling.
+      - Backbone cartoon colored by AlphaFold pLDDT bands when ``color_by="plddt"``,
+        or distinct per-chain colors (target chain steel blue, partner chains distinct tones)
+        when ``color_by="chain"``.
+      - Mutated residue(s) rendered as crimson sticks + spheres with floating labels.
+      - Optional PPI interface residues (single-chain list OR multi-chain ``{chain: [resseqs]}``)
+        highlighted in cyan sticks.
       - Coordinated ``HETATM`` metal ions (``ZN``, ``MG``, ``CA``, ``FE``, ``CU``, ``MN``)
         rendered as gold spheres (``radius: 1.2``) with coordinating residues as sticks.
-      - Offline fallback notice if CDN 3Dmol.js cannot be loaded.
+      - Overlay camera controls (``Zoom to mutations``, ``Zoom to PPI interface``, ``Reset full view``)
+        and corner legend pill, plus an offline fallback banner if CDN JS is blocked.
     """
 
     if not structure_text or not str(structure_text).strip():
@@ -115,8 +139,18 @@ def build_3dmol_html(
     default_chain = (chain_id or "A").strip() or "A"
     highlights = _normalize_highlight_residues(highlight_residues, default_chain)
     interfaces = _normalize_interface_residues(interface_residues, default_chain)
+    norm_partners = [
+        str(c).strip()
+        for c in (partner_chains or ())
+        if str(c).strip() and str(c).strip() != default_chain
+    ]
 
-    w = max(240, int(width))
+    # Build explicit chain color map when partner_chains are known
+    chain_colors: dict[str, str] = {default_chain: TARGET_CHAIN_COLOR}
+    for idx, pc in enumerate(norm_partners):
+        chain_colors[pc] = PARTNER_CHAIN_PALETTE[idx % len(PARTNER_CHAIN_PALETTE)]
+
+    _ = max(240, int(width))  # preserved for backward-compatible signature
     h = max(240, int(height))
     container_id = f"comavi-3dmol-{uuid.uuid4().hex[:10]}"
 
@@ -126,14 +160,32 @@ def build_3dmol_html(
     highlights_js = _js_safe_json(highlights)
     interfaces_js = _js_safe_json(interfaces)
     metals_js = _js_safe_json(list(SUPPORTED_METAL_RESNAMES))
+    chain_colors_js = _js_safe_json(chain_colors)
 
-    legend_html = (
-        '<span style="color:#0053D6;font-weight:600;">&#9632; pLDDT &ge;90</span> &nbsp;'
-        '<span style="color:#65CBF3;font-weight:600;">&#9632; 70&ndash;90</span> &nbsp;'
-        '<span style="color:#D9A700;font-weight:600;">&#9632; 50&ndash;70</span> &nbsp;'
-        '<span style="color:#FF7D45;font-weight:600;">&#9632; &lt;50 (IDR)</span>'
-        if mode == "plddt"
-        else '<span style="color:#1E3A8A;font-weight:600;">Colored by chain</span>'
+    if mode == "plddt":
+        legend_html = (
+            '<span style="color:#0053D6;font-weight:600;">&#9632; pLDDT &ge;90</span> &nbsp;'
+            '<span style="color:#65CBF3;font-weight:600;">&#9632; 70&ndash;90</span> &nbsp;'
+            '<span style="color:#D9A700;font-weight:600;">&#9632; 50&ndash;70</span> &nbsp;'
+            '<span style="color:#FF7D45;font-weight:600;">&#9632; &lt;50 (IDR)</span>'
+        )
+    elif norm_partners:
+        partner_spans = " &nbsp;".join(
+            f'<span style="color:{chain_colors[pc]};font-weight:600;">&#9632; Partner {pc}</span>'
+            for pc in norm_partners
+        )
+        legend_html = (
+            f'<span style="color:{TARGET_CHAIN_COLOR};font-weight:600;">&#9632; Target {default_chain}</span>'
+            f" &nbsp;{partner_spans}"
+        )
+    else:
+        legend_html = '<span style="color:#1E3A8A;font-weight:600;">Colored by chain</span>'
+
+    iface_btn_html = (
+        f'<button id="{container_id}-zoom-iface" type="button" class="comavi-viewer-btn">'
+        "Zoom to PPI interface</button>"
+        if interfaces
+        else ""
     )
 
     return f"""<!DOCTYPE html>
@@ -145,9 +197,10 @@ def build_3dmol_html(
   .comavi-viewer-wrap {{ width: 100%; box-sizing: border-box; border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden; background: #FFFFFF; }}
   .comavi-viewer-stage {{ position: relative; width: 100%; height: {h}px; background: #FFFFFF; }}
   .comavi-viewer-canvas {{ position: relative; width: 100%; height: 100%; background: #FFFFFF; }}
-  .comavi-viewer-controls {{ position: absolute; top: 10px; right: 10px; z-index: 20; display: flex; gap: 6px; }}
+  .comavi-viewer-controls {{ position: absolute; top: 10px; right: 10px; z-index: 20; display: flex; flex-wrap: wrap; gap: 6px; }}
   .comavi-viewer-btn {{ background: rgba(255, 255, 255, 0.92); color: #0F172A; border: 1px solid #CBD5E1; border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }}
   .comavi-viewer-btn:hover {{ background: #F1F5F9; border-color: #94A3B8; }}
+  .comavi-corner-pill {{ position: absolute; bottom: 10px; left: 10px; z-index: 20; background: rgba(255, 255, 255, 0.92); border: 1px solid #E2E8F0; border-radius: 999px; padding: 4px 10px; font-size: 11px; color: #334155; display: flex; gap: 8px; align-items: center; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); }}
   .comavi-viewer-legend {{ font-size: 12px; color: #334155; padding: 6px 10px; background: #F8FAFC; border-top: 1px solid #E2E8F0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }}
   .comavi-offline-fallback {{ display: none; padding: 18px; color: #7C2D12; background: #FFF7ED; font-size: 13px; line-height: 1.5; }}
 </style>
@@ -158,7 +211,13 @@ def build_3dmol_html(
   <div class="comavi-viewer-stage">
     <div class="comavi-viewer-controls">
       <button id="{container_id}-zoom-mut" type="button" class="comavi-viewer-btn">Zoom to mutations</button>
+      {iface_btn_html}
       <button id="{container_id}-reset-view" type="button" class="comavi-viewer-btn">Reset full view</button>
+    </div>
+    <div id="{container_id}-pill" class="comavi-corner-pill">
+      <span style="color:#DC2626;font-weight:600;">&#9679; Mutations</span>
+      <span style="color:#06B6D4;font-weight:600;">&#9632; PPI Interface</span>
+      <span style="color:#D97706;font-weight:600;">&#9679; Metals</span>
     </div>
     <div id="{container_id}" class="comavi-viewer-canvas">
       <div id="{container_id}-fallback" class="comavi-offline-fallback">
@@ -172,7 +231,7 @@ def build_3dmol_html(
     <span>{legend_html}</span>
     <span>|</span>
     <span style="color:#DC2626;font-weight:600;">&#9679; Mutated residue(s)</span>
-    <span style="color:#06B6D4;font-weight:600;">&#9632; Interface</span>
+    <span style="color:#06B6D4;font-weight:600;">&#9632; PPI Interface</span>
     <span style="color:#D97706;font-weight:600;">&#9679; Metal ions (ZN/MG/CA/FE/CU/MN)</span>
   </div>
 </div>
@@ -181,11 +240,15 @@ def build_3dmol_html(
   var container = document.getElementById({ _js_safe_json(container_id) });
   var fallback = document.getElementById({ _js_safe_json(container_id + "-fallback") });
   var btnZoomMut = document.getElementById({ _js_safe_json(container_id + "-zoom-mut") });
+  var btnZoomIface = document.getElementById({ _js_safe_json(container_id + "-zoom-iface") });
   var btnReset = document.getElementById({ _js_safe_json(container_id + "-reset-view") });
+  var pill = document.getElementById({ _js_safe_json(container_id + "-pill") });
   if (typeof window.$3Dmol === "undefined") {{
     if (fallback) fallback.style.display = "block";
     if (btnZoomMut) btnZoomMut.style.display = "none";
+    if (btnZoomIface) btnZoomIface.style.display = "none";
     if (btnReset) btnReset.style.display = "none";
+    if (pill) pill.style.display = "none";
     return;
   }}
 
@@ -195,6 +258,7 @@ def build_3dmol_html(
   var highlightResidues = {highlights_js};
   var interfaceResidues = {interfaces_js};
   var metalResnames = {metals_js};
+  var chainColors = {chain_colors_js};
   var defaultChainId = { _js_safe_json(default_chain) };
 
   var viewer = window.$3Dmol.createViewer(container, {{ backgroundColor: "white" }});
@@ -212,13 +276,27 @@ def build_3dmol_html(
     viewer.setStyle({{}}, {{ cartoon: {{ colorfunc: plddtColorFunc }} }});
   }} else {{
     viewer.setStyle({{}}, {{ cartoon: {{ colorscheme: "chain" }} }});
+    var chainKeys = Object.keys(chainColors);
+    if (chainKeys.length > 1) {{
+      for (var k = 0; k < chainKeys.length; k++) {{
+        var chKey = chainKeys[k];
+        viewer.setStyle({{ chain: chKey, hetflag: false }}, {{ cartoon: {{ color: chainColors[chKey] }} }});
+      }}
+    }}
   }}
 
-  // Optional PPI interface residues rendered as cyan sticks
+  // Optional PPI interface residues across target & partner chains rendered as cyan sticks
+  var ifaceByChain = {{}};
   for (var j = 0; j < interfaceResidues.length; j++) {{
     var iface = interfaceResidues[j];
+    if (!ifaceByChain[iface.chain]) ifaceByChain[iface.chain] = [];
+    ifaceByChain[iface.chain].push(iface.resi);
+  }}
+  var ifaceChains = Object.keys(ifaceByChain);
+  for (var c = 0; c < ifaceChains.length; c++) {{
+    var ich = ifaceChains[c];
     viewer.addStyle(
-      {{ chain: iface.chain, resi: iface.resi }},
+      {{ chain: ich, resi: ifaceByChain[ich] }},
       {{ stick: {{ color: "#06B6D4", radius: 0.22 }} }}
     );
   }}
@@ -231,7 +309,7 @@ def build_3dmol_html(
     {{ stick: {{ colorscheme: "Jmol", radius: 0.18 }} }}
   );
 
-  // Mutated residue(s) rendered as red sticks + spheres with floating labels
+  // Mutated residue(s) rendered as crimson sticks + spheres with floating labels
   var resiList = [];
   for (var i = 0; i < highlightResidues.length; i++) {{
     var hr = highlightResidues[i];
@@ -263,6 +341,20 @@ def build_3dmol_html(
     viewer.render();
   }}
 
+  function zoomToInterface(durationMs) {{
+    if (ifaceChains.length > 0) {{
+      var allIfaceResi = [];
+      for (var c2 = 0; c2 < ifaceChains.length; c2++) {{
+        allIfaceResi = allIfaceResi.concat(ifaceByChain[ifaceChains[c2]]);
+      }}
+      viewer.zoomTo({{ chain: ifaceChains, resi: allIfaceResi }}, durationMs || 0);
+      viewer.zoom(0.85);
+    }} else {{
+      viewer.zoomTo({{}}, durationMs || 0);
+    }}
+    viewer.render();
+  }}
+
   function resetFullView(durationMs) {{
     viewer.zoomTo({{}}, durationMs || 0);
     viewer.render();
@@ -271,6 +363,9 @@ def build_3dmol_html(
   if (btnZoomMut) {{
     if (resiList.length === 0) btnZoomMut.style.display = "none";
     btnZoomMut.addEventListener("click", function() {{ zoomToMutations(300); }});
+  }}
+  if (btnZoomIface) {{
+    btnZoomIface.addEventListener("click", function() {{ zoomToInterface(300); }});
   }}
   if (btnReset) {{
     btnReset.addEventListener("click", function() {{ resetFullView(300); }});
@@ -283,6 +378,8 @@ def build_3dmol_html(
 
   if (resiList.length > 0) {{
     zoomToMutations(0);
+  }} else if (ifaceChains.length > 0) {{
+    zoomToInterface(0);
   }} else {{
     resetFullView(0);
   }}

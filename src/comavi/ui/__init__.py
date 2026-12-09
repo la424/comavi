@@ -11,9 +11,11 @@ from .app import (
     build_backend_registry_table,
     build_qc_and_feature_inspector_rows,
     detect_sidecar_open_ddg_python,
+    format_tab1_multimer_preview_dataframe,
     format_tab1_preview_dataframe,
     parse_variant_list_text,
     run_monomer_triage_for_ui,
+    run_multimer_triage_for_ui,
     summarize_uploaded_results_for_ui,
 )
 from .viewer3d import SUPPORTED_METAL_RESNAMES, build_3dmol_html
@@ -62,10 +64,12 @@ __all__ = [
     "build_qc_and_feature_inspector_rows",
     "build_streamlit_launch_command",
     "detect_sidecar_open_ddg_python",
+    "format_tab1_multimer_preview_dataframe",
     "format_tab1_preview_dataframe",
     "get_ui_app_path",
     "is_streamlit_available",
     "parse_variant_list_text",
     "run_monomer_triage_for_ui",
+    "run_multimer_triage_for_ui",
     "summarize_uploaded_results_for_ui",
 ]
