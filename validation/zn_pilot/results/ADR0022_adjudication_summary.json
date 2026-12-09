@@ -1,0 +1,573 @@
+{
+  "adr": "ADR-0022",
+  "decision": "HALT_TECHNICAL_BLOCK_Z1",
+  "rationale": "HALT (Technical Block): FoldX 5.1 did not reliably parameterize AF3 ZN coordinates.",
+  "gates": {
+    "Z1": {
+      "gate": "Z1",
+      "passed": false,
+      "criteria": {
+        "all_5_zn_within_1p9_2p6A": false,
+        "all_5_zn_retained_in_repair": true,
+        "preflight_partial_cov_pass": true,
+        "replicate_sd_le_0p5": false,
+        "zf_ca_rmsd_le_1p5A": false
+      },
+      "metrics": {
+        "max_replicate_sd": 1.7739,
+        "zf_ca_rmsd_angstrom": 9.7539,
+        "c253s_partial_cov": 7.1418,
+        "t323m_partial_cov": 0.0
+      },
+      "outcome_if_fail": "HALT (Technical Block): FoldX 5.1 did not reliably parameterize AF3 ZN coordinates."
+    },
+    "Z2": {
+      "gate": "Z2",
+      "passed": false,
+      "criteria": {
+        "primary_ligand_rescue_pass": true,
+        "non_ligand_preservation_pass": false,
+        "benign_specificity_pass": true
+      },
+      "metrics": {
+        "rescue": {
+          "C253S": {
+            "ddg_apo": 2.0719,
+            "ddg_holo": 9.2604,
+            "shift": 7.1885,
+            "passed": true
+          },
+          "H281Y": {
+            "ddg_apo": -0.4509,
+            "ddg_holo": 10.0249,
+            "shift": 10.4758,
+            "passed": true
+          }
+        },
+        "non_ligand_controls": {
+          "T323M": {
+            "abs_monomer_shift": 0.748,
+            "monomer_neutral_ok": true,
+            "ddg_bind_holo": 0.0058,
+            "binding_preserved_ok": false,
+            "passed": false
+          },
+          "S402P": {
+            "abs_monomer_shift": 0.2489,
+            "monomer_neutral_ok": true,
+            "ddg_bind_holo": 0.4997,
+            "binding_preserved_ok": false,
+            "passed": false
+          },
+          "K405E": {
+            "abs_monomer_shift": 0.3362,
+            "monomer_neutral_ok": true,
+            "ddg_bind_holo": 1.5601,
+            "binding_preserved_ok": true,
+            "passed": true
+          }
+        },
+        "n_negative_controls": 8,
+        "negative_specificity": 1.0,
+        "negative_median_abs_shift": 0.1121
+      },
+      "outcome_if_fail": "STOP AT PILOT (Diagnostic Only): Do not integrate into COMAVI scoring."
+    },
+    "Z3": {
+      "gate": "Z3",
+      "passed": false,
+      "criteria": {
+        "delta_rho_gt_0_and_ci95_low_gt_0": false,
+        "holo_auroc_ge_0p75": true,
+        "non_ligand_delta_rho_ge_neg0p03": true
+      },
+      "metrics": {
+        "n_total": 58,
+        "n_systems": 4,
+        "n_zn_ligand": 13,
+        "rho_holo": 0.5339,
+        "rho_stripped_apo": 0.3831,
+        "delta_rho": 0.1508,
+        "delta_rho_ci95": [
+          -0.0567,
+          0.7982
+        ],
+        "delta_rho_nonligand": 0.0103,
+        "auroc_holo": 0.8424,
+        "auroc_stripped_apo": 0.6655,
+        "calibration_slope": 0.9822,
+        "calibration_intercept": 2.3547,
+        "subcohorts": {
+          "arm2a_domainome_c2h2": {
+            "n": 30,
+            "n_zn_ligand": 12,
+            "rho_holo": 0.4834,
+            "rho_stripped_apo": -0.0563,
+            "auroc_holo": 0.8056,
+            "auroc_stripped_apo": 0.4491
+          },
+          "arm2b_crystal_2ocj": {
+            "n": 28,
+            "n_zn_ligand": 1,
+            "rho_holo": 0.7066,
+            "rho_stripped_apo": 0.6311,
+            "auroc_holo": 0.9026,
+            "auroc_stripped_apo": 0.8256
+          }
+        }
+      },
+      "outcome_if_fail": "SCOPED ANNOTATION ONLY (Z2b): Emit qualitative zn_coordination_disrupted cofactor flag; do not alter ISDS-v1."
+    }
+  },
+  "post_hoc_diagnostic": {
+    "note": "Post-hoc diagnostic decomposition (explicitly separated from pre-registered Z1/Z2/Z3 gate evaluation above).",
+    "recommended_scope_decision": "Z2-Scoped",
+    "per_finger_ca_rmsd_angstrom": {
+      "full_zf1_zf5_251_415": 9.7539,
+      "ZF1_251_288": 1.6512,
+      "ZF2_295_324": 0.1337,
+      "ZF3_328_354": 0.1098,
+      "ZF4_358_384": 0.2265,
+      "ZF5_388_415": 0.539
+    },
+    "post_repair_zn_coordination": {
+      "zic3_monomer_holo": {
+        "pdb": "zic3_monomer_holo_Repair.pdb",
+        "n_zn_retained": 5,
+        "ligands_within_1p9_2p6A": "20/20",
+        "ligands_within_1p9_2p7A": "20/20",
+        "pockets": {
+          "ZF1": {
+            "CYS253:SG": 2.419,
+            "CYS268:SG": 2.242,
+            "HIS281:NE2": 2.044,
+            "HIS286:NE2": 2.066
+          },
+          "ZF2": {
+            "CYS297:SG": 2.303,
+            "CYS302:SG": 2.313,
+            "HIS318:NE2": 2.069,
+            "HIS322:NE2": 2.029
+          },
+          "ZF3": {
+            "CYS330:SG": 2.315,
+            "CYS335:SG": 2.09,
+            "HIS348:NE2": 2.06,
+            "HIS352:NE2": 2.066
+          },
+          "ZF4": {
+            "CYS360:SG": 2.378,
+            "CYS365:SG": 2.248,
+            "HIS378:NE2": 2.077,
+            "HIS382:NE2": 1.989
+          },
+          "ZF5": {
+            "CYS390:SG": 2.276,
+            "CYS393:SG": 2.396,
+            "HIS406:NE2": 2.072,
+            "HIS410:NE2": 2.046
+          }
+        }
+      },
+      "zic3_gli3_holo_chainA": {
+        "pdb": "zic3_gli3_holo_Repair.pdb",
+        "n_zn_retained": 10,
+        "ligands_within_1p9_2p6A": "19/20",
+        "ligands_within_1p9_2p7A": "20/20",
+        "pockets": {
+          "ZF1": {
+            "CYS253:SG": 2.354,
+            "CYS268:SG": 2.302,
+            "HIS281:NE2": 2.164,
+            "HIS286:NE2": 2.012
+          },
+          "ZF2": {
+            "CYS297:SG": 2.363,
+            "CYS302:SG": 2.132,
+            "HIS318:NE2": 2.066,
+            "HIS322:NE2": 2.154
+          },
+          "ZF3": {
+            "CYS330:SG": 2.337,
+            "CYS335:SG": 2.151,
+            "HIS348:NE2": 2.094,
+            "HIS352:NE2": 2.056
+          },
+          "ZF4": {
+            "CYS360:SG": 2.627,
+            "CYS365:SG": 1.925,
+            "HIS378:NE2": 2.122,
+            "HIS382:NE2": 1.976
+          },
+          "ZF5": {
+            "CYS390:SG": 2.244,
+            "CYS393:SG": 2.314,
+            "HIS406:NE2": 2.075,
+            "HIS410:NE2": 2.106
+          }
+        }
+      }
+    },
+    "replicate_sd_gt_0p5_count": 24,
+    "replicate_sd_gt_0p5": [
+      {
+        "arm": "Arm1_mono",
+        "variant": "C297F",
+        "state": "af3_apo",
+        "mean_ddg": 12.5602,
+        "sd": 1.0756,
+        "relative_sd_pct": 8.6,
+        "passes_1p96_ci_gate": true
+      },
+      {
+        "arm": "Arm1_mono",
+        "variant": "C297F",
+        "state": "holo",
+        "mean_ddg": 24.2305,
+        "sd": 1.3303,
+        "relative_sd_pct": 5.5,
+        "passes_1p96_ci_gate": true
+      },
+      {
+        "arm": "Arm1_mono",
+        "variant": "C297F",
+        "state": "stripped_apo",
+        "mean_ddg": 12.4634,
+        "sd": 1.7739,
+        "relative_sd_pct": 14.2,
+        "passes_1p96_ci_gate": true
+      },
+      {
+        "arm": "Arm1_mono",
+        "variant": "H281Y",
+        "state": "holo",
+        "mean_ddg": 10.0249,
+        "sd": 0.7124,
+        "relative_sd_pct": 7.1,
+        "passes_1p96_ci_gate": true
+      },
+      {
+        "arm": "Arm1_mono",
+        "variant": "K376R",
+        "state": "holo",
+        "mean_ddg": -0.5326,
+        "sd": 0.519,
+        "relative_sd_pct": 97.4,
+        "passes_1p96_ci_gate": false
+      },
+      {
+        "arm": "Arm1_mono",
+        "variant": "T323M",
+        "state": "af3_apo",
+        "mean_ddg": 0.9097,
+        "sd": 0.7548,
+        "relative_sd_pct": 83.0,
+        "passes_1p96_ci_gate": false
+      },
+      {
+        "arm": "Arm1_mono",
+        "variant": "T323M",
+        "state": "stripped_apo",
+        "mean_ddg": 0.9318,
+        "sd": 0.8477,
+        "relative_sd_pct": 91.0,
+        "passes_1p96_ci_gate": false
+      },
+      {
+        "arm": "Arm1_gli3",
+        "variant": "C297F",
+        "state": "af3_apo",
+        "mean_ddg": 10.6009,
+        "sd": 1.6295,
+        "relative_sd_pct": 15.4,
+        "passes_1p96_ci_gate": true
+      },
+      {
+        "arm": "Arm1_gli3",
+        "variant": "C297F",
+        "state": "holo",
+        "mean_ddg": 25.1443,
+        "sd": 0.961,
+        "relative_sd_pct": 3.8,
+        "passes_1p96_ci_gate": true
+      },
+      {
+        "arm": "Arm1_gli3",
+        "variant": "H281Y",
+        "state": "holo",
+        "mean_ddg": 10.5898,
+        "sd": 1.6886,
+        "relative_sd_pct": 15.9,
+        "passes_1p96_ci_gate": true
+      },
+      {
+        "arm": "Arm1_gli3",
+        "variant": "T323M",
+        "state": "af3_apo",
+        "mean_ddg": 1.3348,
+        "sd": 0.7031,
+        "relative_sd_pct": 52.7,
+        "passes_1p96_ci_gate": false
+      },
+      {
+        "arm": "Arm2A",
+        "variant": "FEZF1_A_C2R",
+        "state": "holo",
+        "mean_ddg": 14.9234,
+        "sd": 1.0946,
+        "relative_sd_pct": 7.3,
+        "passes_1p96_ci_gate": true
+      },
+      {
+        "arm": "Arm2A",
+        "variant": "ZNF292_A_C2L",
+        "state": "af3apo",
+        "mean_ddg": 3.9351,
+        "sd": 0.8346,
+        "relative_sd_pct": 21.2,
+        "passes_1p96_ci_gate": true
+      },
+      {
+        "arm": "Arm2A",
+        "variant": "ZNF292_A_C2L",
+        "state": "strip",
+        "mean_ddg": -0.1515,
+        "sd": 0.8668,
+        "relative_sd_pct": 572.1,
+        "passes_1p96_ci_gate": false
+      },
+      {
+        "arm": "Arm2A",
+        "variant": "ZNF292_A_H20R",
+        "state": "af3apo",
+        "mean_ddg": 0.9866,
+        "sd": 0.7517,
+        "relative_sd_pct": 76.2,
+        "passes_1p96_ci_gate": false
+      },
+      {
+        "arm": "Arm2A",
+        "variant": "ZNF711_A_C2F",
+        "state": "af3apo",
+        "mean_ddg": 0.5986,
+        "sd": 0.7611,
+        "relative_sd_pct": 127.1,
+        "passes_1p96_ci_gate": false
+      },
+      {
+        "arm": "Arm2A",
+        "variant": "ZNF711_A_C2F",
+        "state": "holo",
+        "mean_ddg": 24.1746,
+        "sd": 1.6498,
+        "relative_sd_pct": 6.8,
+        "passes_1p96_ci_gate": true
+      },
+      {
+        "arm": "Arm2A",
+        "variant": "ZNF711_A_C2F",
+        "state": "strip",
+        "mean_ddg": 0.7115,
+        "sd": 1.1098,
+        "relative_sd_pct": 156.0,
+        "passes_1p96_ci_gate": false
+      },
+      {
+        "arm": "Arm2A",
+        "variant": "ZNF711_A_H22S",
+        "state": "holo",
+        "mean_ddg": -0.3433,
+        "sd": 0.9858,
+        "relative_sd_pct": 287.2,
+        "passes_1p96_ci_gate": false
+      },
+      {
+        "arm": "Arm2B",
+        "variant": "2OCJ_A_C242S",
+        "state": "strip",
+        "mean_ddg": -0.5633,
+        "sd": 0.543,
+        "relative_sd_pct": 96.4,
+        "passes_1p96_ci_gate": false
+      },
+      {
+        "arm": "Arm2B",
+        "variant": "2OCJ_A_M237I",
+        "state": "strip",
+        "mean_ddg": 4.4473,
+        "sd": 0.5783,
+        "relative_sd_pct": 13.0,
+        "passes_1p96_ci_gate": true
+      },
+      {
+        "arm": "Arm2B",
+        "variant": "2OCJ_A_R174K",
+        "state": "strip",
+        "mean_ddg": 0.6565,
+        "sd": 0.5084,
+        "relative_sd_pct": 77.4,
+        "passes_1p96_ci_gate": false
+      },
+      {
+        "arm": "Arm2B",
+        "variant": "2OCJ_A_V157F",
+        "state": "holo",
+        "mean_ddg": 7.6284,
+        "sd": 1.2563,
+        "relative_sd_pct": 16.5,
+        "passes_1p96_ci_gate": true
+      },
+      {
+        "arm": "Arm2B",
+        "variant": "2OCJ_A_V157F",
+        "state": "strip",
+        "mean_ddg": 7.6284,
+        "sd": 1.2563,
+        "relative_sd_pct": 16.5,
+        "passes_1p96_ci_gate": true
+      }
+    ],
+    "unmasked_zic3_gli3_binding": {
+      "key_pathogenic_variants": {
+        "K405E": {
+          "ddg_bind_holo": 1.5601,
+          "ddg_bind_holo_sd": 0.0754,
+          "ddg_bind_af3_apo": -0.0019,
+          "gli3_wt_ie_holo": -31.6481,
+          "gli3_wt_vdw_clash_holo": 2.7347,
+          "gli3_wt_clash_qc": "pass"
+        },
+        "S402P": {
+          "ddg_bind_holo": 0.4997,
+          "ddg_bind_holo_sd": 0.0735,
+          "ddg_bind_af3_apo": -0.2703,
+          "gli3_wt_ie_holo": -31.6128,
+          "gli3_wt_vdw_clash_holo": 2.7346,
+          "gli3_wt_clash_qc": "pass"
+        },
+        "R350G": {
+          "ddg_bind_holo": 0.526,
+          "ddg_bind_holo_sd": 0.0094,
+          "ddg_bind_af3_apo": 0.0393,
+          "gli3_wt_ie_holo": -31.6018,
+          "gli3_wt_vdw_clash_holo": 2.7348,
+          "gli3_wt_clash_qc": "pass"
+        },
+        "T323M": {
+          "ddg_bind_holo": 0.0058,
+          "ddg_bind_holo_sd": 0.0227,
+          "ddg_bind_af3_apo": 0.0047,
+          "gli3_wt_ie_holo": -31.9184,
+          "gli3_wt_vdw_clash_holo": 2.7357,
+          "gli3_wt_clash_qc": "pass"
+        },
+        "H318N": {
+          "ddg_bind_holo": -0.0042,
+          "ddg_bind_holo_sd": 0.0346,
+          "ddg_bind_af3_apo": 0.031,
+          "gli3_wt_ie_holo": -31.62,
+          "gli3_wt_vdw_clash_holo": 2.7339,
+          "gli3_wt_clash_qc": "pass"
+        },
+        "C253S": {
+          "ddg_bind_holo": -0.0001,
+          "ddg_bind_holo_sd": 0.0,
+          "ddg_bind_af3_apo": 0.0,
+          "gli3_wt_ie_holo": -31.6081,
+          "gli3_wt_vdw_clash_holo": 2.7346,
+          "gli3_wt_clash_qc": "pass"
+        },
+        "H281Y": {
+          "ddg_bind_holo": -0.0178,
+          "ddg_bind_holo_sd": 0.0086,
+          "ddg_bind_af3_apo": -0.0539,
+          "gli3_wt_ie_holo": -31.6076,
+          "gli3_wt_vdw_clash_holo": 2.7346,
+          "gli3_wt_clash_qc": "pass"
+        },
+        "H286R": {
+          "ddg_bind_holo": 0.003,
+          "ddg_bind_holo_sd": 0.0002,
+          "ddg_bind_af3_apo": 0.0377,
+          "gli3_wt_ie_holo": -31.6081,
+          "gli3_wt_vdw_clash_holo": 2.7346,
+          "gli3_wt_clash_qc": "pass"
+        },
+        "C297F": {
+          "ddg_bind_holo": 0.146,
+          "ddg_bind_holo_sd": 0.028,
+          "ddg_bind_af3_apo": 0.0013,
+          "gli3_wt_ie_holo": -31.8985,
+          "gli3_wt_vdw_clash_holo": 2.7354,
+          "gli3_wt_clash_qc": "pass"
+        }
+      },
+      "negative_controls_ddg_bind_holo_range": [
+        -0.1765,
+        0.1974
+      ]
+    },
+    "arm2b_2ocj_ols_calibration": {
+      "non_ligands_n27_holo": {
+        "slope": 1.1195,
+        "intercept": 0.4263,
+        "r": 0.6835
+      },
+      "non_ligands_n27_stripped_apo": {
+        "slope": 1.1446,
+        "intercept": 0.4806,
+        "r": 0.6458
+      },
+      "all_n28_holo": {
+        "slope": 1.1704,
+        "intercept": 0.4562,
+        "r": 0.6948
+      },
+      "all_n28_stripped_apo": {
+        "slope": 1.0632,
+        "intercept": 0.433,
+        "r": 0.6024
+      },
+      "c242s_exp_kcal_mol": 3.07,
+      "c242s_holo_kcal_mol": 6.72,
+      "c242s_stripped_apo_kcal_mol": -0.5633,
+      "c242s_holo_to_exp_ratio": 2.19
+    },
+    "post_hoc_paired_variant_inference": {
+      "pooled_all_n58": {
+        "n": 58,
+        "delta_rho": 0.1508,
+        "delta_rho_paired_ci95": [
+          -0.0479,
+          0.3661
+        ],
+        "delta_rho_perm_p_one_sided": 0.05539,
+        "delta_rho_perm_p_two_sided": 0.11029,
+        "delta_auroc": 0.177,
+        "delta_auroc_paired_ci95": [
+          0.0393,
+          0.325
+        ],
+        "delta_auroc_perm_p_one_sided": 0.0095,
+        "delta_auroc_perm_p_two_sided": 0.0184
+      },
+      "arm2a_c2h2_n30": {
+        "n": 30,
+        "delta_rho": 0.5397,
+        "delta_rho_paired_ci95": [
+          0.1447,
+          0.8931
+        ],
+        "delta_rho_perm_p_one_sided": 0.0165,
+        "delta_rho_perm_p_two_sided": 0.0313,
+        "delta_auroc": 0.3565,
+        "delta_auroc_paired_ci95": [
+          0.1111,
+          0.6111
+        ],
+        "delta_auroc_perm_p_one_sided": 0.0116,
+        "delta_auroc_perm_p_two_sided": 0.0213
+      }
+    }
+  }
+}

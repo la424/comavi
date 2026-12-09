@@ -262,5 +262,76 @@ class TestFrozenBenchmarkSchemasAndChecksums(unittest.TestCase):
             self.assertEqual(actual_sha, expected_sha, f"SHA-256 mismatch for {path.name}")
 
 
+class TestAnalyseComplexInterChainClashParser(unittest.TestCase):
+    def test_parses_interaction_fxout_and_rejects_summary_intraclashes(self) -> None:
+        summary_txt = (
+            "FoldX 5.1\n"
+            "Pdb\tGroup1\tGroup2\tIntraclashesGroup1\tIntraclashesGroup2\tInteraction Energy\tStabilityGroup1\tStabilityGroup2\n"
+            "./wt.pdb\tA\tB\t75.7882\t135.953\t-31.6403\t353.066\t492.898\n"
+        )
+        interaction_wt_txt = (
+            "FoldX 5.1\n"
+            "Pdb\tGroup1\tGroup2\tIntraclashesGroup1\tIntraclashesGroup2\tInteraction Energy\t"
+            "Van der Waals clashes\tInterface Residues Clashing\n"
+            "./wt.pdb\tA\tB\t75.7882\t135.953\t-31.6403\t2.7346\t0\n"
+        )
+        interaction_mut_txt = (
+            "FoldX 5.1\n"
+            "Pdb\tGroup1\tGroup2\tIntraclashesGroup1\tIntraclashesGroup2\tInteraction Energy\t"
+            "Van der Waals clashes\tInterface Residues Clashing\n"
+            "./mut.pdb\tA\tB\t75.9000\t135.953\t-30.0802\t2.7500\t0\n"
+        )
+        dif_txt = (
+            "FoldX 5.1\n"
+            "Pdb\ttotal energy\tPartial Covalent Bonds\n"
+            "wt_1_0.pdb\t1.22\t0.0\n"
+            "wt_1_1.pdb\t1.24\t0.0\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            sum_p = root / "Summary_wt_AC.fxout"
+            int_wt = root / "Interaction_wt_AC.fxout"
+            sum_p.write_text(summary_txt, encoding="utf-8")
+            int_wt.write_text(interaction_wt_txt, encoding="utf-8")
+
+            # Must parse inter-chain Van der Waals clashes (2.7346), NOT IntraclashesGroup1 (75.7882)
+            ie, vdw, clash_n = ZNP.parse_analyse_complex_interaction(int_wt)
+            self.assertAlmostEqual(ie, -31.6403, places=4)
+            self.assertAlmostEqual(vdw, 2.7346, places=4)
+            self.assertEqual(clash_n, 0)
+
+            # Must explicitly reject Summary_*_AC.fxout (IntraclashesGroup1 fallback banned)
+            with self.assertRaises(ValueError):
+                ZNP.parse_analyse_complex_interaction(sum_p)
+            with self.assertRaises(ValueError):
+                ZNP._parse_analyse_complex_summary(sum_p)
+
+            # Offline reparse_only=True with foldx_bin=None recovers unmasked ddg_bind_mean
+            wdir = root / "work"
+            wdir.mkdir()
+            (wdir / "Dif_mock_BM.fxout").write_text(dif_txt, encoding="utf-8")
+            for idx in (0, 1):
+                ac = wdir / f"ac_{idx}"
+                ac.mkdir()
+                (ac / "Summary_wt_AC.fxout").write_text(summary_txt, encoding="utf-8")
+                (ac / "Interaction_wt_AC.fxout").write_text(interaction_wt_txt, encoding="utf-8")
+                (ac / "Interaction_mut_AC.fxout").write_text(interaction_mut_txt, encoding="utf-8")
+
+            res = ZNP.run_foldx_buildmodel_and_optional_ac(
+                root / "mock_Repair.pdb",
+                "K405E",
+                "A",
+                wdir,
+                foldx_bin=None,
+                replicates=2,
+                analyse_complex_chains="A,B",
+                reparse_only=True,
+            )
+            self.assertEqual(res["wt_clash_qc_status"], "pass")
+            self.assertTrue(res["binding_axis_retained"])
+            self.assertAlmostEqual(res["wt_vdw_clash"], 2.7346, places=4)
+            self.assertAlmostEqual(res["ddg_bind_mean"], 1.5601, places=4)
+
+
 if __name__ == "__main__":
     unittest.main()

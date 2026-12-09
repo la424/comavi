@@ -180,7 +180,7 @@ class TestCollapseAndSummarizeCLI(unittest.TestCase):
         self.assertEqual(len(out.columns), 17)
 
     def test_cli_summarize_end_to_end_and_version(self) -> None:
-        self.assertEqual(ENGINE_VERSION, "9.0.0a3")
+        self.assertEqual(ENGINE_VERSION, "9.0.0a4")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             in_csv = root / "raw.csv"
@@ -398,6 +398,158 @@ class TestEnergyBackends(unittest.TestCase):
             )
             self.assertAlmostEqual(res_ppi.binding_ddg, -4.30, places=2)
             self.assertEqual(res_ppi.mechanism_call, "monomer_silent_ppi_disruption")
+            self.assertEqual(res_ppi.metadata["cofactor_mode"], "apo")
+            self.assertTrue(res_ppi.metadata["isds_v1_eligible"])
+
+    def test_foldx51_interaction_parser_rejects_summary_intraclashes(self) -> None:
+        summary_txt = (
+            "FoldX 5.1\n"
+            "Pdb\tGroup1\tGroup2\tIntraclashesGroup1\tIntraclashesGroup2\tInteraction Energy\tStabilityGroup1\tStabilityGroup2\n"
+            "./wt.pdb\tA\tB\t75.7882\t135.953\t-31.6403\t353.066\t492.898\n"
+        )
+        interaction_wt = (
+            "FoldX 5.1\n"
+            "Pdb\tGroup1\tGroup2\tIntraclashesGroup1\tIntraclashesGroup2\tInteraction Energy\t"
+            "Van der Waals clashes\tInterface Residues Clashing\n"
+            "./wt.pdb\tA\tB\t75.7882\t135.953\t-31.6403\t2.7346\t0\n"
+        )
+        interaction_mut = (
+            "FoldX 5.1\n"
+            "Pdb\tGroup1\tGroup2\tIntraclashesGroup1\tIntraclashesGroup2\tInteraction Energy\t"
+            "Van der Waals clashes\tInterface Residues Clashing\n"
+            "./mut.pdb\tA\tB\t75.8100\t135.953\t-30.0802\t2.7500\t0\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pdb = _write_mini_pdb(root / "mini.pdb")
+            sum_p = root / "Summary_wt_AC.fxout"
+            int_wt_p = root / "Interaction_wt_AC.fxout"
+            int_mut_p = root / "Interaction_mut_AC.fxout"
+            sum_p.write_text(summary_txt, encoding="utf-8")
+            int_wt_p.write_text(interaction_wt, encoding="utf-8")
+            int_mut_p.write_text(interaction_mut, encoding="utf-8")
+
+            parsed = FoldX51Backend.parse_analyse_complex_interaction(int_wt_p)
+            self.assertAlmostEqual(parsed["interaction_energy"], -31.6403, places=4)
+            self.assertAlmostEqual(parsed["vdw_clash"], 2.7346, places=4)
+            self.assertEqual(parsed["interface_residues_clashing"], 0)
+
+            with self.assertRaises(ValueError):
+                FoldX51Backend.parse_analyse_complex_interaction(sum_p)
+
+            # End-to-end backend scoring with Interaction_*_AC.fxout paths passes WT clash gate
+            # despite IntraclashesGroup1 = 75.79 > 50.0
+            fx = FoldX51Backend(
+                runner=lambda **kw: {
+                    "interaction_fxout_wt": int_wt_p,
+                    "interaction_fxout_mut": int_mut_p,
+                    "binding_sd": 0.08,
+                    "monomer_ddg": -0.19,
+                    "monomer_sd": 0.01,
+                }
+            )
+            res = fx.score_variant(
+                structure_path=pdb,
+                chain_id="A",
+                position=405,
+                ref_aa="K",
+                alt_aa="E",
+                partner_chains=("B",),
+            )
+            self.assertFalse(res.metadata["binding_excluded_by_wt_clash"])
+            self.assertAlmostEqual(res.binding_ddg, 1.5601, places=4)
+
+    def test_foldx51_holo_zn_mode_retention_and_pcov_advisory(self) -> None:
+        with self.assertRaises(ValueError):
+            FoldX51Backend(cofactor_mode="invalid_mode")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            holo_pdb = _write_mini_pdb(root / "holo.pdb")
+            # Build a repaired PDB that retains ZN vs one that drops ZN
+            repaired_ok = root / "holo_Repair.pdb"
+            repaired_ok.write_text(holo_pdb.read_text(encoding="utf-8"), encoding="utf-8")
+            repaired_dropped = root / "holo_dropped_Repair.pdb"
+            repaired_dropped.write_text(
+                "\n".join(
+                    ln for ln in holo_pdb.read_text(encoding="utf-8").splitlines()
+                    if not ln.startswith("HETATM")
+                ) + "\n",
+                encoding="utf-8",
+            )
+
+            # (a) ZN retained + non-zero Partial Covalent Bonds -> emits metal_pcov_overscale_advisory
+            #     and marks isds_v1_eligible=False (ADR 0022 Z2-Scoped)
+            fx_holo = FoldX51Backend(
+                cofactor_mode="holo_zn",
+                runner=lambda **kw: {
+                    "repaired_structure_path": repaired_ok,
+                    "monomer_ddg": 9.26,
+                    "monomer_sd": 0.04,
+                    "partial_covalent_bonds": 7.16,
+                },
+            )
+            res_ok = fx_holo.score_variant(
+                structure_path=holo_pdb,
+                chain_id="A",
+                position=253,
+                ref_aa="C",
+                alt_aa="S",
+                variant_id="ZIC3_C253S",
+            )
+            self.assertEqual(res_ok.status, "ok")
+            self.assertEqual(res_ok.validation_status, "adr0022_z2_scoped")
+            self.assertEqual(res_ok.metadata["cofactor_mode"], "holo_zn")
+            self.assertFalse(res_ok.metadata["isds_v1_eligible"])
+            self.assertTrue(res_ok.metadata["holo_zn_audit"]["zn_retained"])
+            self.assertTrue(res_ok.metadata["holo_zn_audit"]["coordination_within_1p9_2p7A"])
+            self.assertIsNotNone(res_ok.metadata["metal_pcov_overscale_advisory"])
+            self.assertTrue(any("metal_pcov_overscale_advisory" in a for a in res_ok.advisories))
+            self.assertAlmostEqual(res_ok.monomer_ddg, 9.26, places=2)
+
+            # (b) ZN retained + zero pcov -> no metal_pcov_overscale_advisory, still isds_v1_eligible=False
+            fx_distal = FoldX51Backend(
+                cofactor_mode="holo_zn",
+                runner=lambda **kw: {
+                    "repaired_structure_path": repaired_ok,
+                    "monomer_ddg": 0.20,
+                    "monomer_sd": 0.01,
+                    "partial_covalent_bonds": 0.0,
+                },
+            )
+            res_dist = fx_distal.score_variant(
+                structure_path=holo_pdb,
+                chain_id="A",
+                position=405,
+                ref_aa="K",
+                alt_aa="E",
+            )
+            self.assertEqual(res_dist.status, "ok")
+            self.assertIsNone(res_dist.metadata["metal_pcov_overscale_advisory"])
+            self.assertFalse(res_dist.metadata["isds_v1_eligible"])
+
+            # (c) ZN dropped during RepairPDB -> blocks holo_zn scoring cleanly
+            fx_drop = FoldX51Backend(
+                cofactor_mode="holo_zn",
+                runner=lambda **kw: {
+                    "repaired_structure_path": repaired_dropped,
+                    "monomer_ddg": 1.99,
+                    "monomer_sd": 0.02,
+                    "partial_covalent_bonds": 0.0,
+                },
+            )
+            res_drop = fx_drop.score_variant(
+                structure_path=holo_pdb,
+                chain_id="A",
+                position=253,
+                ref_aa="C",
+                alt_aa="S",
+            )
+            self.assertEqual(res_drop.status, "blocked_holo_zn")
+            self.assertEqual(res_drop.energetics_status, "blocked_holo_zn_dropped")
+            self.assertIsNone(res_drop.monomer_ddg)
+            self.assertFalse(res_drop.metadata["holo_zn_audit"]["zn_retained"])
+            self.assertFalse(res_drop.metadata["isds_v1_eligible"])
 
     def test_stab_ddg_backend_formatting_parsing_and_missing_torch_guard(self) -> None:
         backend = StaBddGBackend(

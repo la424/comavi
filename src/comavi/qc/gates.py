@@ -93,6 +93,10 @@ def check_wt_clash(
 ) -> QCResult:
     """Gate inter-chain binding on unphysical wild-type interface steric clashes.
 
+    ``wt_vdw_clash`` MUST be the inter-chain ``Van der Waals clashes`` column from
+    FoldX ``Interaction_*_AC.fxout`` — NEVER ``IntraclashesGroup1`` from
+    ``Summary_*_AC.fxout`` (which sums intra-chain clashes across an entire monomer).
+
     On ``"fail"``, ONLY inter-chain ``protein_protein_binding`` is gated out while
     ``monomer_folding`` and ``complex_folding`` axes are retained.
     On ``"warn"``, all axes are retained with a clash-relief advisory attached.
@@ -525,4 +529,211 @@ def check_bfactor_plddt(
             "pdb_bfactor_state": kind,
             "n_ca": len(vals),
         },
+    )
+
+
+_ZN_COORD_ATOMS: dict[str, tuple[str, ...]] = {
+    "CYS": ("SG",),
+    "HIS": ("NE2", "ND1"),
+    "ASP": ("OD1", "OD2"),
+    "GLU": ("OE1", "OE2"),
+}
+
+
+def parse_analyse_complex_interaction(interaction_path: str | Path) -> dict[str, Any]:
+    """Parse inter-chain interaction and clash metrics strictly from ``Interaction_*_AC.fxout``.
+
+    Refuses ``Summary_*_AC.fxout`` files (or any table missing the inter-chain
+    ``Van der Waals clashes`` column) so ``IntraclashesGroup1`` can never be mistaken
+    for an inter-chain steric clash.
+    """
+
+    path = Path(interaction_path)
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    header: list[str] | None = None
+    for line in lines:
+        if not line.strip():
+            continue
+        if "Interaction Energy" in line and "\t" in line:
+            header = [h.strip() for h in line.split("\t")]
+            continue
+        if header is not None:
+            parts = line.split("\t")
+            if len(parts) < len(header):
+                continue
+            row = {h.lower(): p.strip() for h, p in zip(header, parts)}
+            if "interaction energy" not in row:
+                raise ValueError(f"Missing 'Interaction Energy' column in {path}")
+            if "van der waals clashes" not in row:
+                raise ValueError(
+                    f"Missing inter-chain 'Van der Waals clashes' column in {path}. "
+                    "Parse Interaction_*_AC.fxout strictly; never fall back to "
+                    "IntraclashesGroup1 from Summary_*_AC.fxout."
+                )
+            clash_res: int | None = None
+            if "interface residues clashing" in row:
+                try:
+                    clash_res = int(float(row["interface residues clashing"]))
+                except ValueError:
+                    clash_res = None
+            return {
+                "interaction_energy": float(row["interaction energy"]),
+                "vdw_clash": float(row["van der waals clashes"]),
+                "interface_residues_clashing": clash_res,
+                "source_file": path.name,
+            }
+    raise ValueError(f"Could not parse AnalyseComplex interaction row from {path}")
+
+
+def _extract_zn_and_ligands(
+    structure_path: Path,
+    *,
+    min_dist: float = 1.9,
+    max_dist: float = 2.7,
+    search_cutoff: float = 3.2,
+) -> tuple[int, list[dict[str, Any]]]:
+    """Count ZN HETATM ions and audit nearest coordinating protein donor distances (Å)."""
+
+    suffix = structure_path.suffix.lower()
+    parser = MMCIFParser(QUIET=True) if suffix in (".cif", ".mmcif") else PDBParser(QUIET=True)
+    structure = parser.get_structure("zn_audit", str(structure_path))
+    model = next(structure.get_models())
+
+    zn_coords: list[tuple[str, int, tuple[float, float, float]]] = []
+    donor_atoms: list[tuple[str, int, str, str, tuple[float, float, float]]] = []
+
+    for chain in model:
+        for res in chain:
+            hetflag, resseq, _ = res.id
+            rname = res.get_resname().strip().upper()
+            if hetflag != " " and rname == "ZN":
+                for atom in res:
+                    elem = (atom.element or "ZN").strip().upper()
+                    if elem == "ZN" or atom.get_name().strip().upper() == "ZN":
+                        c = atom.get_coord()
+                        zn_coords.append((chain.id, int(resseq), (float(c[0]), float(c[1]), float(c[2]))))
+            elif hetflag == " " and rname in _ZN_COORD_ATOMS:
+                for aname in _ZN_COORD_ATOMS[rname]:
+                    if aname in res:
+                        c = res[aname].get_coord()
+                        donor_atoms.append(
+                            (chain.id, int(resseq), rname, aname, (float(c[0]), float(c[1]), float(c[2])))
+                        )
+
+    pockets: list[dict[str, Any]] = []
+    for z_chain, z_resseq, zc in zn_coords:
+        # Keep closest donor atom per residue within search_cutoff
+        per_res: dict[tuple[str, int, str], tuple[str, float]] = {}
+        for d_ch, d_pos, d_res, d_an, dc in donor_atoms:
+            dist = math.sqrt((zc[0] - dc[0]) ** 2 + (zc[1] - dc[1]) ** 2 + (zc[2] - dc[2]) ** 2)
+            if dist <= search_cutoff:
+                rkey = (d_ch, d_pos, d_res)
+                if rkey not in per_res or dist < per_res[rkey][1]:
+                    per_res[rkey] = (d_an, dist)
+        ligs = [
+            {
+                "chain": k[0],
+                "position": k[1],
+                "residue": k[2],
+                "atom": v[0],
+                "distance_angstrom": round(v[1], 3),
+                "within_bounds": bool(min_dist <= v[1] <= max_dist),
+            }
+            for k, v in sorted(per_res.items(), key=lambda kv: kv[1][1])
+        ]
+        pockets.append(
+            {
+                "zn_chain": z_chain,
+                "zn_resseq": z_resseq,
+                "n_coordinating_ligands": len(ligs),
+                "all_within_bounds": bool(ligs) and all(item["within_bounds"] for item in ligs),
+                "ligands": ligs,
+            }
+        )
+    return len(zn_coords), pockets
+
+
+def audit_holo_zn_pdb(
+    structure_path: str | Path,
+    *,
+    repaired_path: str | Path | None = None,
+    min_dist: float = 1.9,
+    max_dist: float = 2.7,
+) -> QCResult:
+    """Audit ZN HETATM retention and post-RepairPDB coordination geometry (ADR 0022 Z2-Scoped)."""
+
+    in_path = Path(structure_path)
+    n_in, in_pockets = _extract_zn_and_ligands(in_path, min_dist=min_dist, max_dist=max_dist)
+
+    if n_in == 0:
+        return QCResult(
+            gate="holo_zn_audit",
+            status="fail",
+            passed=False,
+            message=f"cofactor_mode='holo_zn' requested, but {in_path.name} contains 0 ZN HETATM records.",
+            advisory="Supply a holo-Zn structure containing explicit ZN HETATM records or use cofactor_mode='apo'.",
+            details={
+                "n_zn_input": 0,
+                "n_zn_repaired": 0,
+                "zn_retained": False,
+                "coordination_within_1p9_2p7A": False,
+                "pockets": [],
+            },
+        )
+
+    rep_path = Path(repaired_path) if repaired_path is not None else None
+    if rep_path is not None:
+        n_rep, audited_pockets = _extract_zn_and_ligands(rep_path, min_dist=min_dist, max_dist=max_dist)
+    else:
+        n_rep, audited_pockets = n_in, in_pockets
+
+    zn_retained = n_rep >= n_in
+    all_geom_ok = bool(audited_pockets) and all(p["all_within_bounds"] for p in audited_pockets)
+    details = {
+        "n_zn_input": n_in,
+        "n_zn_repaired": n_rep,
+        "zn_retained": zn_retained,
+        "coordination_within_1p9_2p7A": all_geom_ok,
+        "bounds_angstrom": [min_dist, max_dist],
+        "pockets": audited_pockets,
+    }
+
+    if not zn_retained:
+        return QCResult(
+            gate="holo_zn_audit",
+            status="fail",
+            passed=False,
+            message=(
+                f"ZN ions were dropped during RepairPDB ({n_rep}/{n_in} retained); "
+                "blocking holo_zn energetic interpretation."
+            ),
+            advisory="Check ZN HETATM formatting (element='ZN', disjoint ion chain) before re-running RepairPDB.",
+            details=details,
+        )
+
+    if not all_geom_ok:
+        return QCResult(
+            gate="holo_zn_audit",
+            status="warn",
+            passed=True,
+            message=(
+                f"All {n_rep}/{n_in} ZN ions retained, but one or more coordinating ligands "
+                f"sit outside {min_dist:.1f}-{max_dist:.1f} Å."
+            ),
+            advisory=(
+                f"Inspect post-RepairPDB Zn coordination distances outside {min_dist:.1f}-{max_dist:.1f} Å; "
+                "interpret holo_zn energies directionally only (ADR 0022 Z2-Scoped)."
+            ),
+            details=details,
+        )
+
+    return QCResult(
+        gate="holo_zn_audit",
+        status="pass",
+        passed=True,
+        message=(
+            f"All {n_rep}/{n_in} ZN ions retained with canonical coordination geometry "
+            f"within {min_dist:.1f}-{max_dist:.1f} Å."
+        ),
+        details=details,
     )

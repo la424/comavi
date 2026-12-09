@@ -60,6 +60,7 @@ scripts/audit_deck_numbers.py
 # pinned regression fixtures, and validation evidence; they contain no FoldX
 # binary and no rotabase.txt, which remain untracked under the rules above.
 !src/comavi/foldx/
+!src/comavi/backends/foldx51.py
 !src/comavi/structures/
 !studies/*/structures/
 !validation/foldx/
