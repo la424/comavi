@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -16,10 +17,13 @@ import pandas as pd
 from comavi.backends import MissingBackendDependencyError, StaBddGBackend
 from comavi.cli import main as cli_main
 from comavi.ui import (
+    SUPPORTED_METAL_RESNAMES,
     UI_INSTALL_HINT,
+    build_3dmol_html,
     build_backend_registry_table,
     build_qc_and_feature_inspector_rows,
     build_streamlit_launch_command,
+    detect_sidecar_open_ddg_python,
     get_ui_app_path,
     parse_variant_list_text,
     run_monomer_triage_for_ui,
@@ -73,10 +77,10 @@ class TestUIHelpersAndCLI(unittest.TestCase):
     """Tests for PR-3 UI helper functions, Tab 1-4 data builders, and `comavi ui` CLI."""
 
     def test_version_and_optional_ui_extra_declared(self) -> None:
-        self.assertEqual(ENGINE_VERSION, "9.0.0a5")
+        self.assertEqual(ENGINE_VERSION, "9.0.0b1")
         pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
         text = pyproject.read_text(encoding="utf-8")
-        self.assertIn('version = "9.0.0a5"', text)
+        self.assertIn('version = "9.0.0b1"', text)
         self.assertIn("ui = [", text)
         self.assertIn('"streamlit>=1.36,<2"', text)
         self.assertTrue(get_ui_app_path().is_file())
@@ -118,6 +122,9 @@ class TestUIHelpersAndCLI(unittest.TestCase):
             self.assertIn("NOT evaluated", res["scope_banner"])
             self.assertEqual(res["backend_name"], "geometry_only")
             self.assertEqual(res["validation_status"], "triage_only")
+            self.assertEqual(res["structure_fmt"], "pdb")
+            self.assertIn("ATOM", res["structure_text"])
+            self.assertEqual(len(res["highlight_residues"]), 2)
             self.assertEqual(len(res["records"]), 2)
 
             qc_rows = {r["variant"]: r for r in res["qc_inspector_rows"]}
@@ -231,6 +238,72 @@ class TestUIHelpersAndCLI(unittest.TestCase):
         called_cmd = mock_run.call_args[0][0]
         self.assertIn("--server.port", called_cmd)
         self.assertEqual(called_cmd[called_cmd.index("--server.port") + 1], "8505")
+
+    def test_3dmol_html_builder_pdb_cif_highlights_metals_and_color_modes(self) -> None:
+        pdb_text = (
+            'HEADER    TEST `BACKTICK` "QUOTE" </script>\n'
+            "ATOM      1  CA  CYS A 253       7.450   0.000   0.000  1.00 91.20           C\n"
+            "HETATM    2 ZN    ZN A 501       9.200   0.000   0.000  1.00 95.00          ZN\n"
+            "END\n"
+        )
+        html_plddt = build_3dmol_html(
+            pdb_text,
+            fmt="pdb",
+            chain_id="A",
+            highlight_residues=[{"position": 253, "label": "C253S", "chain_id": "A"}],
+            interface_residues=[260, {"position": 265, "chain_id": "B"}],
+            color_by="plddt",
+            width=720,
+            height=460,
+        )
+        # Safe JSON escaping prevents </script> injection and embeds coordinates cleanly
+        self.assertNotIn("</script>\\n", html_plddt)
+        self.assertIn("<\\/script>", html_plddt)
+        self.assertIn('"pdb"', html_plddt)
+        self.assertIn('"C253S"', html_plddt)
+        self.assertIn('"resi": 253', html_plddt)
+        # Red mutated sticks/spheres, cyan interface sticks, gold metal spheres (radius: 1.2)
+        self.assertIn("#DC2626", html_plddt)
+        self.assertIn("#06B6D4", html_plddt)
+        self.assertIn("#D97706", html_plddt)
+        self.assertIn("radius: 1.2", html_plddt)
+        for metal in SUPPORTED_METAL_RESNAMES:
+            self.assertIn(f'"{metal}"', html_plddt)
+        # AlphaFold pLDDT 4-band colors + offline fallback notice
+        self.assertIn("#0053D6", html_plddt)
+        self.assertIn("#65CBF3", html_plddt)
+        self.assertIn("#FFDB13", html_plddt)
+        self.assertIn("#FF7D45", html_plddt)
+        self.assertIn("3Dmol.js viewer unavailable offline", html_plddt)
+
+        # mmCIF format + chain color mode
+        cif_text = "data_test\n_atom_site.group_PDB ATOM\n"
+        html_chain = build_3dmol_html(
+            cif_text,
+            fmt="mmcif",
+            chain_id="A",
+            highlight_residues=[(253, "C253S")],
+            color_by="chain",
+        )
+        self.assertIn('"cif"', html_chain)
+        self.assertIn('"chain"', html_chain)
+        self.assertIn('colorscheme: "chain"', html_chain)
+        self.assertIn('"C253S"', html_chain)
+
+        # Validation guards
+        with self.assertRaises(ValueError):
+            build_3dmol_html("", fmt="pdb")
+        with self.assertRaises(ValueError):
+            build_3dmol_html(pdb_text, fmt="xyz")
+        with self.assertRaises(ValueError):
+            build_3dmol_html(pdb_text, fmt="pdb", color_by="invalid_mode")
+
+    def test_sidecar_open_ddg_python_env_discovery(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_py = Path(tmp) / "python"
+            fake_py.write_text("#!/bin/sh\n", encoding="utf-8")
+            with patch.dict(os.environ, {"COMAVI_OPEN_DDG_PYTHON": str(fake_py)}):
+                self.assertEqual(detect_sidecar_open_ddg_python(), str(fake_py))
 
 
 if __name__ == "__main__":

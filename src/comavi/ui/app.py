@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import re
 import tempfile
 from collections.abc import Sequence
@@ -25,11 +26,42 @@ from ..monomer import (
 )
 from ..summarize import collapse_variant_results
 from ..version import ENGINE_VERSION
+from .viewer3d import build_3dmol_html
 
 UI_INSTALL_HINT = (
     "Optional dependency `streamlit` is not installed. "
     "Install it with: pip install 'comavi[ui]'"
 )
+
+HOLO_ZN_ADR0022_ADVISORY = (
+    "ADR 0022 (Z2-Scoped holo-Zn mode): retains ZN HETATM ions and audits post-RepairPDB "
+    "coordination geometry (1.9-2.7 A); raw FoldX Partial Covalent Bonds spikes (~2.2x on "
+    "coordinating Cys/His) are directional/ranking-only and excluded from frozen ISDS-v1."
+)
+
+
+def detect_sidecar_open_ddg_python() -> str | None:
+    """Discover optional PyTorch sidecar Python for MIT ThermoMPNN/StaB-ddG inference.
+
+    Resolution order:
+      1. ``COMAVI_OPEN_DDG_PYTHON`` environment variable (if pointing to an existing file),
+      2. Sibling ``../venv-open-ddg/bin/python`` relative to the repo root or CWD.
+    """
+
+    env_val = os.environ.get("COMAVI_OPEN_DDG_PYTHON", "").strip()
+    if env_val:
+        env_path = Path(env_val).expanduser()
+        if env_path.is_file():
+            return str(env_path)
+
+    candidates = [
+        Path(__file__).resolve().parents[4] / "venv-open-ddg" / "bin" / "python",
+        Path.cwd().parent / "venv-open-ddg" / "bin" / "python",
+    ]
+    for cand in candidates:
+        if cand.is_file():
+            return str(cand)
+    return None
 
 _VARIANT_RE = re.compile(
     r"^(?:(?P<gene>[A-Za-z0-9_.-]+)[:\s]+)?"
@@ -179,7 +211,9 @@ def run_monomer_triage_for_ui(
     chain_id: str = "A",
     backend_name: str = "geometry_only",
     foldx_binary: str | Path | None = None,
+    holo_zn: bool = False,
     stabddg_script: str | Path | None = None,
+    python_bin: str | Path | None = None,
     is_alphafold: bool = True,
     offline: bool = False,
     feature_json: dict[str, Any] | Path | str | None = None,
@@ -198,10 +232,21 @@ def run_monomer_triage_for_ui(
         resolved_structure = fetched.structure_path
         fetch_note = f"Fetched AlphaFold DB monomer ({fetched.source}): {resolved_structure.name}"
 
+    struct_text = resolved_structure.read_text(encoding="utf-8", errors="replace")
+    struct_fmt = "pdb" if resolved_structure.suffix.lower() == ".pdb" else "cif"
+    highlights = [
+        {"position": v["position"], "label": v["variant"], "chain_id": chain_id}
+        for v in parsed
+    ]
+
     bname = backend_name.strip().lower().replace("-", "_")
     if bname == "stab_ddg":
-        backend = get_backend("stab_ddg", stabddg_script=stabddg_script)
-        # Validate experimental dependency status cleanly before scoring loop
+        resolved_py = str(python_bin) if python_bin else detect_sidecar_open_ddg_python()
+        backend = get_backend(
+            "stab_ddg",
+            stabddg_script=stabddg_script,
+            python_bin=resolved_py,
+        )
         stab_records: list[dict[str, Any]] = []
         advisories = [
             "MIT-licensed open alternative (ThermoMPNN + StaB-ddG; ADR 0023 O3-Scoped, "
@@ -225,16 +270,23 @@ def run_monomer_triage_for_ui(
             "engine_version": ENGINE_VERSION,
             "backend_name": "stab_ddg",
             "validation_status": backend.validation_status,
+            "cofactor_mode": "apo",
+            "sidecar_python": resolved_py,
             "evaluation_scope": "monomer_only",
             "ppi_interfaces_evaluated": False,
             "scope_banner": MONOMER_SCOPE_INTERPRETATION,
             "fetch_note": fetch_note,
+            "structure_text": struct_text,
+            "structure_fmt": struct_fmt,
+            "chain_id": chain_id,
+            "highlight_residues": highlights,
             "records": stab_records,
             "qc_inspector_rows": build_qc_and_feature_inspector_rows(stab_records),
             "advisories": advisories,
         }
 
     geometry_only = bname == "geometry_only" or not foldx_binary
+    cofactor_mode = "holo_zn" if (not geometry_only and holo_zn) else "apo"
     with tempfile.TemporaryDirectory(prefix="comavi_ui_mono_") as tmp:
         var_csv = Path(tmp) / "variants.csv"
         pd.DataFrame(parsed)[["gene", "ref_aa", "position", "alt_aa"]].to_csv(var_csv, index=False)
@@ -252,6 +304,8 @@ def run_monomer_triage_for_ui(
 
     rec_dicts = [r.to_dict() for r in eval_res.records]
     advisories: list[str] = []
+    if cofactor_mode == "holo_zn":
+        advisories.append(HOLO_ZN_ADR0022_ADVISORY)
     for r in rec_dicts:
         for adv in r.get("advisories", []):
             if adv and adv not in advisories:
@@ -261,10 +315,15 @@ def run_monomer_triage_for_ui(
         "engine_version": ENGINE_VERSION,
         "backend_name": "geometry_only" if geometry_only else "foldx51",
         "validation_status": "triage_only" if geometry_only else "validated_canonical",
+        "cofactor_mode": cofactor_mode,
         "evaluation_scope": eval_res.evaluation_scope,
         "ppi_interfaces_evaluated": eval_res.ppi_interfaces_evaluated,
         "scope_banner": eval_res.scope_interpretation,
         "fetch_note": fetch_note,
+        "structure_text": struct_text,
+        "structure_fmt": struct_fmt,
+        "chain_id": chain_id,
+        "highlight_residues": highlights,
         "records": rec_dicts,
         "qc_inspector_rows": build_qc_and_feature_inspector_rows(rec_dicts),
         "advisories": advisories,
@@ -323,6 +382,7 @@ def render_app() -> None:
 
     try:
         import streamlit as st
+        import streamlit.components.v1 as components
     except ImportError as exc:
         raise ImportError(UI_INSTALL_HINT) from exc
 
@@ -378,16 +438,30 @@ def render_app() -> None:
                 }[x],
             )
             foldx_path = ""
+            holo_zn_flag = False
             stab_path = ""
+            sidecar_py_in = ""
             if backend_choice == "foldx51":
                 foldx_path = st.text_input("Local FoldX 5.1 binary path", value="")
+                holo_zn_flag = st.checkbox(
+                    "Enable holo-Zn cofactor mode (`holo_zn`, ADR 0022 Z2-Scoped)",
+                    value=False,
+                )
+                if holo_zn_flag:
+                    st.warning(HOLO_ZN_ADR0022_ADVISORY)
             elif backend_choice == "stab_ddg":
+                detected_py = detect_sidecar_open_ddg_python() or ""
                 st.info(
                     "Validated open alternative (`stab_ddg`, MIT: ThermoMPNN + StaB-ddG; "
                     "ADR 0023 O3-Scoped, uniform 2x zero-intercept scale `k = 0.50`, excluded from frozen ISDS-v1). "
-                    "Requires PyTorch sidecar (`venv-open-ddg`); omits metal ions — inspect Phase 1 `metal_coordinating` flag."
+                    "Requires PyTorch sidecar (`COMAVI_OPEN_DDG_PYTHON` or `../venv-open-ddg/bin/python`); "
+                    "omits metal ions — inspect Phase 1 `metal_coordinating` flag."
                 )
-                stab_path = st.text_input("Local `run_stabddg.py` path", value="")
+                sidecar_py_in = st.text_input(
+                    "Sidecar Python binary (`COMAVI_OPEN_DDG_PYTHON` or `../venv-open-ddg/bin/python`)",
+                    value=detected_py,
+                )
+                stab_path = st.text_input("Optional local `run_stabddg.py` path", value="")
             offline_flag = st.checkbox("Offline mode (cache / local files only)", value=False)
 
         if st.button("Run Monomer Evaluation", type="primary"):
@@ -407,10 +481,18 @@ def render_app() -> None:
                     chain_id=chain_in,
                     backend_name=backend_choice,
                     foldx_binary=foldx_path or None,
+                    holo_zn=holo_zn_flag,
                     stabddg_script=stab_path or None,
+                    python_bin=sidecar_py_in or None,
                     offline=offline_flag,
                 )
                 st.session_state["comavi_last_qc_rows"] = res["qc_inspector_rows"]
+                st.session_state["comavi_last_structure"] = {
+                    "structure_text": res["structure_text"],
+                    "fmt": res["structure_fmt"],
+                    "chain_id": res["chain_id"],
+                    "highlight_residues": res["highlight_residues"],
+                }
                 st.success(
                     f"Completed [{res['backend_name']}] | scope=`{res['evaluation_scope']}` "
                     f"| ppi_interfaces_evaluated=`{res['ppi_interfaces_evaluated']}`"
@@ -422,6 +504,27 @@ def render_app() -> None:
                 st.dataframe(pd.DataFrame(res["records"]), use_container_width=True)
             except Exception as exc:
                 st.error(f"Monomer evaluation error: {exc}")
+
+        last_struct = st.session_state.get("comavi_last_structure")
+        if last_struct:
+            st.markdown("#### Interactive 3D Structure Viewer (3Dmol.js)")
+            color_choice_t1 = st.radio(
+                "Color cartoon by",
+                options=["plddt", "chain"],
+                format_func=lambda m: "pLDDT (AlphaFold confidence)" if m == "plddt" else "Chain",
+                horizontal=True,
+                key="comavi_3dmol_color_tab1",
+            )
+            viewer_html = build_3dmol_html(
+                last_struct["structure_text"],
+                fmt=last_struct["fmt"],
+                chain_id=last_struct["chain_id"],
+                highlight_residues=last_struct["highlight_residues"],
+                color_by=color_choice_t1,
+                width=760,
+                height=460,
+            )
+            components.html(viewer_html, height=520, scrolling=False)
 
     with tab2:
         st.subheader("Multi-System Summary (`comavi summarize`)")
@@ -474,6 +577,27 @@ def render_app() -> None:
             )
         else:
             st.dataframe(pd.DataFrame(qc_rows), use_container_width=True)
+
+        tab3_struct = st.session_state.get("comavi_last_structure")
+        if tab3_struct:
+            st.markdown("#### 3D Structural Context (Mutated & Metal-Coordinating Sites)")
+            color_choice_t3 = st.radio(
+                "Color cartoon by",
+                options=["plddt", "chain"],
+                format_func=lambda m: "pLDDT (AlphaFold confidence)" if m == "plddt" else "Chain",
+                horizontal=True,
+                key="comavi_3dmol_color_tab3",
+            )
+            viewer_html_t3 = build_3dmol_html(
+                tab3_struct["structure_text"],
+                fmt=tab3_struct["fmt"],
+                chain_id=tab3_struct["chain_id"],
+                highlight_residues=tab3_struct["highlight_residues"],
+                color_by=color_choice_t3,
+                width=760,
+                height=460,
+            )
+            components.html(viewer_html_t3, height=520, scrolling=False)
 
     with tab4:
         st.subheader("Backend Registry & Validation Status")

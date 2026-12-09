@@ -10,10 +10,12 @@ from .app import (
     UI_INSTALL_HINT,
     build_backend_registry_table,
     build_qc_and_feature_inspector_rows,
+    detect_sidecar_open_ddg_python,
     parse_variant_list_text,
     run_monomer_triage_for_ui,
     summarize_uploaded_results_for_ui,
 )
+from .viewer3d import SUPPORTED_METAL_RESNAMES, build_3dmol_html
 
 
 def is_streamlit_available() -> bool:
@@ -52,10 +54,13 @@ def build_streamlit_launch_command(
 
 
 __all__ = [
+    "SUPPORTED_METAL_RESNAMES",
     "UI_INSTALL_HINT",
+    "build_3dmol_html",
     "build_backend_registry_table",
     "build_qc_and_feature_inspector_rows",
     "build_streamlit_launch_command",
+    "detect_sidecar_open_ddg_python",
     "get_ui_app_path",
     "is_streamlit_available",
     "parse_variant_list_text",
