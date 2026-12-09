@@ -1,0 +1,29 @@
+record_id,mutation,is_zn_ligand,exp_destabilization,is_destab_ge_2,evaluable,burial,monomer_contacts,comavi_score,comavi_tier,tier_number,thermompnn_raw_ddg,thermompnn_cal_2x_ddg,isds_v2_E,isds_v2_C,isds_v2,isds_v2_scope,isds_v2_eligible,metal_coordinating,metal_flag_source,isds_v2_metal_caveat,metal_advisory,foldx_holo_ddg,foldx_stripped_apo_ddg
+2OCJ_A_Q104H,Q104H,False,-0.24,False,True,partially_buried,8,2.0,Tier 3,3,0.176652,0.353304,0.123823,0.333333,0.228578,monomer_only,True,False,none,False,,0.7851,0.7851
+2OCJ_A_Q104P,Q104P,False,-0.11,False,True,partially_buried,8,4.0,Tier 2,2,-0.412369,-0.824738,0.248061,0.666667,0.457364,monomer_only,True,False,none,False,,-1.1801,-1.1801
+2OCJ_A_A129S,A129S,False,0.19,False,True,surface_exposed,3,2.0,Tier 3,3,0.294384,0.588768,0.190616,0.333333,0.261975,monomer_only,True,False,none,False,,0.6469,0.6469
+2OCJ_A_A129E,A129E,False,0.38,False,True,surface_exposed,3,2.0,Tier 3,3,0.365778,0.731556,0.226379,0.333333,0.279856,monomer_only,True,False,none,False,,-0.0774,-0.0774
+2OCJ_A_M133L,M133L,False,-0.3,False,True,buried_core,14,3.0,Tier 2,2,-0.474144,-0.948288,0.275003,0.666667,0.470835,monomer_only,True,False,none,False,,-0.2319,-0.2057
+2OCJ_A_F134L,F134L,False,4.78,True,True,partially_buried,11,3.0,Tier 2,2,1.798862,3.597724,0.590011,0.666667,0.628339,monomer_only,True,False,none,False,,1.5299,1.53
+2OCJ_A_L145Q,L145Q,False,2.98,True,True,partially_buried,11,5.0,Tier 1,1,2.551542,5.103084,0.671186,1.0,0.835593,monomer_only,True,False,none,False,,3.2551,3.2551
+2OCJ_A_T150P,T150P,False,0.08,False,True,surface_exposed,4,1.0,Tier 4,4,0.650078,1.300156,0.342132,0.0,0.171066,monomer_only,True,False,none,False,,-0.4844,-0.4844
+2OCJ_A_P151S,P151S,False,4.49,True,True,surface_exposed,7,2.0,Tier 3,3,1.86696,3.73392,0.598968,0.333333,0.466151,monomer_only,True,False,none,False,,3.2984,3.2984
+2OCJ_A_V157F,V157F,False,3.88,True,True,partially_buried,11,4.0,Tier 2,2,2.069946,4.139892,0.623488,0.666667,0.645077,monomer_only,True,False,none,False,,7.6284,7.6284
+2OCJ_A_Q165K,Q165K,False,1.27,False,True,surface_exposed,6,2.0,Tier 3,3,0.319762,0.639524,0.203701,0.333333,0.268517,monomer_only,True,False,none,False,,-0.7259,-0.722
+2OCJ_A_Q167E,Q167E,False,0.43,False,True,surface_exposed,2,1.0,Tier 4,4,-0.229888,-0.459776,0.155341,0.0,0.077671,monomer_only,True,False,none,False,,-0.506,-0.508
+2OCJ_A_R174K,R174K,False,0.22,False,True,surface_exposed,5,1.0,Tier 4,4,0.381743,0.763486,0.233948,0.0,0.116974,monomer_only,True,False,none,False,,0.5905,0.6565
+2OCJ_A_R175A,R175A,False,0.73,False,True,partially_buried,11,5.0,Tier 1,1,0.668405,1.33681,0.348417,1.0,0.674209,monomer_only,True,False,none,False,,3.3192,4.5878
+2OCJ_A_R175H,R175H,False,3.52,True,True,partially_buried,11,3.0,Tier 2,2,0.888284,1.776568,0.415419,0.666667,0.541043,monomer_only,True,False,none,False,,12.1818,13.9127
+2OCJ_A_C182S,C182S,False,-0.16,False,True,surface_exposed,4,2.0,Tier 3,3,0.102202,0.204404,0.075582,0.333333,0.204458,monomer_only,True,False,none,False,,0.0569,0.0826
+2OCJ_A_I195T,I195T,False,4.12,True,True,partially_buried,10,4.0,Tier 2,2,2.755439,5.510878,0.687924,0.666667,0.677296,monomer_only,True,False,none,False,,3.0721,3.072
+2OCJ_A_L201P,L201P,False,-0.35,False,True,surface_exposed,2,1.0,Tier 4,4,-0.252943,-0.505886,0.168298,0.0,0.084149,monomer_only,True,False,none,False,,-0.7643,-0.7643
+2OCJ_A_L206S,L206S,False,0.1,False,True,surface_exposed,7,3.0,Tier 2,2,0.488482,0.976964,0.280982,0.666667,0.473824,monomer_only,True,False,none,False,,0.176,0.1754
+2OCJ_A_I232T,I232T,False,3.19,True,True,partially_buried,9,4.0,Tier 2,2,2.295958,4.591916,0.647486,0.666667,0.657076,monomer_only,True,False,none,False,,2.5403,2.5403
+2OCJ_A_M237I,M237I,False,3.18,True,True,partially_buried,9,2.0,Tier 3,3,1.659518,3.319036,0.570376,0.333333,0.451854,monomer_only,True,False,hetatm_second_shell,False,Second-shell proximity to ZN (4.67 Å from ZN chain A:501); substitutions may perturb metal-binding geometry.,4.7388,4.4473
+2OCJ_A_N239Y,N239Y,False,-1.49,False,True,surface_exposed,6,3.0,Tier 2,2,-0.962191,-1.924382,0.434949,0.666667,0.550808,monomer_only,True,False,hetatm_second_shell,False,Second-shell proximity to ZN (4.34 Å from ZN chain A:501); substitutions may perturb metal-binding geometry.,-0.3491,-0.3109
+2OCJ_A_C242S,C242S,True,3.07,True,True,partially_buried,9,4.0,Tier 2,2,-0.348939,-0.697878,0.218232,0.666667,0.442449,monomer_only,True,True,hetatm_direct,True,Direct ZN coordination detected (CYS242.SG is 2.40 Å from ZN chain A:501); verify metal retention in FoldX (holo_zn); note neural backends strip HETATM ions.,6.72,-0.5633
+2OCJ_A_G245S,G245S,False,1.21,False,True,surface_exposed,7,2.0,Tier 3,3,1.743494,3.486988,0.582428,0.333333,0.457881,monomer_only,True,False,none,False,,2.2605,1.7697
+2OCJ_A_R249S,R249S,False,1.92,False,True,partially_buried,9,4.0,Tier 2,2,0.956157,1.912314,0.433404,0.666667,0.550035,monomer_only,True,False,none,False,,3.4574,3.4773
+2OCJ_A_N268D,N268D,False,-1.21,False,True,surface_exposed,7,1.0,Tier 4,4,-0.136881,-0.273762,0.098697,0.0,0.049349,monomer_only,True,False,none,False,,0.9378,0.9378
+2OCJ_A_R273H,R273H,False,0.45,False,True,partially_buried,9,3.0,Tier 2,2,0.401927,0.803854,0.243308,0.666667,0.454987,monomer_only,True,False,none,False,,-0.0952,-0.1068
+2OCJ_A_R282W,R282W,False,3.3,True,True,partially_buried,13,5.0,Tier 1,1,0.465845,0.93169,0.271496,1.0,0.635748,monomer_only,True,False,none,False,,6.3781,6.3784

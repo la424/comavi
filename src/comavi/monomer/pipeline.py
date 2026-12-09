@@ -23,6 +23,7 @@ from ..qc import (
     check_replicate_ci,
     normalize_gene_key,
 )
+from ..scoring import ISDS_V2_VERSION, compute_isds_v2
 from .afdb_fetch import fetch_alphafold_monomer
 
 MONOMER_SCOPE_INTERPRETATION = (
@@ -226,18 +227,46 @@ class MonomerVariantRecord:
     idr_functional_motifs: tuple[dict[str, Any], ...] = ()
     idr_advisory: str | None = None
     qc_flags: tuple[dict[str, Any], ...] = ()
+    # Unified v9.1 / ADR 0024 schema fields (additive, backward-compatible defaults)
+    variant: str = ""
+    system: str = "monomer"
+    energy_backend: str = "geometry_only"
+    calibration_mode: str = ""
+    cofactor_mode: str = "apo"
+    isds_v1_eligible: bool = False
+    ddg_monomer: float | None = None
+    ddg_monomer_sd: float | None = None
+    isds_v2: float | None = None
+    isds_v2_energy_component: float | None = None
+    isds_v2_context_component: float | None = None
+    isds_v2_energy_ratio_uncapped: float | None = None
+    isds_v2_dominant_axis: str = ""
+    isds_v2_dominant_partner: str = ""
+    isds_v2_dominant_signed_ddg: float | None = None
+    isds_v2_available: bool = False
+    isds_v2_eligible: bool = False
+    isds_v2_scope: str = "monomer_only"
+    isds_v2_metal_caveat: bool = False
+    isds_v2_version: str = ISDS_V2_VERSION
 
     def to_dict(self) -> dict[str, Any]:
+        var_tok = self.variant or f"{self.ref_aa}{self.position}{self.alt_aa}"
         return {
             "variant_id": self.variant_id,
+            "variant": var_tok,
             "gene": self.gene,
             "ref_aa": self.ref_aa,
             "position": self.position,
             "alt_aa": self.alt_aa,
             "chain_id": self.chain_id,
+            "system": self.system,
             "evaluation_scope": self.evaluation_scope,
             "ppi_interfaces_evaluated": self.ppi_interfaces_evaluated,
             "scope_interpretation": self.scope_interpretation,
+            "energy_backend": self.energy_backend,
+            "calibration_mode": self.calibration_mode,
+            "cofactor_mode": self.cofactor_mode,
+            "isds_v1_eligible": self.isds_v1_eligible,
             "qc_construct_status": self.qc_construct_status,
             "plddt": self.plddt,
             "plddt_source": self.plddt_source,
@@ -248,9 +277,23 @@ class MonomerVariantRecord:
             "contact_disruption": self.contact_disruption,
             "comavi_score": self.comavi_score,
             "comavi_tier": self.comavi_tier,
+            "ddg_monomer": self.ddg_monomer if self.ddg_monomer is not None else self.foldx_monomer_ddg,
+            "ddg_monomer_sd": self.ddg_monomer_sd if self.ddg_monomer_sd is not None else self.foldx_monomer_sd,
             "foldx_monomer_ddg": self.foldx_monomer_ddg,
             "foldx_monomer_sd": self.foldx_monomer_sd,
             "foldx_ci_pass": self.foldx_ci_pass,
+            "isds_v2": self.isds_v2,
+            "isds_v2_energy_component": self.isds_v2_energy_component,
+            "isds_v2_context_component": self.isds_v2_context_component,
+            "isds_v2_energy_ratio_uncapped": self.isds_v2_energy_ratio_uncapped,
+            "isds_v2_dominant_axis": self.isds_v2_dominant_axis,
+            "isds_v2_dominant_partner": self.isds_v2_dominant_partner,
+            "isds_v2_dominant_signed_ddg": self.isds_v2_dominant_signed_ddg,
+            "isds_v2_available": self.isds_v2_available,
+            "isds_v2_eligible": self.isds_v2_eligible,
+            "isds_v2_scope": self.isds_v2_scope,
+            "isds_v2_metal_caveat": self.isds_v2_metal_caveat,
+            "isds_v2_version": self.isds_v2_version,
             "metal_coordinating": self.metal_coordinating,
             "metal_flag_source": self.metal_flag_source,
             "metal_advisory": self.metal_advisory,
@@ -460,7 +503,12 @@ def run_monomer_evaluation(
             foldx_candidates.append(var)
 
     foldx_scores: dict[str, tuple[float, float]] = {}
-    if not geometry_only and foldx_binary is not None:
+    is_geom_only = geometry_only or (foldx_binary is None)
+    active_backend = "geometry_only" if is_geom_only else "foldx51"
+    active_cal_mode = ""
+    active_cofactor_mode = "apo"
+    active_isds_v1_eligible = active_backend == "foldx51" and active_cofactor_mode == "apo"
+    if not is_geom_only and foldx_binary is not None:
         foldx_scores = _run_foldx_monomer_buildmodel(
             resolved_path, chain_id, foldx_candidates, Path(foldx_binary), number_of_runs=number_of_runs
         )
@@ -469,6 +517,7 @@ def run_monomer_evaluation(
     for var in parsed_variants:
         vid = var["variant_id"]
         pos = var["position"]
+        var_tok = f"{var['ref_aa']}{pos}{var['alt_aa']}"
         ck = construct_checks[vid]
         gd = grantham_distance(var["ref_aa"], var["alt_aa"])
         plddt_val = plddt_by_pos.get(pos)
@@ -486,6 +535,16 @@ def run_monomer_evaluation(
         )
 
         if not ck.passed or chain is None:
+            v2_skip = compute_isds_v2(
+                "Not Evaluable",
+                {},
+                energy_backend=active_backend,
+                calibration_mode=active_cal_mode,
+                evaluation_scope="monomer_only",
+                metal_coordinating=feat.metal_coordinating,
+                evaluable=False,
+                qc_pass=False,
+            )
             records.append(
                 MonomerVariantRecord(
                     variant_id=vid,
@@ -513,6 +572,15 @@ def run_monomer_evaluation(
                     idr_functional_motifs=feat.idr_functional_motifs,
                     idr_advisory=feat.idr_advisory,
                     qc_flags=tuple(qc_flags),
+                    variant=var_tok,
+                    system="monomer",
+                    energy_backend=active_backend,
+                    calibration_mode=active_cal_mode,
+                    cofactor_mode=active_cofactor_mode,
+                    isds_v1_eligible=active_isds_v1_eligible,
+                    ddg_monomer=None,
+                    ddg_monomer_sd=None,
+                    **v2_skip.to_dict(),
                 )
             )
             continue
@@ -531,6 +599,17 @@ def run_monomer_evaluation(
             ci_res = check_replicate_ci(fx_ddg, fx_sd, z=th.replicate_ci_z)
             fx_ci_pass = ci_res.passed
             qc_flags.append(ci_res.to_dict())
+
+        v2_res = compute_isds_v2(
+            tier,
+            {"monomer": fx_ddg},
+            energy_backend=active_backend,
+            calibration_mode=active_cal_mode,
+            evaluation_scope="monomer_only",
+            metal_coordinating=feat.metal_coordinating,
+            evaluable=evaluable,
+            qc_pass=(fx_ci_pass is not False),
+        )
 
         records.append(
             MonomerVariantRecord(
@@ -562,6 +641,15 @@ def run_monomer_evaluation(
                 idr_functional_motifs=feat.idr_functional_motifs,
                 idr_advisory=feat.idr_advisory,
                 qc_flags=tuple(qc_flags),
+                variant=var_tok,
+                system="monomer",
+                energy_backend=active_backend,
+                calibration_mode=active_cal_mode,
+                cofactor_mode=active_cofactor_mode,
+                isds_v1_eligible=active_isds_v1_eligible,
+                ddg_monomer=fx_ddg,
+                ddg_monomer_sd=fx_sd,
+                **v2_res.to_dict(),
             )
         )
 
@@ -572,7 +660,7 @@ def run_monomer_evaluation(
         structure_path=str(resolved_path),
         uniprot_id=uniprot_id,
         chain_id=chain_id,
-        geometry_only=geometry_only or (foldx_binary is None),
+        geometry_only=is_geom_only,
         plddt_qc=plddt_qc.to_dict(),
         records=tuple(records),
     )
@@ -584,18 +672,38 @@ def run_monomer_evaluation(
             json.dumps(result.to_dict(), indent=2) + "\n", encoding="utf-8"
         )
         csv_fields = [
-            "variant_id", "gene", "ref_aa", "position", "alt_aa", "chain_id",
-            "evaluation_scope", "ppi_interfaces_evaluated", "qc_construct_status",
-            "plddt", "plddt_source", "evaluable", "monomer_contacts", "burial",
-            "grantham_distance", "contact_disruption", "comavi_score", "comavi_tier",
-            "foldx_monomer_ddg", "foldx_monomer_sd", "foldx_ci_pass",
-            "metal_coordinating", "metal_flag_source", "metal_advisory", "idr_advisory",
+            "variant_id", "variant", "gene", "ref_aa", "position", "alt_aa", "chain_id",
+            "system", "evaluation_scope", "ppi_interfaces_evaluated",
+            "energy_backend", "calibration_mode", "cofactor_mode", "isds_v1_eligible",
+            "qc_construct_status", "plddt", "plddt_source", "evaluable",
+            "monomer_contacts", "burial", "grantham_distance", "contact_disruption",
+            "comavi_score", "comavi_tier",
+            "ddg_monomer", "ddg_monomer_sd", "foldx_monomer_ddg", "foldx_monomer_sd", "foldx_ci_pass",
+            "isds_v2", "isds_v2_energy_component", "isds_v2_context_component",
+            "isds_v2_energy_ratio_uncapped", "isds_v2_dominant_axis",
+            "isds_v2_dominant_partner", "isds_v2_dominant_signed_ddg",
+            "isds_v2_available", "isds_v2_eligible", "isds_v2_scope",
+            "isds_v2_metal_caveat", "isds_v2_version",
+            "metal_coordinating", "metal_flag_source", "metal_advisory",
+            "idr_functional_motifs", "idr_advisory", "qc_flags",
         ]
         with (od / "monomer_results.csv").open("w", encoding="utf-8", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=csv_fields)
             w.writeheader()
             for rec in records:
                 d = rec.to_dict()
+                motifs_csv = "; ".join(
+                    str(m.get("description") or m.get("type") or "")
+                    for m in rec.idr_functional_motifs
+                    if isinstance(m, dict) and (m.get("description") or m.get("type"))
+                )
+                qc_csv = ";".join(
+                    f"{q.get('gate', 'qc')}:{q.get('status', '')}"
+                    for q in rec.qc_flags
+                    if isinstance(q, dict) and str(q.get("status", "")).lower() not in ("ok", "pass", "")
+                )
+                d["idr_functional_motifs"] = motifs_csv
+                d["qc_flags"] = qc_csv
                 w.writerow({k: d.get(k) for k in csv_fields})
 
     return result

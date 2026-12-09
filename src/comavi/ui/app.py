@@ -39,6 +39,7 @@ from comavi.multimer import (
     run_multimer_pipeline,
 )
 from comavi.qc import check_bfactor_plddt
+from comavi.scoring import compute_isds_v2
 from comavi.summarize import MixedBackendError, collapse_variant_results
 from comavi.ui.viewer3d import build_3dmol_html
 from comavi.version import ENGINE_VERSION
@@ -263,16 +264,34 @@ def run_monomer_triage_for_ui(
             stabddg_script=stabddg_script,
             python_bin=resolved_py,
         )
+        uid_clean = (uniprot_id or "").strip().upper() or None
+        with tempfile.TemporaryDirectory(prefix="comavi_ui_stab_geom_") as tmp:
+            var_csv = Path(tmp) / "variants.csv"
+            pd.DataFrame(parsed)[["gene", "ref_aa", "position", "alt_aa"]].to_csv(var_csv, index=False)
+            geom_eval = run_monomer_evaluation(
+                var_csv,
+                structure_path=resolved_structure,
+                uniprot_id=uid_clean,
+                chain_id=chain_id,
+                geometry_only=True,
+                is_alphafold=is_alphafold,
+                offline=offline,
+                feature_json=feature_json,
+            )
+        geom_by_key = {
+            (r.ref_aa.upper(), int(r.position), r.alt_aa.upper()): r
+            for r in geom_eval.records
+        }
         plddt_qc = check_bfactor_plddt(resolved_structure, chain_id, is_alphafold=is_alphafold)
         plddt_by_pos: dict[int, float] = plddt_qc.details.get("plddt_by_position", {})
-        uid_clean = (uniprot_id or "").strip().upper() or None
         stab_records: list[dict[str, Any]] = []
         advisories = [
             "MIT-licensed open alternative (ThermoMPNN + StaB-ddG; ADR 0023 O3-Scoped, "
-            "uniform 2x zero-intercept scale k=0.50); monomer-only scope. "
+            "uniform 2x zero-intercept scale k=0.50; ADR 0024 ISDS-v2 enabled); monomer-only scope. "
             "Neural backend omits coordinated metal ions (e.g., Zn2+); inspect Phase 1 metal_coordinating flag (ADR 0022)."
         ]
         for v in parsed:
+            vid = f"{v['gene']}_{v['variant']}"
             try:
                 res = backend.score_variant(
                     structure_path=resolved_structure,
@@ -280,19 +299,50 @@ def run_monomer_triage_for_ui(
                     position=v["position"],
                     ref_aa=v["ref_aa"],
                     alt_aa=v["alt_aa"],
-                    variant_id=f"{v['gene']}_{v['variant']}",
+                    variant_id=vid,
                 )
             except MissingBackendDependencyError as exc:
                 raise MissingBackendDependencyError(str(exc)) from exc
-            plddt_val = plddt_by_pos.get(v["position"])
-            feat = annotate_variant_features(
-                position=v["position"],
-                structure=resolved_structure,
-                chain_id=chain_id,
-                uniprot_id=uid_clean,
-                plddt=plddt_val,
-                offline=offline,
-                feature_json=feature_json,
+            grec = geom_by_key.get((v["ref_aa"].upper(), int(v["position"]), v["alt_aa"].upper()))
+            plddt_val = grec.plddt if grec is not None else plddt_by_pos.get(v["position"])
+            evaluable_v = grec.evaluable if grec is not None else (plddt_val is None or plddt_val >= 50.0)
+            tier_v = grec.comavi_tier if grec is not None else "Not Evaluable"
+            score_v = grec.comavi_score if grec is not None else None
+            cal_mode = str(res.metadata.get("calibration_mode") or "uniform_2x_adr0023")
+            cal_ddg = res.metadata.get("calibrated_ddg", res.monomer_ddg)
+            if grec is not None:
+                metal_coord = grec.metal_coordinating
+                metal_src = grec.metal_flag_source
+                metal_adv = grec.metal_advisory
+                idr_motifs = list(grec.idr_functional_motifs)
+                idr_adv = grec.idr_advisory
+                qc_construct = grec.qc_construct_status
+            else:
+                feat = annotate_variant_features(
+                    position=v["position"],
+                    structure=resolved_structure,
+                    chain_id=chain_id,
+                    uniprot_id=uid_clean,
+                    plddt=plddt_val,
+                    offline=offline,
+                    feature_json=feature_json,
+                )
+                metal_coord = feat.metal_coordinating
+                metal_src = feat.metal_flag_source
+                metal_adv = feat.metal_advisory
+                idr_motifs = list(feat.idr_functional_motifs)
+                idr_adv = feat.idr_advisory
+                qc_construct = "ok"
+
+            v2_res = compute_isds_v2(
+                tier_v,
+                {"monomer": cal_ddg},
+                energy_backend="stab_ddg",
+                calibration_mode=cal_mode,
+                evaluation_scope="monomer_only",
+                metal_coordinating=metal_coord,
+                evaluable=evaluable_v,
+                qc_pass=(qc_construct in ("ok", "pass") and res.status == "ok"),
             )
             rec_dict = res.to_dict()
             rec_dict.update(
@@ -302,18 +352,34 @@ def run_monomer_triage_for_ui(
                     "ref_aa": v["ref_aa"],
                     "position": v["position"],
                     "alt_aa": v["alt_aa"],
+                    "system": "monomer",
+                    "evaluation_scope": "monomer_only",
+                    "ppi_interfaces_evaluated": False,
+                    "energy_backend": "stab_ddg",
+                    "calibration_mode": cal_mode,
+                    "cofactor_mode": "apo",
+                    "isds_v1_eligible": False,
+                    "qc_construct_status": qc_construct,
                     "plddt": plddt_val,
+                    "evaluable": evaluable_v,
+                    "comavi_tier": tier_v,
+                    "comavi_score": score_v,
+                    "burial": grec.burial if grec is not None else None,
+                    "monomer_contacts": grec.monomer_contacts if grec is not None else None,
                     "qc_bfactor_status": plddt_qc.status,
+                    "ddg_monomer": cal_ddg,
+                    "ddg_monomer_sd": res.monomer_sd,
                     "raw_ddg": res.metadata.get("raw_ddg"),
-                    "calibrated_ddg": res.metadata.get("calibrated_ddg"),
-                    "metal_coordinating": feat.metal_coordinating,
-                    "metal_flag_source": feat.metal_flag_source,
-                    "metal_advisory": feat.metal_advisory,
-                    "idr_functional_motifs": feat.idr_functional_motifs,
-                    "idr_advisory": feat.idr_advisory,
+                    "calibrated_ddg": cal_ddg,
+                    "metal_coordinating": metal_coord,
+                    "metal_flag_source": metal_src,
+                    "metal_advisory": metal_adv,
+                    "idr_functional_motifs": idr_motifs,
+                    "idr_advisory": idr_adv,
+                    **v2_res.to_dict(),
                 }
             )
-            for extra_adv in (feat.metal_advisory, feat.idr_advisory):
+            for extra_adv in (metal_adv, idr_adv):
                 if extra_adv and extra_adv not in advisories:
                     advisories.append(extra_adv)
             stab_records.append(rec_dict)
@@ -435,7 +501,7 @@ def format_tab1_preview_dataframe(
         "monomer_ddg",
     ]
     if bname == "stab_ddg":
-        priority.extend(["raw_ddg", "calibrated_ddg"])
+        priority.extend(["isds_v2", "isds_v2_metal_caveat", "raw_ddg", "calibrated_ddg"])
     priority.extend(
         [
             "metal_coordinating",
@@ -486,7 +552,7 @@ def format_tab1_multimer_preview_dataframe(
         "status",
     ]
     if bname == "stab_ddg":
-        priority.extend(["raw_ddg_monomer", "raw_ddg_complex_folding", "raw_ddg_binding"])
+        priority.extend(["isds_v2", "isds_v2_metal_caveat", "raw_ddg_monomer", "raw_ddg_complex_folding", "raw_ddg_binding"])
     if bname == "geometry_only":
         # Hide empty energetic columns in instant geometry triage preview
         drop_empty = [
@@ -619,6 +685,11 @@ def summarize_uploaded_results_for_ui(
         if len(collapsed) > 0 and "isds_v1_eligible" in collapsed.columns
         else True
     )
+    isds_v2_eligible = (
+        bool(collapsed["isds_v2_eligible"].all())
+        if len(collapsed) > 0 and "isds_v2_eligible" in collapsed.columns
+        else False
+    )
     return {
         "collapsed_df": collapsed,
         "records": records,
@@ -632,6 +703,7 @@ def summarize_uploaded_results_for_ui(
         "metal_metric_display": int(n_metal) if has_metal_col else "N/A (not in CSV)",
         "energy_backend": detected_backend,
         "isds_v1_eligible": isds_eligible,
+        "isds_v2_eligible": isds_v2_eligible,
         "qc_inspector_rows": build_qc_and_feature_inspector_rows(records),
     }
 
@@ -1024,13 +1096,19 @@ def render_app() -> None:
                 if summary["isds_v1_eligible"]:
                     st.info(
                         f"Detected backend: `{summary['energy_backend']}` | "
-                        f"`isds_v1_eligible = True` (canonical ISDS-v1 enabled)"
+                        "`isds_v1_eligible = True` (canonical ISDS-v1 enabled; `isds_v2_eligible = False`)"
+                    )
+                elif summary.get("isds_v2_eligible"):
+                    st.info(
+                        f"Detected backend: `{summary['energy_backend']}` | "
+                        "`isds_v2_eligible = True` (ADR 0024 open-backend ISDS-v2 enabled; "
+                        "`clean_max_isds_v1` masked to NaN)"
                     )
                 else:
                     st.warning(
                         f"Detected backend: `{summary['energy_backend']}` | "
-                        f"`isds_v1_eligible = False` (ISDS-v1 eligibility firewall active: "
-                        "`clean_max_isds_v1` masked to NaN)"
+                        "`isds_v1_eligible = False`, `isds_v2_eligible = False` "
+                        "(eligibility firewall active: `clean_max_isds_v1` and `clean_max_isds_v2` masked to NaN)"
                     )
 
                 m1, m2, m3, m4 = st.columns(4)

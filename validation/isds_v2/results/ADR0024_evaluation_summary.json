@@ -1,0 +1,646 @@
+{
+  "adr": "ADR 0024",
+  "timestamp_utc": "2026-12-09T18:19:25Z",
+  "seed": 20260821,
+  "bootstrap_draws": 10000,
+  "uniform_scale_k": 0.5,
+  "inputs_sha256": {
+    "benchmark_61_open_vs_foldx.csv": "a35cdf1cf94dd5a81243eeacad3876ac87dc470b9c0053c995e992801263c3bb",
+    "scored_61var_canonical.csv": "a6ca415c2d333f05beb618bd31248ca24588ae9f697b63688fa203a35be20da4",
+    "ISDS_v1_per_variant.csv": "c70f52cb02bbd9d55f9eaf2d41337d607be87311116060494b83d7c4ab8a1660",
+    "ISDS_v1_alphamissense_common_set.csv": "c3a9665f97753d7f1ba18ff4d94ef6e0d7a89daf182919048923a50a4de4e1f4",
+    "arm2_calibration_apo_vs_holo.csv": "df3f578a62ba2bb72ad72968cf82d1a1d28bf51e07ff1d48b54fdc272d4aa8c3",
+    "2OCJ.pdb": "77dca9ab340b140cdf1a504d4b29a247ddee49af1a8da6129497e46a2b3cf4af"
+  },
+  "foldx_isds_v1_reproduction_max_abs_diff": 4.9863446704989656e-09,
+  "methods": {
+    "FoldX_ISDS_v1": {
+      "label": "Frozen FoldX 5.1 ISDS-v1",
+      "p46": {
+        "n": 46,
+        "n_systems": 13,
+        "n_pos": 21,
+        "auroc": 0.8343,
+        "ci95": [
+          0.6987,
+          0.9438
+        ],
+        "valid_bootstrap_draws": 10000,
+        "ap": 0.7792,
+        "auroc_E_only": 0.779,
+        "delta_auroc_isds_minus_E": 0.0552,
+        "delta_auroc_vs_foldx": 0.0,
+        "delta_auroc_vs_foldx_cluster_ci95": null,
+        "perm_p_vs_foldx": 1.0,
+        "top10": {
+          "k": 10,
+          "hits": 9,
+          "tie_averaged_hits": 9.0,
+          "n_pos": 21,
+          "precision": 0.9,
+          "recall": 0.4286
+        },
+        "top20": {
+          "k": 20,
+          "hits": 17,
+          "tie_averaged_hits": 17.0,
+          "n_pos": 21,
+          "precision": 0.85,
+          "recall": 0.8095
+        },
+        "spearman_rho_vs_foldx": 1.0,
+        "spearman_p_vs_foldx": 0.0,
+        "loso_min": 0.8025,
+        "loso_min_system": "hemoglobin_tetramer",
+        "loso_max": 0.8772,
+        "loso_max_system": "kras_craf"
+      },
+      "am39": {
+        "n": 39,
+        "n_pos": 28,
+        "n_neg": 11,
+        "auroc": 0.7955,
+        "delta_auroc_vs_foldx": 0.0,
+        "perm_p_vs_foldx": 1.0
+      },
+      "benign": {
+        "n_ledger_total": 14,
+        "n_tier_bearing": 12,
+        "n_unscored_no_tier_brct": 2,
+        "max_score": 0.5024,
+        "median_score": 0.3171,
+        "count_ge_0p65": 0,
+        "count_ge_0p70": 0,
+        "mlh1_k618e_score": 0.4774,
+        "top3_benign": [
+          {
+            "system": "msh2_msh6",
+            "gene": "msh2",
+            "variant": "N127S",
+            "tier": "Tier 2",
+            "score": 0.5024,
+            "E": 0.3382,
+            "C": 0.6667,
+            "dominant_axis": "monomer"
+          },
+          {
+            "system": "mlh1_pms2",
+            "gene": "mlh1",
+            "variant": "K618E",
+            "tier": "Tier 2",
+            "score": 0.4774,
+            "E": 0.2881,
+            "C": 0.6667,
+            "dominant_axis": "complex_context"
+          },
+          {
+            "system": "mlh1_pms2",
+            "gene": "pms2",
+            "variant": "G857A",
+            "tier": "Tier 2",
+            "score": 0.4565,
+            "E": 0.2464,
+            "C": 0.6667,
+            "dominant_axis": "complex_context"
+          }
+        ]
+      }
+    },
+    "V2-Primary": {
+      "label": "ISDS-v2 Primary (tau=2.5 sym, 0.5E+0.5C, discrete tier)",
+      "p46": {
+        "n": 46,
+        "n_systems": 13,
+        "n_pos": 21,
+        "auroc": 0.8057,
+        "ci95": [
+          0.6619,
+          0.931
+        ],
+        "valid_bootstrap_draws": 10000,
+        "ap": 0.7776,
+        "auroc_E_only": 0.7429,
+        "delta_auroc_isds_minus_E": 0.0629,
+        "delta_auroc_vs_foldx": -0.0286,
+        "delta_auroc_vs_foldx_cluster_ci95": [
+          -0.0812,
+          0.0236
+        ],
+        "perm_p_vs_foldx": 0.2532,
+        "top10": {
+          "k": 10,
+          "hits": 8,
+          "tie_averaged_hits": 8.0,
+          "n_pos": 21,
+          "precision": 0.8,
+          "recall": 0.381
+        },
+        "top20": {
+          "k": 20,
+          "hits": 15,
+          "tie_averaged_hits": 15.0,
+          "n_pos": 21,
+          "precision": 0.75,
+          "recall": 0.7143
+        },
+        "spearman_rho_vs_foldx": 0.9394,
+        "spearman_p_vs_foldx": 4.373039208534328e-22,
+        "loso_min": 0.77,
+        "loso_min_system": "hemoglobin_tetramer",
+        "loso_max": 0.8509,
+        "loso_max_system": "kras_craf"
+      },
+      "am39": {
+        "n": 39,
+        "n_pos": 28,
+        "n_neg": 11,
+        "auroc": 0.7792,
+        "delta_auroc_vs_foldx": -0.0162,
+        "perm_p_vs_foldx": 0.5953
+      },
+      "benign": {
+        "n_ledger_total": 14,
+        "n_tier_bearing": 12,
+        "n_unscored_no_tier_brct": 2,
+        "max_score": 0.575,
+        "median_score": 0.2789,
+        "count_ge_0p65": 0,
+        "count_ge_0p70": 0,
+        "mlh1_k618e_score": 0.575,
+        "top3_benign": [
+          {
+            "system": "mlh1_pms2",
+            "gene": "mlh1",
+            "variant": "K618E",
+            "tier": "Tier 2",
+            "score": 0.575,
+            "E": 0.4834,
+            "C": 0.6667,
+            "dominant_axis": "monomer"
+          },
+          {
+            "system": "msh2_msh6",
+            "gene": "msh2",
+            "variant": "N127S",
+            "tier": "Tier 2",
+            "score": 0.4808,
+            "E": 0.295,
+            "C": 0.6667,
+            "dominant_axis": "monomer"
+          },
+          {
+            "system": "mlh1_pms2",
+            "gene": "pms2",
+            "variant": "G857A",
+            "tier": "Tier 2",
+            "score": 0.4654,
+            "E": 0.2642,
+            "C": 0.6667,
+            "dominant_axis": "monomer"
+          }
+        ]
+      }
+    },
+    "V2-S1": {
+      "label": "Sensitivity S1 (legacy ISDS-v1 anchors 2.9/2.9/3.5, 0.5E+0.5C)",
+      "p46": {
+        "n": 46,
+        "n_systems": 13,
+        "n_pos": 21,
+        "auroc": 0.8019,
+        "ci95": [
+          0.661,
+          0.928
+        ],
+        "valid_bootstrap_draws": 10000,
+        "ap": 0.7656,
+        "auroc_E_only": 0.7314,
+        "delta_auroc_isds_minus_E": 0.0705,
+        "delta_auroc_vs_foldx": -0.0324,
+        "delta_auroc_vs_foldx_cluster_ci95": [
+          -0.0909,
+          0.0231
+        ],
+        "perm_p_vs_foldx": 0.2528,
+        "top10": {
+          "k": 10,
+          "hits": 8,
+          "tie_averaged_hits": 8.0,
+          "n_pos": 21,
+          "precision": 0.8,
+          "recall": 0.381
+        },
+        "top20": {
+          "k": 20,
+          "hits": 15,
+          "tie_averaged_hits": 15.0,
+          "n_pos": 21,
+          "precision": 0.75,
+          "recall": 0.7143
+        },
+        "spearman_rho_vs_foldx": 0.9385,
+        "spearman_p_vs_foldx": 6.176954716580199e-22,
+        "loso_min": 0.7689,
+        "loso_min_system": "brca1_bard1",
+        "loso_max": 0.8465,
+        "loso_max_system": "kras_craf"
+      },
+      "am39": {
+        "n": 39,
+        "n_pos": 28,
+        "n_neg": 11,
+        "auroc": 0.7792,
+        "delta_auroc_vs_foldx": -0.0162,
+        "perm_p_vs_foldx": 0.5953
+      },
+      "benign": {
+        "n_ledger_total": 14,
+        "n_tier_bearing": 12,
+        "n_unscored_no_tier_brct": 2,
+        "max_score": 0.5566,
+        "median_score": 0.2666,
+        "count_ge_0p65": 0,
+        "count_ge_0p70": 0,
+        "mlh1_k618e_score": 0.5566,
+        "top3_benign": [
+          {
+            "system": "mlh1_pms2",
+            "gene": "mlh1",
+            "variant": "K618E",
+            "tier": "Tier 2",
+            "score": 0.5566,
+            "E": 0.4465,
+            "C": 0.6667,
+            "dominant_axis": "monomer"
+          },
+          {
+            "system": "msh2_msh6",
+            "gene": "msh2",
+            "variant": "N127S",
+            "tier": "Tier 2",
+            "score": 0.4659,
+            "E": 0.2651,
+            "C": 0.6667,
+            "dominant_axis": "monomer"
+          },
+          {
+            "system": "mlh1_pms2",
+            "gene": "pms2",
+            "variant": "G857A",
+            "tier": "Tier 2",
+            "score": 0.4515,
+            "E": 0.2364,
+            "C": 0.6667,
+            "dominant_axis": "monomer"
+          }
+        ]
+      }
+    },
+    "V2-S2": {
+      "label": "Sensitivity S2 (tau=2.5 sym, 0.5E+0.5C_cont [comavi_score/6.0])",
+      "p46": {
+        "n": 46,
+        "n_systems": 13,
+        "n_pos": 21,
+        "auroc": 0.7981,
+        "ci95": [
+          0.6602,
+          0.9153
+        ],
+        "valid_bootstrap_draws": 10000,
+        "ap": 0.7729,
+        "auroc_E_only": 0.7429,
+        "delta_auroc_isds_minus_E": 0.0552,
+        "delta_auroc_vs_foldx": -0.0362,
+        "delta_auroc_vs_foldx_cluster_ci95": [
+          -0.0831,
+          0.0041
+        ],
+        "perm_p_vs_foldx": 0.1097,
+        "top10": {
+          "k": 10,
+          "hits": 8,
+          "tie_averaged_hits": 8.0,
+          "n_pos": 21,
+          "precision": 0.8,
+          "recall": 0.381
+        },
+        "top20": {
+          "k": 20,
+          "hits": 16,
+          "tie_averaged_hits": 16.0,
+          "n_pos": 21,
+          "precision": 0.8,
+          "recall": 0.7619
+        },
+        "spearman_rho_vs_foldx": 0.9142,
+        "spearman_p_vs_foldx": 7.248839806259434e-19,
+        "loso_min": 0.7625,
+        "loso_min_system": "hemoglobin_tetramer",
+        "loso_max": 0.8443,
+        "loso_max_system": "kras_craf"
+      },
+      "am39": {
+        "n": 39,
+        "n_pos": 28,
+        "n_neg": 11,
+        "auroc": 0.7922,
+        "delta_auroc_vs_foldx": -0.0032,
+        "perm_p_vs_foldx": 0.9447
+      },
+      "benign": {
+        "n_ledger_total": 14,
+        "n_tier_bearing": 12,
+        "n_unscored_no_tier_brct": 2,
+        "max_score": 0.5071,
+        "median_score": 0.2685,
+        "count_ge_0p65": 0,
+        "count_ge_0p70": 0,
+        "mlh1_k618e_score": 0.4917,
+        "top3_benign": [
+          {
+            "system": "mlh1_pms2",
+            "gene": "pms2",
+            "variant": "G857A",
+            "tier": "Tier 2",
+            "score": 0.5071,
+            "E": 0.2642,
+            "C": 0.75,
+            "dominant_axis": "monomer"
+          },
+          {
+            "system": "mlh1_pms2",
+            "gene": "mlh1",
+            "variant": "K618E",
+            "tier": "Tier 2",
+            "score": 0.4917,
+            "E": 0.4834,
+            "C": 0.5,
+            "dominant_axis": "monomer"
+          },
+          {
+            "system": "vwf_gpiba",
+            "gene": "vwf",
+            "variant": "A1381T",
+            "tier": "Tier 2",
+            "score": 0.4585,
+            "E": 0.2503,
+            "C": 0.6667,
+            "dominant_axis": "monomer"
+          }
+        ]
+      }
+    },
+    "V2-S3": {
+      "label": "Sensitivity S3 (tau=2.5 sym, 0.65E+0.35C, discrete tier)",
+      "p46": {
+        "n": 46,
+        "n_systems": 13,
+        "n_pos": 21,
+        "auroc": 0.7924,
+        "ci95": [
+          0.6404,
+          0.9232
+        ],
+        "valid_bootstrap_draws": 10000,
+        "ap": 0.7857,
+        "auroc_E_only": 0.7429,
+        "delta_auroc_isds_minus_E": 0.0495,
+        "delta_auroc_vs_foldx": -0.0419,
+        "delta_auroc_vs_foldx_cluster_ci95": [
+          -0.0974,
+          0.0107
+        ],
+        "perm_p_vs_foldx": 0.0786,
+        "top10": {
+          "k": 10,
+          "hits": 8,
+          "tie_averaged_hits": 8.0,
+          "n_pos": 21,
+          "precision": 0.8,
+          "recall": 0.381
+        },
+        "top20": {
+          "k": 20,
+          "hits": 15,
+          "tie_averaged_hits": 15.0,
+          "n_pos": 21,
+          "precision": 0.75,
+          "recall": 0.7143
+        },
+        "spearman_rho_vs_foldx": 0.8975,
+        "spearman_p_vs_foldx": 3.007317961077497e-17,
+        "loso_min": 0.755,
+        "loso_min_system": "hemoglobin_tetramer",
+        "loso_max": 0.8421,
+        "loso_max_system": "kras_craf"
+      },
+      "am39": {
+        "n": 39,
+        "n_pos": 28,
+        "n_neg": 11,
+        "auroc": 0.7825,
+        "delta_auroc_vs_foldx": -0.013,
+        "perm_p_vs_foldx": 0.7239
+      },
+      "benign": {
+        "n_ledger_total": 14,
+        "n_tier_bearing": 12,
+        "n_unscored_no_tier_brct": 2,
+        "max_score": 0.5476,
+        "median_score": 0.2626,
+        "count_ge_0p65": 0,
+        "count_ge_0p70": 0,
+        "mlh1_k618e_score": 0.5476,
+        "top3_benign": [
+          {
+            "system": "mlh1_pms2",
+            "gene": "mlh1",
+            "variant": "K618E",
+            "tier": "Tier 2",
+            "score": 0.5476,
+            "E": 0.4834,
+            "C": 0.6667,
+            "dominant_axis": "monomer"
+          },
+          {
+            "system": "msh2_msh6",
+            "gene": "msh2",
+            "variant": "N127S",
+            "tier": "Tier 2",
+            "score": 0.4251,
+            "E": 0.295,
+            "C": 0.6667,
+            "dominant_axis": "monomer"
+          },
+          {
+            "system": "mlh1_pms2",
+            "gene": "pms2",
+            "variant": "G857A",
+            "tier": "Tier 2",
+            "score": 0.4051,
+            "E": 0.2642,
+            "C": 0.6667,
+            "dominant_axis": "monomer"
+          }
+        ]
+      }
+    }
+  },
+  "score_band_enrichment_p46": {
+    "FoldX_ISDS_v1": [
+      {
+        "band": "[0.0, 0.2)",
+        "n": 6,
+        "n_pos": 0,
+        "n_neg": 6,
+        "pos_rate": 0.0
+      },
+      {
+        "band": "[0.2, 0.4)",
+        "n": 10,
+        "n_pos": 4,
+        "n_neg": 6,
+        "pos_rate": 0.4
+      },
+      {
+        "band": "[0.4, 0.6)",
+        "n": 14,
+        "n_pos": 3,
+        "n_neg": 11,
+        "pos_rate": 0.2143
+      },
+      {
+        "band": "[0.6, 0.8)",
+        "n": 7,
+        "n_pos": 6,
+        "n_neg": 1,
+        "pos_rate": 0.8571
+      },
+      {
+        "band": "[0.8, 1.0]",
+        "n": 9,
+        "n_pos": 8,
+        "n_neg": 1,
+        "pos_rate": 0.8889
+      }
+    ],
+    "V2-Primary": [
+      {
+        "band": "[0.0, 0.2)",
+        "n": 7,
+        "n_pos": 1,
+        "n_neg": 6,
+        "pos_rate": 0.1429
+      },
+      {
+        "band": "[0.2, 0.4)",
+        "n": 9,
+        "n_pos": 3,
+        "n_neg": 6,
+        "pos_rate": 0.3333
+      },
+      {
+        "band": "[0.4, 0.6)",
+        "n": 12,
+        "n_pos": 2,
+        "n_neg": 10,
+        "pos_rate": 0.1667
+      },
+      {
+        "band": "[0.6, 0.8)",
+        "n": 15,
+        "n_pos": 13,
+        "n_neg": 2,
+        "pos_rate": 0.8667
+      },
+      {
+        "band": "[0.8, 1.0]",
+        "n": 3,
+        "n_pos": 2,
+        "n_neg": 1,
+        "pos_rate": 0.6667
+      }
+    ]
+  },
+  "out_of_sample_2ocj_monomer": {
+    "csv_path": "validation/isds_v2/results/2ocj_monomer_isds_v2.csv",
+    "worker_elapsed_s": 0.363,
+    "all_28": {
+      "n": 28,
+      "n_destab_ge_2": 10,
+      "thermompnn_signed_spearman_rho": 0.7811,
+      "thermompnn_signed_spearman_p": 9.357514390489826e-07,
+      "thermompnn_abs_spearman_rho": 0.6513,
+      "thermompnn_abs_spearman_p": 0.0001739702930497661,
+      "thermompnn_signed_auroc_ge2": 0.8722,
+      "thermompnn_abs_auroc_ge2": 0.8778,
+      "isds_v2_spearman_rho": 0.5846,
+      "isds_v2_spearman_p": 0.0010880809416761522,
+      "isds_v2_auroc_ge2": 0.8444
+    },
+    "non_zn_27": {
+      "n": 27,
+      "n_destab_ge_2": 9,
+      "thermompnn_signed_spearman_rho": 0.8516,
+      "thermompnn_signed_spearman_p": 1.7705058876973342e-08,
+      "thermompnn_abs_spearman_rho": 0.6868,
+      "thermompnn_abs_spearman_p": 7.605453211930569e-05,
+      "thermompnn_signed_auroc_ge2": 0.9506,
+      "thermompnn_abs_auroc_ge2": 0.9321,
+      "isds_v2_spearman_rho": 0.6007,
+      "isds_v2_spearman_p": 0.0009218322456798662,
+      "isds_v2_auroc_ge2": 0.8765
+    },
+    "c242s_readout": {
+      "mutation": "C242S",
+      "exp_destabilization": 3.07,
+      "comavi_tier": "Tier 2",
+      "comavi_score": 4.0,
+      "thermompnn_raw_ddg": -0.348939,
+      "thermompnn_cal_2x_ddg": -0.697878,
+      "isds_v2_E": 0.218232,
+      "isds_v2_C": 0.666667,
+      "isds_v2": 0.442449,
+      "isds_v2_scope": "monomer_only",
+      "metal_coordinating": true,
+      "metal_flag_source": "hetatm_direct",
+      "isds_v2_metal_caveat": true,
+      "metal_advisory": "Direct ZN coordination detected (CYS242.SG is 2.40 \u00c5 from ZN chain A:501); verify metal retention in FoldX (holo_zn); note neural backends strip HETATM ions."
+    }
+  },
+  "gates": {
+    "I1": {
+      "passed": false,
+      "checks": {
+        "foldx_isds_v1_exact_reproduction": true,
+        "p46_all_finite_bounded": true,
+        "am39_all_finite_bounded": true,
+        "2ocj_all28_rho_ge_0p65": false,
+        "2ocj_nonzn27_rho_ge_0p65": false,
+        "2ocj_c242s_metal_caveat_flagged": true
+      }
+    },
+    "I2": {
+      "passed": true,
+      "checks": {
+        "p46_auroc_ge_0p78": true,
+        "p46_delta_vs_foldx_ge_neg0p055": true,
+        "p46_perm_p_ge_0p05": true,
+        "p46_composite_beats_energy_alone": true,
+        "p46_spearman_rho_vs_foldx_ge_0p75": true
+      }
+    },
+    "I3": {
+      "passed": true,
+      "checks": {
+        "am39_auroc_ge_0p75": true,
+        "am39_perm_p_ge_0p05": true,
+        "benign_ge_0p65_within_fx_plus_1": true,
+        "benign_ge_0p70_zero": true,
+        "benign_max_within_fx_plus_0p10": true
+      }
+    },
+    "automated_verdict": "I1_HALT_DO_NOT_PROMOTE"
+  }
+}

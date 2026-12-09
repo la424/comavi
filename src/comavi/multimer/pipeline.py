@@ -37,6 +37,7 @@ from ..qc import (
     normalize_gene_key,
     parse_analyse_complex_interaction,
 )
+from ..scoring import ISDS_V2_VERSION, compute_isds_v2, is_isds_v2_eligible
 from .inspect import (
     ComplexInspectionResult,
     _load_biopython_structure,
@@ -161,6 +162,18 @@ class MultimerVariantRecord:
     mechanism_call: str
     scope_interpretation: str
     advisories: tuple[str, ...] = field(default_factory=tuple)
+    isds_v2: float | None = None
+    isds_v2_energy_component: float | None = None
+    isds_v2_context_component: float | None = None
+    isds_v2_energy_ratio_uncapped: float | None = None
+    isds_v2_dominant_axis: str = ""
+    isds_v2_dominant_partner: str = ""
+    isds_v2_dominant_signed_ddg: float | None = None
+    isds_v2_available: bool = False
+    isds_v2_eligible: bool = False
+    isds_v2_scope: str = "multimer_complex"
+    isds_v2_metal_caveat: bool = False
+    isds_v2_version: str = ISDS_V2_VERSION
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -179,6 +192,7 @@ class MultimerVariantRecord:
             "calibration_mode": self.calibration_mode,
             "cofactor_mode": self.cofactor_mode,
             "isds_v1_eligible": self.isds_v1_eligible,
+            "isds_v2_eligible": self.isds_v2_eligible,
             "status": self.status,
             "qc_construct_status": self.qc_construct_status,
             "qc_bfactor_status": self.qc_bfactor_status,
@@ -214,6 +228,18 @@ class MultimerVariantRecord:
             "calibrated_ddg_monomer": self.calibrated_ddg_monomer,
             "calibrated_ddg_complex_folding": self.calibrated_ddg_complex_folding,
             "calibrated_ddg_binding": self.calibrated_ddg_binding,
+            "isds_v2": self.isds_v2,
+            "isds_v2_energy_component": self.isds_v2_energy_component,
+            "isds_v2_context_component": self.isds_v2_context_component,
+            "isds_v2_energy_ratio_uncapped": self.isds_v2_energy_ratio_uncapped,
+            "isds_v2_dominant_axis": self.isds_v2_dominant_axis,
+            "isds_v2_dominant_partner": self.isds_v2_dominant_partner,
+            "isds_v2_dominant_signed_ddg": self.isds_v2_dominant_signed_ddg,
+            "isds_v2_available": self.isds_v2_available,
+            "isds_v2_eligible": self.isds_v2_eligible,
+            "isds_v2_scope": self.isds_v2_scope,
+            "isds_v2_metal_caveat": self.isds_v2_metal_caveat,
+            "isds_v2_version": self.isds_v2_version,
             "metal_coordinating": self.metal_coordinating,
             "metal_flag_source": self.metal_flag_source,
             "metal_advisory": self.metal_advisory,
@@ -244,6 +270,7 @@ class MultimerRunResult:
     interface_residues_by_chain: dict[str, list[int]]
     records: tuple[MultimerVariantRecord, ...]
     advisories: tuple[str, ...] = field(default_factory=tuple)
+    isds_v2_eligible: bool = False
 
     def to_dataframe(self) -> pd.DataFrame:
         rows = []
@@ -272,6 +299,7 @@ class MultimerRunResult:
             "calibration_mode": self.calibration_mode,
             "cofactor_mode": self.cofactor_mode,
             "isds_v1_eligible": self.isds_v1_eligible,
+            "isds_v2_eligible": self.isds_v2_eligible,
             "inspection": self.inspection.to_dict(),
             "interface_residues_by_chain": self.interface_residues_by_chain,
             "records": [r.to_dict() for r in self.records],
@@ -1176,6 +1204,16 @@ def run_multimer_pipeline(config: MultimerRunConfig) -> MultimerRunResult:
                     mechanism_call="structure_low_confidence_or_blocked",
                     scope_interpretation=f"Skipped pre-flight ({ck.status}): {ck.message}",
                     advisories=tuple(row_advisories),
+                    **compute_isds_v2(
+                        "Not Evaluable",
+                        (),
+                        energy_backend=bname,
+                        calibration_mode=calibration_mode,
+                        evaluation_scope="multimer_complex",
+                        metal_coordinating=feat.metal_coordinating,
+                        evaluable=False,
+                        qc_pass=False,
+                    ).to_dict(),
                 )
             )
             continue
@@ -1305,6 +1343,21 @@ def run_multimer_pipeline(config: MultimerRunConfig) -> MultimerRunResult:
             metal_coordinating=feat.metal_coordinating,
         )
 
+        isds_v2_res = compute_isds_v2(
+            tier,
+            [
+                ("monomer", "", ddg_m),
+                ("complex_context", partner_str, ddg_c),
+                ("binding", partner_str, ddg_b),
+            ],
+            energy_backend=bname,
+            calibration_mode=calibration_mode,
+            evaluation_scope="multimer_complex",
+            metal_coordinating=feat.metal_coordinating,
+            evaluable=evaluable,
+            qc_pass=(row_status == "ok"),
+        )
+
         # Deduplicate flags & advisories
         uniq_flags = list(dict.fromkeys(row_flags))
         uniq_adv = tuple(dict.fromkeys(a for a in row_advisories if a))
@@ -1372,6 +1425,7 @@ def run_multimer_pipeline(config: MultimerRunConfig) -> MultimerRunResult:
                 mechanism_call=mech_call,
                 scope_interpretation=scope_interp,
                 advisories=uniq_adv,
+                **isds_v2_res.to_dict(),
             )
         )
 
@@ -1391,4 +1445,5 @@ def run_multimer_pipeline(config: MultimerRunConfig) -> MultimerRunResult:
         interface_residues_by_chain=interface_by_chain,
         records=tuple(records),
         advisories=tuple(dict.fromkeys(a for a in run_advisories if a)),
+        isds_v2_eligible=is_isds_v2_eligible(bname, calibration_mode),
     )

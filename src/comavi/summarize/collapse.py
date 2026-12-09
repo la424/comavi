@@ -10,6 +10,7 @@ from typing import Any
 import pandas as pd
 
 from ..qc import check_replicate_ci, check_wt_clash, normalize_gene_key
+from ..scoring import ISDS_V2_REQUIRED_BACKEND, ISDS_V2_REQUIRED_CALIBRATION
 
 _TIER_ORDER = {
     "tier 1": 1,
@@ -173,6 +174,40 @@ def _row_isds_v1_eligible(row: pd.Series, *, table_mixed: bool = False) -> bool:
     return True
 
 
+def _row_isds_v2_eligible(row: pd.Series, *, table_mixed: bool = False) -> bool:
+    """Enforce the ISDS-v2 eligibility firewall (ADR 0024 I3-Scoped) on a single input row."""
+
+    if table_mixed:
+        return False
+
+    explicit_elig: bool | None = None
+    if "isds_v2_eligible" in row.index:
+        raw_elig = row.get("isds_v2_eligible")
+        if raw_elig is not None and not (isinstance(raw_elig, float) and math.isnan(raw_elig)):
+            try:
+                is_na = pd.isna(raw_elig)
+            except (TypeError, ValueError):
+                is_na = False
+            if not is_na and str(raw_elig).strip() != "":
+                explicit_elig = _sb(raw_elig)
+                if not explicit_elig:
+                    return False
+
+    backend = _norm_meta_token(
+        row.get("energy_backend", row.get("backend")),
+        normalize_hyphens=True,
+    )
+    if backend != ISDS_V2_REQUIRED_BACKEND:
+        return False
+
+    cal = _norm_meta_token(row.get("calibration_mode"))
+    if cal == ISDS_V2_REQUIRED_CALIBRATION:
+        return True
+    if cal is None and explicit_elig is True:
+        return True
+    return False
+
+
 def _sf(val: Any) -> float | None:
     if val is None or (isinstance(val, float) and math.isnan(val)):
         return None
@@ -221,7 +256,7 @@ def _extract_row_axes_and_qc(
     row: pd.Series,
     *,
     qc_strict: bool = True,
-) -> tuple[list[dict[str, Any]], list[str], float | None, dict[str, bool]]:
+) -> tuple[list[dict[str, Any]], list[str], float | None, float | None, dict[str, bool]]:
     """Evaluate all energetic axes on a single variant x system row with automated QC gating."""
 
     flags: list[str] = []
@@ -339,7 +374,23 @@ def _extract_row_axes_and_qc(
         elif not _row_evaluable(row):
             clean_isds = None
 
-    return passing_axes, flags, clean_isds, ci_excludes_zero
+    # 4. Evaluate clean ISDS-v2 on this row (ADR 0024; strictly gated by evaluable & QC)
+    raw_isds_v2 = _sf(row.get("isds_v2"))
+    raw_v2_dom_axis = _AXIS_NORMALIZE.get(
+        str(row.get("isds_v2_dominant_axis", "") or "").strip().lower(), ""
+    )
+    clean_isds_v2: float | None = raw_isds_v2
+    if clean_isds_v2 is not None and qc_strict:
+        if c_status and c_status not in ("ok", "pass"):
+            clean_isds_v2 = None
+        elif raw_v2_dom_axis == "protein_protein_binding" and binding_excluded:
+            clean_isds_v2 = None
+        elif raw_v2_dom_axis and not any(ax["axis"] == raw_v2_dom_axis for ax in passing_axes) and candidates:
+            clean_isds_v2 = None
+        elif not _row_evaluable(row):
+            clean_isds_v2 = None
+
+    return passing_axes, flags, clean_isds, clean_isds_v2, ci_excludes_zero
 
 
 def collapse_variant_results(
@@ -362,6 +413,7 @@ def collapse_variant_results(
         "variant",
         "energy_backend",
         "isds_v1_eligible",
+        "isds_v2_eligible",
         "evaluation_scope",
         "n_systems_evaluated",
         "n_systems_evaluable",
@@ -369,6 +421,8 @@ def collapse_variant_results(
         "max_comavi_score",
         "best_plddt",
         "clean_max_isds_v1",
+        "clean_max_isds_v2",
+        "isds_v2_metal_caveat",
         "dominant_axis",
         "dominant_system",
         "dominant_ddg",
@@ -435,11 +489,14 @@ def collapse_variant_results(
         plddts_clean = [p for p in plddts if p is not None]
         best_plddt = round(max(plddts_clean), 2) if plddts_clean else None
 
-        # Aggregate QC-gated axes, clean ISDS-v1, flags, features, and partner breakdown
+        # Aggregate QC-gated axes, clean ISDS-v1/v2, flags, features, and partner breakdown
         all_passing_axes: list[dict[str, Any]] = []
         all_flags: list[str] = []
         clean_isds_vals: list[float] = []
+        clean_isds_v2_vals: list[float] = []
         row_elig_flags: list[bool] = []
+        row_v2_elig_flags: list[bool] = []
+        v2_metal_caveat_any = False
         metal_any = False
         motifs_seen: list[str] = []
         breakdown: list[dict[str, Any]] = []
@@ -449,32 +506,42 @@ def collapse_variant_results(
 
         for _, row in grp.iterrows():
             sys_name = str(row.get("system", row.get("system_id", "monomer")) or "monomer")
-            axes_ok, row_flags, row_clean_isds, row_ci_map = _extract_row_axes_and_qc(row, qc_strict=qc_strict)
+            axes_ok, row_flags, row_clean_isds, row_clean_isds_v2, row_ci_map = _extract_row_axes_and_qc(
+                row, qc_strict=qc_strict
+            )
             row_elig = _row_isds_v1_eligible(row, table_mixed=table_mixed)
+            row_v2_elig = _row_isds_v2_eligible(row, table_mixed=table_mixed)
             row_elig_flags.append(row_elig)
+            row_v2_elig_flags.append(row_v2_elig)
             if not row_elig:
                 row_clean_isds = None
+            if not row_v2_elig:
+                row_clean_isds_v2 = None
             all_passing_axes.extend(axes_ok)
             for fl in row_flags:
                 if fl not in all_flags:
                     all_flags.append(fl)
             if row_clean_isds is not None:
                 clean_isds_vals.append(row_clean_isds)
+            if row_clean_isds_v2 is not None:
+                clean_isds_v2_vals.append(row_clean_isds_v2)
 
-            if _sb(row.get("metal_coordinating")):
+            row_metal = _sb(row.get("metal_coordinating"))
+            if row_metal:
                 metal_any = True
+            if row_v2_elig and (row_metal or _sb(row.get("isds_v2_metal_caveat"))):
+                v2_metal_caveat_any = True
 
             raw_motifs = row.get("idr_functional_motifs")
-            if raw_motifs is not None and pd.notna(raw_motifs):
-                if isinstance(raw_motifs, (list, tuple)):
-                    for m in raw_motifs:
-                        lbl = m.get("description") or m.get("type") if isinstance(m, dict) else str(m)
-                        if lbl and lbl not in motifs_seen:
-                            motifs_seen.append(lbl)
-                else:
-                    s_m = str(raw_motifs).strip()
-                    if s_m and s_m not in ("[]", "none") and s_m not in motifs_seen:
-                        motifs_seen.append(s_m)
+            if isinstance(raw_motifs, (list, tuple)):
+                for m in raw_motifs:
+                    lbl = m.get("description") or m.get("type") if isinstance(m, dict) else str(m)
+                    if lbl and lbl not in motifs_seen:
+                        motifs_seen.append(lbl)
+            elif raw_motifs is not None and pd.notna(raw_motifs):
+                s_m = str(raw_motifs).strip()
+                if s_m and s_m not in ("[]", "none") and s_m not in motifs_seen:
+                    motifs_seen.append(s_m)
 
             best_sys_ax = max(axes_ok, key=lambda a: abs(a["ddg"])) if axes_ok else None
             entry = {
@@ -482,6 +549,8 @@ def collapse_variant_results(
                 "tier": _canonical_tier_label(row.get("comavi_tier", row.get("min_tier", row.get("tier")))),
                 "clean_isds_v1": round(row_clean_isds, 4) if row_clean_isds is not None else None,
                 "isds_v1_eligible": row_elig,
+                "clean_isds_v2": round(row_clean_isds_v2, 4) if row_clean_isds_v2 is not None else None,
+                "isds_v2_eligible": row_v2_elig,
                 "dominant_axis": best_sys_ax["axis"] if best_sys_ax else "none",
                 "dominant_ddg": round(best_sys_ax["ddg"], 3) if best_sys_ax else None,
             }
@@ -492,6 +561,12 @@ def collapse_variant_results(
         clean_max_isds = (
             round(max(clean_isds_vals), 4)
             if (variant_isds_eligible and clean_isds_vals)
+            else float("nan")
+        )
+        variant_isds_v2_eligible = bool(not table_mixed and any(row_v2_elig_flags))
+        clean_max_isds_v2 = (
+            round(max(clean_isds_v2_vals), 4)
+            if (variant_isds_v2_eligible and clean_isds_v2_vals)
             else float("nan")
         )
 
@@ -515,6 +590,7 @@ def collapse_variant_results(
                 "variant": var_key,
                 "energy_backend": table_backend,
                 "isds_v1_eligible": variant_isds_eligible,
+                "isds_v2_eligible": variant_isds_v2_eligible,
                 "evaluation_scope": eval_scope,
                 "n_systems_evaluated": n_eval_total,
                 "n_systems_evaluable": n_evaluable,
@@ -522,6 +598,8 @@ def collapse_variant_results(
                 "max_comavi_score": max_score,
                 "best_plddt": best_plddt,
                 "clean_max_isds_v1": clean_max_isds,
+                "clean_max_isds_v2": clean_max_isds_v2,
+                "isds_v2_metal_caveat": v2_metal_caveat_any,
                 "dominant_axis": dom_axis,
                 "dominant_system": dom_sys,
                 "dominant_ddg": dom_ddg,
