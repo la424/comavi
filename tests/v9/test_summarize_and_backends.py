@@ -198,7 +198,7 @@ class TestCollapseAndSummarizeCLI(unittest.TestCase):
         self.assertIn("isds_v2_metal_caveat", out.columns)
 
     def test_cli_summarize_end_to_end_and_version(self) -> None:
-        self.assertEqual(ENGINE_VERSION, "9.1.0b1")
+        self.assertEqual(ENGINE_VERSION, "9.1.0b2")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             in_csv = root / "raw.csv"
@@ -1072,6 +1072,65 @@ class TestEnergyBackends(unittest.TestCase):
             calibrate_open_mit_ddg(1.0, "unknown_axis")
         with self.assertRaises(ValueError):
             calibrate_open_mit_ddg(1.0, "monomer_folding", calibration_mode="free_intercept")
+
+    def test_stabddg_in_process_dispatch_bypasses_subprocess(self) -> None:
+        import os
+        import sys
+        import types
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            pdb = _write_mini_pdb(tdir / "mini.pdb")
+            fake_stab = tdir / "run_stabddg.py"
+            fake_thermo = tdir / "custom_inference.py"
+            fake_stab.write_text("# stub\n", encoding="utf-8")
+            fake_thermo.write_text("# stub\n", encoding="utf-8")
+
+            captured_payloads: list[dict] = []
+
+            def _fake_execute_worker_payload(payload, *, default_models_dir=None):
+                captured_payloads.append(dict(payload))
+                return {
+                    "mode": payload["mode"],
+                    "device": "cuda",
+                    "results": [{"id": payload["mutations"][0]["id"], "ddg": 1.25, "mc_sd": 0.05}],
+                }
+
+            fake_worker_mod = types.ModuleType("comavi.backends._open_ddg_worker")
+            fake_worker_mod.execute_worker_payload = _fake_execute_worker_payload
+
+            with (
+                patch.dict(os.environ, {"COMAVI_OPEN_DDG_IN_PROCESS": "1"}, clear=False),
+                patch.dict(sys.modules, {"comavi.backends._open_ddg_worker": fake_worker_mod}),
+                patch.object(StaBddGBackend, "is_torch_available", return_value=True),
+                patch("comavi.backends.stab_ddg.subprocess.run") as mock_subproc,
+            ):
+                backend = StaBddGBackend(
+                    stabddg_script=fake_stab,
+                    thermompnn_script=fake_thermo,
+                    models_dir=tdir,
+                    use_worker=True,
+                )
+                self.assertTrue(backend.in_process)
+                res = backend.score_variant(
+                    structure_path=pdb,
+                    chain_id="A",
+                    position=253,
+                    ref_aa="C",
+                    alt_aa="S",
+                )
+                mock_subproc.assert_not_called()
+                self.assertEqual(len(captured_payloads), 1)
+                self.assertEqual(captured_payloads[0]["mode"], "thermompnn_fold")
+                self.assertEqual(captured_payloads[0]["models_dir"], str(tdir))
+                self.assertEqual(res.status, "ok")
+                self.assertAlmostEqual(res.monomer_ddg, 2.50, places=4)
+                self.assertAlmostEqual(res.metadata["raw_ddg"], 1.25, places=4)
+
+            # Default (env unset) preserves subprocess mode
+            with patch.dict(os.environ, {"COMAVI_OPEN_DDG_IN_PROCESS": ""}, clear=False):
+                default_be = StaBddGBackend(models_dir=tdir)
+                self.assertFalse(default_be.in_process)
 
 
 if __name__ == "__main__":

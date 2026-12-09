@@ -172,7 +172,9 @@ def _run_thermompnn_fold(req: dict[str, Any], models_dir: pathlib.Path, device: 
 
         with torch.no_grad():
             preds, _ = model(mut_pdb, mut_objs)
-            if device.type == "mps":
+            if device.type == "cuda":
+                torch.cuda.synchronize()
+            elif device.type == "mps":
                 torch.mps.synchronize()
 
     elapsed = time.perf_counter() - t0
@@ -180,8 +182,13 @@ def _run_thermompnn_fold(req: dict[str, Any], models_dir: pathlib.Path, device: 
     for m, out in zip(mutations, preds):
         results.append({
             "id": m.get("id"),
-            "ddg": round(float(out["ddG"].cpu().item()), 6),
+            "ddg": round(float(out["ddG"].detach().cpu().item()), 6),
         })
+    del model, preds
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
+    elif device.type == "mps":
+        torch.mps.empty_cache()
     return {
         "mode": "thermompnn_fold",
         "device": str(device),
@@ -264,9 +271,14 @@ def _run_stabddg_fold(req: dict[str, Any], models_dir: pathlib.Path, device: tor
                 # Negate log-likelihood delta so positive = destabilizing (COMAVI/FoldX convention)
                 pred_mean = -1.0 * torch.stack(ens, dim=0).mean(dim=0)
                 pred_sd = torch.stack(ens, dim=0).std(dim=0) if mc_samples >= 2 else torch.zeros_like(pred_mean)
-                if device.type == "mps":
+                if device.type == "cuda":
+                    torch.cuda.synchronize()
+                elif device.type == "mps":
                     torch.mps.synchronize()
-            if device.type == "mps":
+            del model, mut_mat, ens
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
+            elif device.type == "mps":
                 torch.mps.empty_cache()
         except RuntimeError:
             if device.type == "mps":
@@ -353,7 +365,12 @@ def _run_stabddg_bind(req: dict[str, Any], models_dir: pathlib.Path, device: tor
                 # Upstream run_stabddg.py line 37 convention: * -1 so positive = destabilizing
                 pred_mean = -1.0 * torch.stack(ens, dim=0).mean(dim=0)
                 pred_sd = torch.stack(ens, dim=0).std(dim=0) if mc_samples >= 2 else torch.zeros_like(pred_mean)
-            if device.type == "mps":
+                if device.type == "cuda":
+                    torch.cuda.synchronize()
+            del model, cm, b1m, b2m, ens
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
+            elif device.type == "mps":
                 torch.mps.empty_cache()
         except RuntimeError:
             if device.type == "mps":
@@ -381,6 +398,38 @@ def _run_stabddg_bind(req: dict[str, Any], models_dir: pathlib.Path, device: tor
     }
 
 
+def execute_worker_payload(
+    payload: dict[str, Any],
+    *,
+    default_models_dir: pathlib.Path | str | None = None,
+) -> dict[str, Any]:
+    """Execute a ThermoMPNN/StaB-ddG worker payload in-process and return plain JSON-safe data.
+
+    Device policy: selects best available accelerator (`cuda` -> `mps` -> `cpu`), keeping the
+    `L > 1500` CPU fallback strictly on Apple Silicon `mps` (never throttling `cuda`).
+    Always detaches/transfers scalars to plain Python floats/dicts before returning (ZeroGPU-safe).
+    """
+
+    if default_models_dir is None:
+        fallback_models = pathlib.Path(
+            os.environ.get("COMAVI_MODELS_DIR", "").strip() or (pathlib.Path.home() / ".comavi" / "models")
+        ).expanduser()
+    else:
+        fallback_models = pathlib.Path(default_models_dir).expanduser()
+
+    mode = str(payload["mode"]).strip().lower()
+    models_dir = pathlib.Path(payload.get("models_dir") or fallback_models).expanduser().resolve()
+    device = _select_device(str(payload.get("device", "auto")), mode=mode)
+
+    if mode == "thermompnn_fold":
+        return _run_thermompnn_fold(payload, models_dir, device)
+    if mode == "stabddg_fold":
+        return _run_stabddg_fold(payload, models_dir, device)
+    if mode == "stabddg_bind":
+        return _run_stabddg_bind(payload, models_dir, device)
+    raise ValueError(f"Unsupported worker mode: {mode!r}")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="COMAVI isolated sidecar worker for ThermoMPNN & StaB-ddG.")
     ap.add_argument("--request", type=pathlib.Path, required=True, help="JSON request file")
@@ -397,18 +446,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     req = json.loads(args.request.read_text(encoding="utf-8"))
-    mode = str(req["mode"]).strip().lower()
-    models_dir = pathlib.Path(req.get("models_dir") or args.models_dir).expanduser().resolve()
-    device = _select_device(str(req.get("device", "auto")), mode=mode)
-
-    if mode == "thermompnn_fold":
-        resp = _run_thermompnn_fold(req, models_dir, device)
-    elif mode == "stabddg_fold":
-        resp = _run_stabddg_fold(req, models_dir, device)
-    elif mode == "stabddg_bind":
-        resp = _run_stabddg_bind(req, models_dir, device)
-    else:
-        raise ValueError(f"Unsupported worker mode: {mode!r}")
+    resp = execute_worker_payload(req, default_models_dir=args.models_dir)
 
     args.response.parent.mkdir(parents=True, exist_ok=True)
     args.response.write_text(json.dumps(resp, indent=2) + "\n", encoding="utf-8")

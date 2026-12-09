@@ -210,6 +210,7 @@ class StaBddGBackend(EnergyBackend):
         mc_samples: int = 20,
         seed: int = 42,
         use_worker: bool = True,
+        in_process: bool | None = None,
         calibration_mode: str = "uniform_2x_adr0023",
     ) -> None:
         cal_mode = str(calibration_mode).strip().lower()
@@ -243,6 +244,11 @@ class StaBddGBackend(EnergyBackend):
         self.mc_samples = int(mc_samples)
         self.seed = int(seed)
         self.use_worker = bool(use_worker)
+        if in_process is None:
+            env_inproc = os.environ.get("COMAVI_OPEN_DDG_IN_PROCESS", "").strip().lower()
+            self.in_process = env_inproc in ("1", "true", "yes")
+        else:
+            self.in_process = bool(in_process)
 
     @staticmethod
     def is_torch_available(python_executable: str | Path | None = None) -> bool:
@@ -260,10 +266,11 @@ class StaBddGBackend(EnergyBackend):
         return proc.returncode == 0
 
     def check_dependencies(self, *, require_script: bool = True, monomer_mode: bool = False) -> None:
-        if not self.is_torch_available(self.python_executable):
+        py_for_check = sys.executable if self.in_process else self.python_executable
+        if not self.is_torch_available(py_for_check):
             raise MissingBackendDependencyError(
                 "StaBddGBackend requires PyTorch (`torch`), which is not installed in the "
-                f"configured Python environment ({self.python_executable}). Install PyTorch "
+                f"configured Python environment ({py_for_check}). Install PyTorch "
                 "or pass `--python-bin` pointing to a dedicated `venv-open-ddg` environment."
             )
         if require_script:
@@ -398,6 +405,13 @@ class StaBddGBackend(EnergyBackend):
         return float(rows[0]["pred_1"])
 
     def _invoke_worker(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if self.in_process:
+            from ._open_ddg_worker import execute_worker_payload
+
+            req = dict(payload)
+            req.setdefault("models_dir", str(self.models_dir))
+            return execute_worker_payload(req, default_models_dir=self.models_dir)
+
         with tempfile.TemporaryDirectory(prefix="comavi_openddg_") as tmp:
             tdir = Path(tmp)
             req_p = tdir / "request.json"

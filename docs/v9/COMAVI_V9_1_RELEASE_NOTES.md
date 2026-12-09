@@ -1,7 +1,7 @@
-# COMAVI v9.1.0b1 Release Notes (`9.1.0a1` → `9.1.0b1`)
+# COMAVI v9.1 Release Notes (`9.1.0a1` → `9.1.0b2`)
 
 **Branch:** `comavi-v9`  
-**Release:** `9.1.0b1` (Beta 1 — Full Multimer / PPI 3-Axis Workbench, `ADR 0024` `ISDS-v2` Open Composite Score, Bundled Zero-Upload Crystal Demos, 1-Click Workspace Handoff, and Zero-FoldX Option A Open-MIT Spaces Deployment)  
+**Release:** `9.1.0b2` (Beta 2 — Free Hugging Face Spaces Gradio + ZeroGPU Workbench, In-Process Open-MIT Dispatch, Full Multimer / PPI 3-Axis Workbench, `ADR 0024` `ISDS-v2` Open Composite Score, and Bundled Zero-Upload Crystal Demos)  
 **Frozen v7/v8 Compatibility:** `docs/v8/frozen_v7_paths.json`, `scripts/comavi_v7/`, `reference_outputs/`, `results/v8/`, and canonical apo FoldX 5.1 `ISDS-v1` remain **100% unmodified** (`scripts/verify_frozen_v7_boundary.py` PASS; `310/310` v8 regression tests PASS).
 
 ---
@@ -30,3 +30,7 @@
 ### 4. Option A Zero-FoldX Open-MIT Hugging Face Spaces Deployment (`9.1.0b1`)
 - **Container-Ready Configuration:** Added `COMAVI_MODELS_DIR` resolution (`resolve_models_dir`), single-environment `COMAVI_OPEN_DDG_PYTHON` / `sys.executable` detection, and `COMAVI_SPACES_MODE=1` public workbench banners + `>1,000` aa CPU multimer advisory.
 - **Full Open-MIT Docker Scaffold (`deploy/spaces/`):** Updated `Dockerfile` (`INSTALL_OPEN_DDG=1` default with CPU-only PyTorch + MIT `ThermoMPNN`/`StaB-ddG` checkpoints, non-root UID 1000, port `7860`, `/_stcore/health` check, zero FoldX), HF Spaces `README.md` (`suggested_hardware: cpu-basic`), and standalone `export_hf_space.sh` helper.
+
+### 5. Free Hugging Face Spaces Gradio + ZeroGPU Workbench & In-Process Open-MIT Dispatch (`9.1.0b2`)
+- **ZeroGPU-Compatible In-Process Dispatch (`src/comavi/backends/_open_ddg_worker.py`, `src/comavi/backends/stab_ddg.py`):** Factored out pure-Python `execute_worker_payload(payload)` (selecting `cuda` → `mps` → `cpu`, keeping the `L > 1,500` CPU guard strictly on `mps` without throttling `cuda`, and releasing GPU memory cleanly while returning plain JSON-serializable scalars). Setting `COMAVI_OPEN_DDG_IN_PROCESS=1` (or `in_process=True`) runs ThermoMPNN + StaB-ddG directly in-process without spawning subprocesses, preserving the existing sidecar subprocess path by default locally.
+- **Free Gradio + ZeroGPU Workbench (`deploy/spaces_gradio/`):** Added a 4-tab Gradio 5 workbench (`app.py`, `README.md` with `sdk: gradio` / `suggested_hardware: zero-a10g`, `requirements.txt`, `packages.txt`, and `export_hf_gradio_space.sh`) mirroring `comavi ui` with zero duplicated science: `import spaces` startup ordering, automatic MIT checkpoint bootstrap (`ensure_open_models()`), separate CPU instant geometry triage (`0s` GPU quota) vs. `@spaces.GPU(duration=60)` MIT ThermoMPNN + StaB-ddG + `ISDS-v2` buttons, `<iframe srcdoc>` 3Dmol.js viewer, per-session `gr.State` Tab 1 → Tab 2 workspace handoff, and zero proprietary FoldX binaries.

@@ -1,0 +1,14 @@
+# COMAVI v9.1 Hugging Face Spaces Gradio + ZeroGPU dependencies
+# Note: `torch`, `spaces`, and `gradio` are intentionally omitted because Hugging Face Spaces
+# ZeroGPU (`sdk: gradio`, `suggested_hardware: zero-a10g`) pre-installs CUDA-matched builds.
+git+https://github.com/la424/comavi.git@comavi-v9
+pytorch-lightning
+omegaconf
+torchmetrics
+biopython
+scipy
+scikit-learn
+pandas<3
+numpy
+joblib
+tqdm

@@ -87,10 +87,10 @@ class TestUIHelpersAndCLI(unittest.TestCase):
     """Tests for PR-3 UI helper functions, Tab 1-4 data builders, and `comavi ui` CLI."""
 
     def test_version_and_optional_ui_extra_declared(self) -> None:
-        self.assertEqual(ENGINE_VERSION, "9.1.0b1")
+        self.assertEqual(ENGINE_VERSION, "9.1.0b2")
         pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
         text = pyproject.read_text(encoding="utf-8")
-        self.assertIn('version = "9.1.0b1"', text)
+        self.assertIn('version = "9.1.0b2"', text)
         self.assertIn("demo_data/*.pdb", text)
         self.assertIn("ui = [", text)
         self.assertIn('"streamlit>=1.36,<2"', text)
@@ -650,6 +650,191 @@ class TestUIHelpersAndCLI(unittest.TestCase):
                     any("Public Open-Source Workbench" in txt for txt in info_texts),
                     f"Expected Public Open-Source Workbench banner in {info_texts}",
                 )
+
+    def test_gradio_zerogpu_space_contracts_and_pure_helpers(self) -> None:
+        import ast
+        import importlib.util
+
+        repo_root = Path(__file__).resolve().parents[2]
+        space_dir = repo_root / "deploy" / "spaces_gradio"
+        app_py = space_dir / "app.py"
+        readme_md = space_dir / "README.md"
+        reqs_txt = space_dir / "requirements.txt"
+        pkgs_txt = space_dir / "packages.txt"
+        export_sh = space_dir / "export_hf_gradio_space.sh"
+
+        for p in (app_py, readme_md, reqs_txt, pkgs_txt, export_sh):
+            self.assertTrue(p.is_file(), f"Missing Gradio Space file: {p}")
+
+        # 1. Static / AST checks on app.py (ZeroGPU import ordering, @spaces.GPU, iframe srcdoc, zero FoldX binary)
+        src_text = app_py.read_text(encoding="utf-8")
+        tree = ast.parse(src_text)
+
+        spaces_import_line = None
+        torch_import_line = None
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    if alias.name == "spaces" and spaces_import_line is None:
+                        spaces_import_line = node.lineno
+                    if alias.name == "torch" and torch_import_line is None:
+                        torch_import_line = node.lineno
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                if node.module.split(".")[0] == "torch" and torch_import_line is None:
+                    torch_import_line = node.lineno
+
+        self.assertIsNotNone(spaces_import_line, "deploy/spaces_gradio/app.py must import `spaces` at top")
+        if torch_import_line is not None:
+            self.assertLess(spaces_import_line, torch_import_line)
+        self.assertIn("@spaces.GPU", src_text)
+        # Verify zero AST references to `torch.cuda` anywhere in executable code
+        cuda_attr_hits = [
+            node.lineno
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Attribute)
+            and node.attr == "cuda"
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "torch"
+        ]
+        self.assertEqual(cuda_attr_hits, [], f"Unexpected torch.cuda reference at lines {cuda_attr_hits}")
+        self.assertIn("<iframe", src_text)
+        self.assertIn("srcdoc=", src_text)
+        self.assertNotIn("foldx_20270131", src_text)
+        self.assertNotIn("foldx_binary", src_text)
+        self.assertNotIn("rotabase.txt", src_text)
+
+        # 2. README.md, requirements.txt, packages.txt contracts
+        readme_text = readme_md.read_text(encoding="utf-8")
+        self.assertIn("sdk: gradio", readme_text)
+        self.assertIn("app_file: app.py", readme_text)
+        self.assertIn("suggested_hardware: zero-a10g", readme_text)
+        self.assertIn("license: mit", readme_text)
+
+        req_lines = [
+            ln.strip().lower()
+            for ln in reqs_txt.read_text(encoding="utf-8").splitlines()
+            if ln.strip() and not ln.strip().startswith("#")
+        ]
+        self.assertTrue(any("comavi" in ln for ln in req_lines))
+        for forbidden in ("torch", "spaces", "gradio"):
+            self.assertFalse(
+                any(ln == forbidden or ln.startswith(f"{forbidden}==") or ln.startswith(f"{forbidden}>=") for ln in req_lines),
+                f"requirements.txt must omit HF ZeroGPU preinstalled package {forbidden!r}",
+            )
+        self.assertIn("git", pkgs_txt.read_text(encoding="utf-8"))
+
+        # 3. Direct offline Python tests of pure helpers (zero gradio/spaces dependency required)
+        spec = importlib.util.spec_from_file_location("comavi_gradio_space_app", app_py)
+        self.assertIsNotNone(spec)
+        assert spec is not None and spec.loader is not None
+        gmod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gmod)
+
+        # Demo loading (Monomer 2OCJ & Multimer 1BRS)
+        d_mono = gmod.load_gradio_demo("p53_2ocj_monomer")
+        self.assertEqual(d_mono["mode"], gmod.MODE_MONOMER)
+        self.assertEqual(d_mono["gene"], "TP53")
+        self.assertIn("C242S", d_mono["variants_text"])
+
+        d_multi = gmod.load_gradio_demo("barnase_barstar_1brs_multimer")
+        self.assertEqual(d_multi["mode"], gmod.MODE_MULTIMER)
+        self.assertEqual(d_multi["gene"], "BARNASE")
+        self.assertEqual(d_multi["target_chain"], "A")
+        self.assertEqual(d_multi["partner_chains"], ["D"])
+
+        # Instant geometry_only Monomer run + 3Dmol iframe srcdoc check
+        out_mono = gmod.execute_tab1_run(
+            mode=d_mono["mode"],
+            structure_path=d_mono["structure_path"],
+            uniprot_id="",
+            gene_name=d_mono["gene"],
+            variants_text="C242S, V157F",
+            target_chain=d_mono["target_chain"],
+            partner_chains=[],
+            is_alphafold=False,
+            backend_name="geometry_only",
+            offline=True,
+        )
+        self.assertEqual(len(out_mono["run_result"]["records"]), 2)
+        self.assertEqual(out_mono["color_default"], "Chain")
+        self.assertIn("<iframe srcdoc=", out_mono["viewer_iframe"])
+        self.assertIn("3Dmol", out_mono["viewer_iframe"])
+        self.assertTrue(Path(out_mono["csv_file"]).is_file())
+        Path(out_mono["csv_file"]).unlink(missing_ok=True)
+
+        # Instant geometry_only Multimer run
+        out_multi = gmod.execute_tab1_run(
+            mode=d_multi["mode"],
+            structure_path=d_multi["structure_path"],
+            uniprot_id="",
+            gene_name=d_multi["gene"],
+            variants_text="H102L, K27A",
+            target_chain=d_multi["target_chain"],
+            partner_chains=d_multi["partner_chains"],
+            is_alphafold=False,
+            backend_name="geometry_only",
+            offline=True,
+        )
+        self.assertEqual(len(out_multi["run_result"]["records"]), 2)
+        self.assertEqual(out_multi["run_result"]["evaluation_scope"], "multimer_complex")
+        self.assertEqual(out_multi["color_default"], "Chain")
+        self.assertIn("<iframe srcdoc=", out_multi["viewer_iframe"])
+        Path(out_multi["csv_file"]).unlink(missing_ok=True)
+
+        # Tab 1 -> Tab 2 workspace handoff + collapse + MixedBackendError check
+        ws: list = []
+        ws, msg1, labels1 = gmod.add_run_to_workspace(ws, out_mono["run_result"])
+        self.assertEqual(len(ws), 1)
+        self.assertIn("1", msg1)
+        ws, msg2, labels2 = gmod.add_run_to_workspace(ws, out_multi["run_result"])
+        self.assertEqual(len(ws), 2)
+        self.assertEqual(len(labels2), 2)
+
+        t2 = gmod.execute_tab2_summarize(
+            source_mode="In-Session Tab 1 Workspace",
+            workspace=ws,
+            selected_workspace_labels=labels2,
+            uploaded_csv_paths=None,
+            qc_strict=True,
+            allow_mixed_backends=False,
+        )
+        self.assertTrue(t2["ok"])
+        self.assertEqual(len(t2["collapsed_df"]), 4)
+        self.assertIn("geometry_only", t2["status_md"])
+        Path(t2["csv_file"]).unlink(missing_ok=True)
+        Path(t2["md_file"]).unlink(missing_ok=True)
+
+        # Mixed-backend firewall returns clean error card (ok=False) instead of crashing
+        ws_mixed = [
+            ws[0],
+            {
+                "label": "#2: stab_ddg_run",
+                "scope": "monomer_only",
+                "backend": "stab_ddg",
+                "n_rows": 1,
+                "records": [
+                    {
+                        **out_mono["run_result"]["records"][0],
+                        "energy_backend": "stab_ddg",
+                        "calibration_mode": "uniform_2x_adr0023",
+                    }
+                ],
+            },
+        ]
+        t2_mixed = gmod.execute_tab2_summarize(
+            source_mode="In-Session Tab 1 Workspace",
+            workspace=ws_mixed,
+            selected_workspace_labels=[item["label"] for item in ws_mixed],
+            uploaded_csv_paths=None,
+            qc_strict=True,
+            allow_mixed_backends=False,
+        )
+        self.assertFalse(t2_mixed["ok"])
+        self.assertIn("MixedBackendError", t2_mixed["error_md"])
+
+        # Tab 4 registry table
+        reg_df = gmod.get_tab4_registry_df()
+        self.assertEqual(set(reg_df["backend"]), {"foldx51", "geometry_only", "stab_ddg"})
 
 
 if __name__ == "__main__":
