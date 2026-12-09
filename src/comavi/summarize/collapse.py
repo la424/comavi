@@ -221,7 +221,7 @@ def _extract_row_axes_and_qc(
     row: pd.Series,
     *,
     qc_strict: bool = True,
-) -> tuple[list[dict[str, Any]], list[str], float | None]:
+) -> tuple[list[dict[str, Any]], list[str], float | None, dict[str, bool]]:
     """Evaluate all energetic axes on a single variant x system row with automated QC gating."""
 
     flags: list[str] = []
@@ -297,15 +297,22 @@ def _extract_row_axes_and_qc(
 
     # Filter axes through QC gates (binding clash + replicate CI)
     passing_axes: list[dict[str, Any]] = []
+    ci_excludes_zero: dict[str, bool] = {}
     for axis_name, ddg_val, sd_val in candidates:
         if qc_strict and axis_name == "protein_protein_binding" and binding_excluded:
             continue
         ci_passed = True
-        if qc_strict and sd_val is not None:
+        if sd_val is not None:
             ci = check_replicate_ci(ddg_val, sd_val)
             ci_passed = ci.passed
-            if not ci_passed:
-                flags.append(f"ci_fail:{axis_name}({system_name})")
+            ci_key = f"qc_{axis_name}_ci_excludes_zero"
+            ci_excludes_zero[ci_key] = ci_excludes_zero.get(ci_key, True) and bool(ci_passed)
+            if qc_strict and not ci_passed:
+                # Always exclude zero-straddling axes from strict energetic voting, but only
+                # emit a qc_flags warning when the axis carries a putative signal (|ddg| >= 1.0)
+                # so near-zero neutral variants (e.g. 0.12 ± 0.15) aren't counted as QC failures.
+                if abs(ddg_val) >= 1.0:
+                    flags.append(f"ci_fail:{axis_name}({system_name})")
                 continue
         passing_axes.append(
             {
@@ -332,7 +339,7 @@ def _extract_row_axes_and_qc(
         elif not _row_evaluable(row):
             clean_isds = None
 
-    return passing_axes, flags, clean_isds
+    return passing_axes, flags, clean_isds, ci_excludes_zero
 
 
 def collapse_variant_results(
@@ -442,7 +449,7 @@ def collapse_variant_results(
 
         for _, row in grp.iterrows():
             sys_name = str(row.get("system", row.get("system_id", "monomer")) or "monomer")
-            axes_ok, row_flags, row_clean_isds = _extract_row_axes_and_qc(row, qc_strict=qc_strict)
+            axes_ok, row_flags, row_clean_isds, row_ci_map = _extract_row_axes_and_qc(row, qc_strict=qc_strict)
             row_elig = _row_isds_v1_eligible(row, table_mixed=table_mixed)
             row_elig_flags.append(row_elig)
             if not row_elig:
@@ -470,16 +477,16 @@ def collapse_variant_results(
                         motifs_seen.append(s_m)
 
             best_sys_ax = max(axes_ok, key=lambda a: abs(a["ddg"])) if axes_ok else None
-            breakdown.append(
-                {
-                    "system": sys_name,
-                    "tier": _canonical_tier_label(row.get("comavi_tier", row.get("min_tier", row.get("tier")))),
-                    "clean_isds_v1": round(row_clean_isds, 4) if row_clean_isds is not None else None,
-                    "isds_v1_eligible": row_elig,
-                    "dominant_axis": best_sys_ax["axis"] if best_sys_ax else "none",
-                    "dominant_ddg": round(best_sys_ax["ddg"], 3) if best_sys_ax else None,
-                }
-            )
+            entry = {
+                "system": sys_name,
+                "tier": _canonical_tier_label(row.get("comavi_tier", row.get("min_tier", row.get("tier")))),
+                "clean_isds_v1": round(row_clean_isds, 4) if row_clean_isds is not None else None,
+                "isds_v1_eligible": row_elig,
+                "dominant_axis": best_sys_ax["axis"] if best_sys_ax else "none",
+                "dominant_ddg": round(best_sys_ax["ddg"], 3) if best_sys_ax else None,
+            }
+            entry.update(row_ci_map)
+            breakdown.append(entry)
 
         variant_isds_eligible = bool(not table_mixed and any(row_elig_flags))
         clean_max_isds = (

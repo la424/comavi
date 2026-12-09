@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -12,6 +13,26 @@ from pathlib import Path
 from typing import Any
 
 AFDB_API_URL = "https://alphafold.ebi.ac.uk/api/prediction/{uniprot_id}"
+_UNIPROT_ACC_RE = re.compile(r"^[A-Z][0-9A-Z]{5,9}$")
+
+
+def validate_uniprot_accession(uniprot_id: str) -> str:
+    """Validate and normalize a UniProt accession before calling AlphaFold DB."""
+
+    acc = (uniprot_id or "").strip().upper()
+    if not acc:
+        raise ValueError("uniprot_id must be non-empty")
+    if acc.startswith("0"):
+        raise ValueError(
+            f"Invalid UniProt accession {uniprot_id!r}: UniProt accessions start with a letter—"
+            f"did you mean 'O{acc[1:]}' instead of '{acc}'?"
+        )
+    if not _UNIPROT_ACC_RE.match(acc):
+        raise ValueError(
+            f"Invalid UniProt accession {uniprot_id!r}: expected 6-10 alphanumeric characters "
+            "starting with a letter (e.g., 'O60481', 'P04637')."
+        )
+    return acc
 
 
 @dataclass(frozen=True)
@@ -25,6 +46,16 @@ class AFDBFetchResult:
     source_url: str | None = None
     afdb_version: str | None = None
     entry_id: str | None = None
+
+    @property
+    def structure_path(self) -> Path:
+        """Read-only compatibility alias for canonical `cif_path`."""
+        return self.cif_path
+
+    @property
+    def source(self) -> str:
+        """Human-readable provenance label ('cache' vs 'alphafold_db_api')."""
+        return "cache" if self.from_cache else "alphafold_db_api"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -55,9 +86,7 @@ def fetch_alphafold_monomer(
 ) -> AFDBFetchResult:
     """Fetch canonical AlphaFold DB `.cif` monomer with local caching and SHA-256 logging."""
 
-    acc = uniprot_id.strip().upper()
-    if not acc:
-        raise ValueError("uniprot_id must be non-empty")
+    acc = validate_uniprot_accession(uniprot_id)
 
     root = Path(cache_dir).expanduser()
     cif_path = root / f"AF-{acc}-F1.cif"

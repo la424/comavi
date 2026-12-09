@@ -166,13 +166,15 @@ class TestCollapseAndSummarizeCLI(unittest.TestCase):
         self.assertAlmostEqual(bd_by_sys["shroom3_ctnnb1"]["clean_isds_v1"], 0.888, places=4)
         self.assertIsNone(bd_by_sys["shroom3_rock2"]["clean_isds_v1"])
 
-        # 2. ROCK2 T367M: binding clash-gated AND fold CI-failed -> clean ISDS & dominant_ddg excluded
+        # 2. ROCK2 T367M: binding clash-gated AND neutral fold CI-excluded (|0.22| < 1.0 -> no noisy ci_fail warning)
         t367m = by_key[("rock2", "T367M")]
         self.assertTrue(pd.isna(t367m["clean_max_isds_v1"]))
         self.assertEqual(t367m["dominant_axis"], "none")
         self.assertTrue(pd.isna(t367m["dominant_ddg"]))
         self.assertIn("wt_clash_fail(shroom3_rock2)", t367m["qc_flags"])
-        self.assertIn("ci_fail:complex_folding(shroom3_rock2)", t367m["qc_flags"])
+        self.assertNotIn("ci_fail:complex_folding(shroom3_rock2)", t367m["qc_flags"])
+        t367m_bd = json.loads(t367m["partner_breakdown"])[0]
+        self.assertFalse(t367m_bd["qc_complex_folding_ci_excludes_zero"])
 
         # 3. ZIC3 C253S: monomer_only preserved with metal_coordinating=True
         c253s = by_key[("zic3", "C253S")]
@@ -479,6 +481,49 @@ class TestCollapseAndSummarizeCLI(unittest.TestCase):
             self.assertFalse(payload["records"][0]["isds_v1_eligible"])
             self.assertIsNone(payload["records"][0]["clean_max_isds_v1"])
             self.assertIn("mixed_backend_override", payload["records"][0]["qc_flags"])
+
+    def test_neutral_replicate_ci_excluded_without_qc_warning_flag(self) -> None:
+        # Near-zero neutral axis (0.12 ± 0.15): ci_excludes_zero=False & excluded from energetic voting,
+        # but |mean| < 1.0 so NO ci_fail warning is appended to qc_flags.
+        # Putative signal axis (-24.17 ± 27.54): |mean| >= 1.0 so ci_fail warning IS appended.
+        df = pd.DataFrame(
+            [
+                {
+                    "gene": "ZIC3",
+                    "variant": "V250I",
+                    "system": "zic3_monomer",
+                    "evaluable": True,
+                    "comavi_tier": "Tier 4",
+                    "best_plddt": 88.0,
+                    "ddg_monomer": 0.12,
+                    "ddg_monomer_sd": 0.15,
+                },
+                {
+                    "gene": "ROCK2",
+                    "variant": "T367M",
+                    "system": "shroom3_rock2",
+                    "evaluable": True,
+                    "comavi_tier": "Tier 2",
+                    "best_plddt": 90.0,
+                    "ddg_complex_folding": -24.17,
+                    "ddg_complex_folding_sd": 27.54,
+                },
+            ]
+        )
+        out = collapse_variant_results(df, qc_strict=True)
+        by_var = {r["variant"]: r for _, r in out.iterrows()}
+
+        neutral = by_var["V250I"]
+        self.assertEqual(neutral["dominant_axis"], "none")
+        self.assertEqual(neutral["qc_flags"], "")
+        bd_neutral = json.loads(neutral["partner_breakdown"])[0]
+        self.assertFalse(bd_neutral["qc_monomer_folding_ci_excludes_zero"])
+
+        noisy_signal = by_var["T367M"]
+        self.assertEqual(noisy_signal["dominant_axis"], "none")
+        self.assertIn("ci_fail:complex_folding(shroom3_rock2)", noisy_signal["qc_flags"])
+        bd_noisy = json.loads(noisy_signal["partner_breakdown"])[0]
+        self.assertFalse(bd_noisy["qc_complex_folding_ci_excludes_zero"])
 
 
 class TestEnergyBackends(unittest.TestCase):

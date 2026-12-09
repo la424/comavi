@@ -437,76 +437,90 @@ class StaBddGBackend(EnergyBackend):
 
         self.check_dependencies(require_script=True, monomer_mode=monomer_only)
 
-        # Map PDB residue number to exact gap-aware ProteinMPNN index with strict WT check
-        idx0 = map_pdb_resseq_to_seq_index(path, chain_id, int(position), ref_aa, one_based=False)
-        idx1 = idx0 + 1
-        mut_str = f"{ref_aa.strip().upper()}{chain_id.strip()}{idx1}{alt_aa.strip().upper()}"
+        # Convert mmCIF (.cif/.mmcif) inputs (e.g. AlphaFold DB monomers) to a temporary PDB
+        # so gap-aware ProteinMPNN indexing and sidecar ThermoMPNN/StaB-ddG workers accept them seamlessly.
+        with tempfile.TemporaryDirectory(prefix="comavi_stabddg_struct_") as struct_tmp:
+            if path.suffix.lower() in (".cif", ".mmcif"):
+                from Bio.PDB import MMCIFParser, PDBIO
 
-        if self.use_worker and _WORKER_SCRIPT.is_file():
-            if monomer_only:
-                resp = self._invoke_worker(
-                    {
-                        "mode": "thermompnn_fold",
-                        "pdb_path": str(path.resolve()),
-                        "chain_id": chain_id,
-                        "device": self.device,
-                        "mutations": [
-                            {
-                                "id": vid,
-                                "chain_id": chain_id,
-                                "pdb_position": int(position),
-                                "seq_index_0based": idx0,
-                                "seq_index_1based": idx1,
-                                "ref_aa": ref_aa.strip().upper(),
-                                "alt_aa": alt_aa.strip().upper(),
-                            }
-                        ],
-                    }
-                )
-                pred = float(resp["results"][0]["ddg"])
-                pred_sd = None
+                struct = MMCIFParser(QUIET=True).get_structure(path.stem, str(path))
+                pdb_path = Path(struct_tmp) / f"{path.stem}.pdb"
+                io_writer = PDBIO()
+                io_writer.set_structure(struct)
+                io_writer.save(str(pdb_path))
             else:
-                resp = self._invoke_worker(
-                    {
-                        "mode": "stabddg_bind",
-                        "pdb_path": str(path.resolve()),
-                        "group1_chains": [chain_id],
-                        "group2_chains": list(partner_chains),
-                        "device": self.device,
-                        "mc_samples": self.mc_samples,
-                        "seed": self.seed,
-                        "mutations": [
-                            {
-                                "id": vid,
-                                "chain_id": chain_id,
-                                "pdb_position": int(position),
-                                "seq_index_0based": idx0,
-                                "seq_index_1based": idx1,
-                                "ref_aa": ref_aa.strip().upper(),
-                                "alt_aa": alt_aa.strip().upper(),
-                            }
-                        ],
-                    }
-                )
-                pred = float(resp["results"][0]["ddg"])
-                pred_sd = resp["results"][0].get("mc_sd")
-        else:
-            with tempfile.TemporaryDirectory(prefix="comavi_stabddg_") as tmp:
-                work = Path(tmp)
-                in_csv = self.write_stabddg_input_csv(
-                    work / "input.csv", pdb_stem=path.stem, mutation=mut_str
-                )
-                cmd = self.build_stabddg_command(
-                    pdb_dir=path.parent,
-                    csv_path=in_csv,
-                    output_dir=work / "out",
-                    run_name="output",
-                    chain_a=chain_id,
-                    partner_chains=partner_chains,
-                )
-                subprocess.run(cmd, cwd=work, capture_output=True, text=True, check=True)
-                pred = self.parse_stabddg_output(work / "out" / "output.csv")
-                pred_sd = None
+                pdb_path = path
+
+            # Map PDB residue number to exact gap-aware ProteinMPNN index with strict WT check
+            idx0 = map_pdb_resseq_to_seq_index(pdb_path, chain_id, int(position), ref_aa, one_based=False)
+            idx1 = idx0 + 1
+            mut_str = f"{ref_aa.strip().upper()}{chain_id.strip()}{idx1}{alt_aa.strip().upper()}"
+
+            if self.use_worker and _WORKER_SCRIPT.is_file():
+                if monomer_only:
+                    resp = self._invoke_worker(
+                        {
+                            "mode": "thermompnn_fold",
+                            "pdb_path": str(pdb_path.resolve()),
+                            "chain_id": chain_id,
+                            "device": self.device,
+                            "mutations": [
+                                {
+                                    "id": vid,
+                                    "chain_id": chain_id,
+                                    "pdb_position": int(position),
+                                    "seq_index_0based": idx0,
+                                    "seq_index_1based": idx1,
+                                    "ref_aa": ref_aa.strip().upper(),
+                                    "alt_aa": alt_aa.strip().upper(),
+                                }
+                            ],
+                        }
+                    )
+                    pred = float(resp["results"][0]["ddg"])
+                    pred_sd = None
+                else:
+                    resp = self._invoke_worker(
+                        {
+                            "mode": "stabddg_bind",
+                            "pdb_path": str(pdb_path.resolve()),
+                            "group1_chains": [chain_id],
+                            "group2_chains": list(partner_chains),
+                            "device": self.device,
+                            "mc_samples": self.mc_samples,
+                            "seed": self.seed,
+                            "mutations": [
+                                {
+                                    "id": vid,
+                                    "chain_id": chain_id,
+                                    "pdb_position": int(position),
+                                    "seq_index_0based": idx0,
+                                    "seq_index_1based": idx1,
+                                    "ref_aa": ref_aa.strip().upper(),
+                                    "alt_aa": alt_aa.strip().upper(),
+                                }
+                            ],
+                        }
+                    )
+                    pred = float(resp["results"][0]["ddg"])
+                    pred_sd = resp["results"][0].get("mc_sd")
+            else:
+                with tempfile.TemporaryDirectory(prefix="comavi_stabddg_") as tmp:
+                    work = Path(tmp)
+                    in_csv = self.write_stabddg_input_csv(
+                        work / "input.csv", pdb_stem=pdb_path.stem, mutation=mut_str
+                    )
+                    cmd = self.build_stabddg_command(
+                        pdb_dir=pdb_path.parent,
+                        csv_path=in_csv,
+                        output_dir=work / "out",
+                        run_name="output",
+                        chain_a=chain_id,
+                        partner_chains=partner_chains,
+                    )
+                    subprocess.run(cmd, cwd=work, capture_output=True, text=True, check=True)
+                    pred = self.parse_stabddg_output(work / "out" / "output.csv")
+                    pred_sd = None
 
         axis_key = "monomer_folding" if monomer_only else "protein_protein_binding"
         raw_pred = float(pred)

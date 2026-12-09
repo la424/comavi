@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .afdb_fetch import AFDBFetchResult, fetch_alphafold_monomer
+from .afdb_fetch import AFDBFetchResult, fetch_alphafold_monomer, validate_uniprot_accession
 from .pipeline import (
     MONOMER_SCOPE_INTERPRETATION,
     MonomerEvaluationResult,
@@ -17,4 +17,5 @@ __all__ = [
     "MonomerVariantRecord",
     "fetch_alphafold_monomer",
     "run_monomer_evaluation",
+    "validate_uniprot_accession",
 ]

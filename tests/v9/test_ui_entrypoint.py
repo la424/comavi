@@ -17,6 +17,7 @@ import pandas as pd
 
 from comavi.backends import MissingBackendDependencyError, StaBddGBackend
 from comavi.cli import main as cli_main
+from comavi.monomer import AFDBFetchResult, MONOMER_SCOPE_INTERPRETATION, validate_uniprot_accession
 from comavi.summarize import MixedBackendError
 from comavi.ui import (
     SUPPORTED_METAL_RESNAMES,
@@ -329,6 +330,58 @@ class TestUIHelpersAndCLI(unittest.TestCase):
         self.assertTrue(callable(ns.get("render_app")))
         self.assertTrue(callable(ns.get("run_monomer_triage_for_ui")))
         self.assertTrue(callable(ns.get("build_3dmol_html")))
+
+    def test_tab1_uniprot_autofetch_real_afdb_result_and_3dmol_e2e(self) -> None:
+        self.assertIn("FoldX 5.1 or MIT ThermoMPNN/StaB-ddG", MONOMER_SCOPE_INTERPRETATION)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pdb = _write_ui_test_pdb(root / "AF-O60481-F1.pdb")
+            feat_path = root / "O60481.json"
+            feat_path.write_text(json.dumps(_ZIC3_UNIPROT_FIXTURE), encoding="utf-8")
+
+            real_fetch = AFDBFetchResult(
+                uniprot_id="O60481",
+                cif_path=pdb,
+                sha256="deadbeef",
+                from_cache=True,
+                source_url="https://alphafold.ebi.ac.uk/files/AF-O60481-F1-model_v4.cif",
+            )
+            # Verify compatibility alias on real AFDBFetchResult
+            self.assertEqual(real_fetch.structure_path, pdb)
+            self.assertEqual(real_fetch.source, "cache")
+
+            with patch("comavi.ui.app.fetch_alphafold_monomer", return_value=real_fetch):
+                res = run_monomer_triage_for_ui(
+                    variants_text="C253S, S100P",
+                    gene_name="ZIC3",
+                    uniprot_id="O60481",
+                    structure_path=None,  # exercises UniProt auto-fetch branch!
+                    chain_id="A",
+                    backend_name="geometry_only",
+                    offline=True,
+                    feature_json=feat_path,
+                )
+            self.assertIn("cache", res["fetch_note"])
+            self.assertIn("AF-O60481-F1.pdb", res["fetch_note"])
+            self.assertEqual(len(res["records"]), 2)
+            html = build_3dmol_html(
+                res["structure_text"],
+                fmt=res["structure_fmt"],
+                chain_id=res["chain_id"],
+                highlight_residues=res["highlight_residues"],
+                color_by="plddt",
+            )
+            self.assertIn('"C253S"', html)
+            self.assertIn('"S100P"', html)
+
+    def test_uniprot_accession_leading_zero_guard(self) -> None:
+        self.assertEqual(validate_uniprot_accession(" o60481 "), "O60481")
+        with self.assertRaises(ValueError) as ctx_zero:
+            validate_uniprot_accession("060481")
+        self.assertIn("O60481", str(ctx_zero.exception))
+        self.assertIn("start with a letter", str(ctx_zero.exception))
+        with self.assertRaises(ValueError):
+            validate_uniprot_accession("BAD")
 
 
 if __name__ == "__main__":

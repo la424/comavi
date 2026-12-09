@@ -26,7 +26,8 @@ from ..qc import (
 from .afdb_fetch import fetch_alphafold_monomer
 
 MONOMER_SCOPE_INTERPRETATION = (
-    "Monomer-only evaluation: scores monomer folding geometry and (when FoldX is enabled) "
+    "Monomer-only evaluation: scores monomer folding geometry and "
+    "(when FoldX 5.1 or MIT ThermoMPNN/StaB-ddG is enabled) "
     "monomer folding ΔΔG only. Protein-protein interaction (PPI) interfaces were NOT "
     "evaluated; a neutral or Tier 3-4 monomer call does not exclude monomer-silent PPI "
     "disruption (e.g., DVL2 D441Y, ZIC3 K405E/S402P)."

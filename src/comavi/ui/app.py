@@ -27,11 +27,13 @@ if importlib.util.find_spec("comavi") is None:
         sys.path.insert(0, _src_root)
 
 from comavi.backends import MissingBackendDependencyError, get_backend, list_backends
+from comavi.features import annotate_variant_features
 from comavi.monomer import (
     MONOMER_SCOPE_INTERPRETATION,
     fetch_alphafold_monomer,
     run_monomer_evaluation,
 )
+from comavi.qc import check_bfactor_plddt
 from comavi.summarize import MixedBackendError, collapse_variant_results
 from comavi.ui.viewer3d import build_3dmol_html
 from comavi.version import ENGINE_VERSION
@@ -237,8 +239,9 @@ def run_monomer_triage_for_ui(
         if not uid:
             raise ValueError("Provide either a UniProt ID or an uploaded .cif/.pdb structure.")
         fetched = fetch_alphafold_monomer(uid, offline=offline)
-        resolved_structure = fetched.structure_path
-        fetch_note = f"Fetched AlphaFold DB monomer ({fetched.source}): {resolved_structure.name}"
+        resolved_structure = fetched.cif_path
+        src_label = "cache" if fetched.from_cache else "AlphaFold DB API"
+        fetch_note = f"Fetched AlphaFold DB monomer ({src_label}): {resolved_structure.name}"
 
     struct_text = resolved_structure.read_text(encoding="utf-8", errors="replace")
     struct_fmt = "pdb" if resolved_structure.suffix.lower() == ".pdb" else "cif"
@@ -255,6 +258,9 @@ def run_monomer_triage_for_ui(
             stabddg_script=stabddg_script,
             python_bin=resolved_py,
         )
+        plddt_qc = check_bfactor_plddt(resolved_structure, chain_id, is_alphafold=is_alphafold)
+        plddt_by_pos: dict[int, float] = plddt_qc.details.get("plddt_by_position", {})
+        uid_clean = (uniprot_id or "").strip().upper() or None
         stab_records: list[dict[str, Any]] = []
         advisories = [
             "MIT-licensed open alternative (ThermoMPNN + StaB-ddG; ADR 0023 O3-Scoped, "
@@ -271,9 +277,41 @@ def run_monomer_triage_for_ui(
                     alt_aa=v["alt_aa"],
                     variant_id=f"{v['gene']}_{v['variant']}",
                 )
-                stab_records.append(res.to_dict())
             except MissingBackendDependencyError as exc:
                 raise MissingBackendDependencyError(str(exc)) from exc
+            plddt_val = plddt_by_pos.get(v["position"])
+            feat = annotate_variant_features(
+                position=v["position"],
+                structure=resolved_structure,
+                chain_id=chain_id,
+                uniprot_id=uid_clean,
+                plddt=plddt_val,
+                offline=offline,
+                feature_json=feature_json,
+            )
+            rec_dict = res.to_dict()
+            rec_dict.update(
+                {
+                    "gene": v["gene"],
+                    "variant": v["variant"],
+                    "ref_aa": v["ref_aa"],
+                    "position": v["position"],
+                    "alt_aa": v["alt_aa"],
+                    "plddt": plddt_val,
+                    "qc_bfactor_status": plddt_qc.status,
+                    "raw_ddg": res.metadata.get("raw_ddg"),
+                    "calibrated_ddg": res.metadata.get("calibrated_ddg"),
+                    "metal_coordinating": feat.metal_coordinating,
+                    "metal_flag_source": feat.metal_flag_source,
+                    "metal_advisory": feat.metal_advisory,
+                    "idr_functional_motifs": feat.idr_functional_motifs,
+                    "idr_advisory": feat.idr_advisory,
+                }
+            )
+            for extra_adv in (feat.metal_advisory, feat.idr_advisory):
+                if extra_adv and extra_adv not in advisories:
+                    advisories.append(extra_adv)
+            stab_records.append(rec_dict)
         return {
             "engine_version": ENGINE_VERSION,
             "backend_name": "stab_ddg",
@@ -654,7 +692,19 @@ def render_app() -> None:
             "Live output of `comavi.backends.list_backends()` — license and scientific validation "
             "status are disclosed transparently for every registered backend."
         )
-        st.dataframe(pd.DataFrame(build_backend_registry_table()), use_container_width=True)
+        st.dataframe(
+            pd.DataFrame(build_backend_registry_table()),
+            hide_index=True,
+            use_container_width=True,
+            column_config={
+                "backend": st.column_config.TextColumn("Backend", width="small"),
+                "license_type": st.column_config.TextColumn("License", width="small"),
+                "validation_status": st.column_config.TextColumn("Validation Status", width="medium"),
+                "supports_monomer": st.column_config.CheckboxColumn("Monomer", width="small"),
+                "supports_ppi_binding": st.column_config.CheckboxColumn("PPI Binding", width="small"),
+                "usage_guidance": st.column_config.TextColumn("Usage Guidance", width="large"),
+            },
+        )
 
 
 if __name__ == "__main__":
