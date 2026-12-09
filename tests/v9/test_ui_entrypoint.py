@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import runpy
 import subprocess
 import tempfile
 import unittest
@@ -320,6 +321,14 @@ class TestUIHelpersAndCLI(unittest.TestCase):
             fake_py.write_text("#!/bin/sh\n", encoding="utf-8")
             with patch.dict(os.environ, {"COMAVI_OPEN_DDG_PYTHON": str(fake_py)}):
                 self.assertEqual(detect_sidecar_open_ddg_python(), str(fake_py))
+
+    def test_ui_app_standalone_script_execution_no_relative_imports(self) -> None:
+        # Mimics `streamlit run src/comavi/ui/app.py` where __package__ is None
+        ns = runpy.run_path(str(get_ui_app_path()), run_name="__not_main__")
+        self.assertIn(ns.get("__package__"), (None, ""))
+        self.assertTrue(callable(ns.get("render_app")))
+        self.assertTrue(callable(ns.get("run_monomer_triage_for_ui")))
+        self.assertTrue(callable(ns.get("build_3dmol_html")))
 
 
 if __name__ == "__main__":

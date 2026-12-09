@@ -7,10 +7,12 @@ can be unit-tested offline without installing Streamlit.
 
 from __future__ import annotations
 
+import importlib.util
 import io
 import json
 import os
 import re
+import sys
 import tempfile
 from collections.abc import Sequence
 from pathlib import Path
@@ -18,15 +20,21 @@ from typing import Any
 
 import pandas as pd
 
-from ..backends import MissingBackendDependencyError, get_backend, list_backends
-from ..monomer import (
+# Allow `streamlit run src/comavi/ui/app.py` even outside an editable install.
+if importlib.util.find_spec("comavi") is None:
+    _src_root = str(Path(__file__).resolve().parents[2])
+    if _src_root not in sys.path:
+        sys.path.insert(0, _src_root)
+
+from comavi.backends import MissingBackendDependencyError, get_backend, list_backends
+from comavi.monomer import (
     MONOMER_SCOPE_INTERPRETATION,
     fetch_alphafold_monomer,
     run_monomer_evaluation,
 )
-from ..summarize import MixedBackendError, collapse_variant_results
-from ..version import ENGINE_VERSION
-from .viewer3d import build_3dmol_html
+from comavi.summarize import MixedBackendError, collapse_variant_results
+from comavi.ui.viewer3d import build_3dmol_html
+from comavi.version import ENGINE_VERSION
 
 UI_INSTALL_HINT = (
     "Optional dependency `streamlit` is not installed. "
