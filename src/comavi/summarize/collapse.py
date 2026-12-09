@@ -262,9 +262,19 @@ def _extract_row_axes_and_qc(
     flags: list[str] = []
     system_name = str(row.get("system", row.get("system_id", "monomer")) or "monomer")
 
-    # Existing string flags passed in input table
+    # Existing string or list[dict] flags passed in input table (e.g., in-session monomer DataFrames)
     raw_qc = row.get("qc_flags")
-    if raw_qc is not None and pd.notna(raw_qc) and str(raw_qc).strip():
+    if isinstance(raw_qc, (list, tuple)):
+        for item in raw_qc:
+            if isinstance(item, dict):
+                st_tok = str(item.get("status", "") or "").strip().lower()
+                if st_tok and st_tok not in ("ok", "pass"):
+                    flags.append(f"{item.get('gate', 'qc')}:{st_tok}({system_name})")
+            else:
+                t = str(item).strip()
+                if t:
+                    flags.append(t)
+    elif raw_qc is not None and pd.notna(raw_qc) and str(raw_qc).strip():
         for tok in str(raw_qc).split(";"):
             t = tok.strip()
             if t:
@@ -429,6 +439,7 @@ def collapse_variant_results(
         "dominant_ddg_sd",
         "qc_flags",
         "metal_coordinating",
+        "metal_flag_source",
         "idr_functional_motifs",
         "partner_breakdown",
     ]
@@ -498,6 +509,7 @@ def collapse_variant_results(
         row_v2_elig_flags: list[bool] = []
         v2_metal_caveat_any = False
         metal_any = False
+        metal_sources_seen: list[str] = []
         motifs_seen: list[str] = []
         breakdown: list[dict[str, Any]] = []
 
@@ -529,6 +541,13 @@ def collapse_variant_results(
             row_metal = _sb(row.get("metal_coordinating"))
             if row_metal:
                 metal_any = True
+            raw_m_src = row.get("metal_flag_source")
+            if raw_m_src is not None and pd.notna(raw_m_src):
+                for tok in str(raw_m_src).split(";"):
+                    t_src = tok.strip()
+                    if t_src and t_src.lower() not in ("none", "nan", "unknown", "residue_not_found"):
+                        if t_src not in metal_sources_seen:
+                            metal_sources_seen.append(t_src)
             if row_v2_elig and (row_metal or _sb(row.get("isds_v2_metal_caveat"))):
                 v2_metal_caveat_any = True
 
@@ -606,6 +625,7 @@ def collapse_variant_results(
                 "dominant_ddg_sd": dom_sd,
                 "qc_flags": ";".join(all_flags),
                 "metal_coordinating": metal_any,
+                "metal_flag_source": ";".join(metal_sources_seen) if metal_sources_seen else "none",
                 "idr_functional_motifs": "; ".join(motifs_seen),
                 "partner_breakdown": json.dumps(breakdown, separators=(",", ":")),
             }

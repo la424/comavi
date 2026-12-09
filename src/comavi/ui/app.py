@@ -41,6 +41,7 @@ from comavi.multimer import (
 from comavi.qc import check_bfactor_plddt
 from comavi.scoring import compute_isds_v2
 from comavi.summarize import MixedBackendError, collapse_variant_results
+from comavi.ui.demos import list_demo_presets, load_demo_preset
 from comavi.ui.viewer3d import build_3dmol_html
 from comavi.version import ENGINE_VERSION
 
@@ -128,17 +129,27 @@ def parse_variant_list_text(
 
 
 def build_backend_registry_table() -> list[dict[str, Any]]:
-    """Return transparent backend registry rows with license and validation status."""
+    """Return transparent backend registry rows with license, validation, and ISDS eligibility."""
 
     guidance = {
-        "validated_canonical": "Canonical FoldX 5.1 benchmarked engine (ISDS-v1 validated).",
-        "triage_only": "Instant geometry/QC/feature triage only; energetic ΔΔG and mechanism calls withheld.",
+        "validated_canonical": (
+            "Canonical FoldX 5.1 benchmarked engine: ISDS-v1 eligible (apo mode); "
+            "holo_zn mode (ADR 0022 Z2-Scoped) is directional/ranking-only and excluded from ISDS-v1/v2."
+        ),
+        "triage_only": (
+            "Instant geometry/QC/feature triage only; energetic ΔΔG, mechanism calls, and ISDS-v1/v2 withheld."
+        ),
         "validated_open_alternative": (
             "MIT-licensed open alternative (ThermoMPNN + StaB-ddG; ADR 0023 O3-Scoped with "
-            "uniform 2x zero-intercept scale k=0.50; excluded from frozen ISDS-v1; "
-            "omits metal ions — check Phase 1 metal_coordinating flag)."
+            "uniform 2x zero-intercept scale k=0.50; ISDS-v2 eligible per ADR 0024 I3-Scoped; "
+            "excluded from frozen ISDS-v1; omits metal ions — check Phase 1 metal_coordinating flag)."
         ),
-        "experimental_unbenchmarked": "Experimental MIT neural adapter; not calibrated for ISDS-v1 clinical triage.",
+        "experimental_unbenchmarked": "Experimental MIT neural adapter; not calibrated for ISDS-v1/v2 triage.",
+    }
+    isds_elig_map = {
+        "foldx51": "ISDS-v1 (apo canonical)",
+        "stab_ddg": "ISDS-v2 (uniform_2x_adr0023, ADR 0024)",
+        "geometry_only": "None (triage only)",
     }
     rows: list[dict[str, Any]] = []
     for key, info in list_backends().items():
@@ -148,6 +159,7 @@ def build_backend_registry_table() -> list[dict[str, Any]]:
                 "backend": key,
                 "license_type": info["license_type"],
                 "validation_status": vstatus,
+                "isds_eligibility": isds_elig_map.get(key, "None"),
                 "supports_monomer": bool(info["supports_monomer"]),
                 "supports_ppi_binding": bool(info["supports_ppi_binding"]),
                 "usage_guidance": guidance.get(vstatus, ""),
@@ -156,11 +168,26 @@ def build_backend_registry_table() -> list[dict[str, Any]]:
     return rows
 
 
+def combine_summary_frames(dfs: Sequence[pd.DataFrame]) -> pd.DataFrame:
+    """Concatenate one or more COMAVI result DataFrames for Tab 2 multi-system collapse."""
+
+    non_empty = [df for df in dfs if df is not None and len(df) > 0]
+    if not non_empty:
+        raise ValueError("No non-empty result tables supplied to summarize.")
+    return pd.concat(non_empty, ignore_index=True, sort=False)
+
+
 def build_qc_and_feature_inspector_rows(
     records: Sequence[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Normalize per-variant QC gates (pass/warn/fail) and metal/IDR advisories for Tab 3."""
+    """Normalize per-variant QC gates (pass/warn/fail), ISDS-v2 fields, and metal/IDR advisories for Tab 3."""
 
+    has_isds_v2 = any(
+        rec.get("isds_v2") is not None
+        or rec.get("clean_max_isds_v2") is not None
+        or bool(rec.get("isds_v2_eligible"))
+        for rec in records
+    )
     rows: list[dict[str, Any]] = []
     for rec in records:
         c_status = str(rec.get("qc_construct_status", "pass") or "pass").lower()
@@ -196,25 +223,36 @@ def build_qc_and_feature_inspector_rows(
         if not variant_label:
             variant_label = rec.get("variant_id", "")
 
-        rows.append(
-            {
-                "gene": rec.get("gene", ""),
-                "variant": variant_label,
-                "overall_qc": overall,
-                "construct_wt_gate": "pass" if c_status in ("ok", "pass") else f"fail ({c_status})",
-                "bfactor_plddt_gate": bf_status,
-                "replicate_ci_gate": ci_status,
-                "plddt": plddt,
-                "metal_coordinating": bool(rec.get("metal_coordinating", False)),
-                "metal_flag_source": rec.get("metal_flag_source", "none"),
-                "disordered_idr_motif_flag": disordered_motif_flag,
-                "idr_functional_motifs": motif_str,
-                "qc_flags": rec.get("qc_flags", ""),
-                "advisories": "; ".join(rec.get("advisories", []))
-                if isinstance(rec.get("advisories"), (list, tuple))
-                else str(rec.get("advisories", "") or ""),
-            }
-        )
+        row_out: dict[str, Any] = {
+            "gene": rec.get("gene", ""),
+            "variant": variant_label,
+            "overall_qc": overall,
+            "construct_wt_gate": "pass" if c_status in ("ok", "pass") else f"fail ({c_status})",
+            "bfactor_plddt_gate": bf_status,
+            "replicate_ci_gate": ci_status,
+            "plddt": plddt,
+            "metal_coordinating": bool(rec.get("metal_coordinating", False)),
+            "metal_flag_source": rec.get("metal_flag_source", "none"),
+            "disordered_idr_motif_flag": disordered_motif_flag,
+            "idr_functional_motifs": motif_str,
+            "qc_flags": rec.get("qc_flags", ""),
+            "advisories": "; ".join(rec.get("advisories", []))
+            if isinstance(rec.get("advisories"), (list, tuple))
+            else str(rec.get("advisories", "") or ""),
+        }
+        if has_isds_v2:
+            v2_score = rec.get("isds_v2") if rec.get("isds_v2") is not None else rec.get("clean_max_isds_v2")
+            row_out["isds_v2"] = v2_score
+            row_out["isds_v2_dominant_axis"] = rec.get(
+                "isds_v2_dominant_axis", rec.get("dominant_axis", "")
+            )
+            row_out["isds_v2_dominant_signed_ddg"] = rec.get(
+                "isds_v2_dominant_signed_ddg", rec.get("dominant_ddg")
+            )
+            row_out["isds_v2_metal_caveat"] = bool(
+                rec.get("isds_v2_metal_caveat", rec.get("metal_coordinating", False))
+            )
+        rows.append(row_out)
     return rows
 
 
@@ -383,11 +421,17 @@ def run_monomer_triage_for_ui(
                 if extra_adv and extra_adv not in advisories:
                     advisories.append(extra_adv)
             stab_records.append(rec_dict)
+        v2_vals = [float(r["isds_v2"]) for r in stab_records if r.get("isds_v2") is not None]
+        n_v2_caveat = sum(1 for r in stab_records if bool(r.get("isds_v2_metal_caveat")))
         return {
             "engine_version": ENGINE_VERSION,
             "backend_name": "stab_ddg",
             "validation_status": backend.validation_status,
             "cofactor_mode": "apo",
+            "isds_v1_eligible": False,
+            "isds_v2_eligible": True,
+            "max_isds_v2": round(max(v2_vals), 4) if v2_vals else None,
+            "n_isds_v2_metal_caveat": n_v2_caveat,
             "sidecar_python": resolved_py,
             "evaluation_scope": "monomer_only",
             "ppi_interfaces_evaluated": False,
@@ -433,6 +477,10 @@ def run_monomer_triage_for_ui(
         "backend_name": "geometry_only" if geometry_only else "foldx51",
         "validation_status": "triage_only" if geometry_only else "validated_canonical",
         "cofactor_mode": cofactor_mode,
+        "isds_v1_eligible": (not geometry_only and cofactor_mode == "apo"),
+        "isds_v2_eligible": False,
+        "max_isds_v2": None,
+        "n_isds_v2_metal_caveat": 0,
         "evaluation_scope": eval_res.evaluation_scope,
         "ppi_interfaces_evaluated": eval_res.ppi_interfaces_evaluated,
         "scope_banner": eval_res.scope_interpretation,
@@ -501,7 +549,7 @@ def format_tab1_preview_dataframe(
         "monomer_ddg",
     ]
     if bname == "stab_ddg":
-        priority.extend(["isds_v2", "isds_v2_metal_caveat", "raw_ddg", "calibrated_ddg"])
+        priority.extend(["isds_v2", "isds_v2_dominant_signed_ddg", "isds_v2_metal_caveat", "raw_ddg", "calibrated_ddg"])
     priority.extend(
         [
             "metal_coordinating",
@@ -552,7 +600,14 @@ def format_tab1_multimer_preview_dataframe(
         "status",
     ]
     if bname == "stab_ddg":
-        priority.extend(["isds_v2", "isds_v2_metal_caveat", "raw_ddg_monomer", "raw_ddg_complex_folding", "raw_ddg_binding"])
+        priority.extend([
+            "isds_v2",
+            "isds_v2_dominant_signed_ddg",
+            "isds_v2_metal_caveat",
+            "raw_ddg_monomer",
+            "raw_ddg_complex_folding",
+            "raw_ddg_binding",
+        ])
     if bname == "geometry_only":
         # Hide empty energetic columns in instant geometry triage preview
         drop_empty = [
@@ -626,6 +681,8 @@ def run_multimer_triage_for_ui(
     n_interface = sum(1 for r in res.records if r.is_interface)
     n_tier12 = sum(1 for r in res.records if r.comavi_tier in ("Tier 1", "Tier 2"))
     n_metal = sum(1 for r in res.records if r.metal_coordinating)
+    v2_vals = [float(r.isds_v2) for r in res.records if r.isds_v2 is not None]
+    n_v2_caveat = sum(1 for r in res.records if bool(r.isds_v2_metal_caveat))
 
     return {
         "engine_version": ENGINE_VERSION,
@@ -635,6 +692,9 @@ def run_multimer_triage_for_ui(
         "calibration_mode": res.calibration_mode,
         "cofactor_mode": res.cofactor_mode,
         "isds_v1_eligible": res.isds_v1_eligible,
+        "isds_v2_eligible": res.isds_v2_eligible,
+        "max_isds_v2": round(max(v2_vals), 4) if v2_vals else None,
+        "n_isds_v2_metal_caveat": n_v2_caveat,
         "system": res.system,
         "target_chain": res.target_chain,
         "partner_chains": list(res.partner_chains),
@@ -690,6 +750,16 @@ def summarize_uploaded_results_for_ui(
         if len(collapsed) > 0 and "isds_v2_eligible" in collapsed.columns
         else False
     )
+    v1_series = (
+        pd.to_numeric(collapsed["clean_max_isds_v1"], errors="coerce").dropna()
+        if "clean_max_isds_v1" in collapsed.columns
+        else pd.Series(dtype=float)
+    )
+    v2_series = (
+        pd.to_numeric(collapsed["clean_max_isds_v2"], errors="coerce").dropna()
+        if "clean_max_isds_v2" in collapsed.columns
+        else pd.Series(dtype=float)
+    )
     return {
         "collapsed_df": collapsed,
         "records": records,
@@ -704,6 +774,8 @@ def summarize_uploaded_results_for_ui(
         "energy_backend": detected_backend,
         "isds_v1_eligible": isds_eligible,
         "isds_v2_eligible": isds_v2_eligible,
+        "max_clean_isds_v1": round(float(v1_series.max()), 4) if len(v1_series) > 0 else None,
+        "max_clean_isds_v2": round(float(v2_series.max()), 4) if len(v2_series) > 0 else None,
         "qc_inspector_rows": build_qc_and_feature_inspector_rows(records),
     }
 
@@ -724,8 +796,26 @@ def render_app() -> None:
     st.title(f"COMAVI {ENGINE_VERSION} — Structural Variant Workbench")
     st.caption(
         "Complex-aware structural and genomic evidence framework | Local researcher UI "
-        "(PR-1 QC gates & monomer mode + PR-2 collapse & EnergyBackends)"
+        "(QC gates, Monomer & Multimer PPI 3-axis pipelines, ADR 0023 MIT backend & ADR 0024 ISDS-v2)"
     )
+
+    # Initialize persistent session state defaults
+    st.session_state.setdefault("workspace_runs", [])
+    st.session_state.setdefault("comavi_mono_gene", "ZIC3")
+    st.session_state.setdefault("comavi_mono_uniprot", "O60481")
+    st.session_state.setdefault("comavi_mono_chain", "A")
+    st.session_state.setdefault("comavi_mono_variants", "C253S, H281Y")
+    st.session_state.setdefault("comavi_mono_local_path", "")
+    st.session_state.setdefault("comavi_mono_is_alphafold", True)
+    st.session_state.setdefault("comavi_mono_demo_note", "")
+
+    st.session_state.setdefault("comavi_mm_local_path", "")
+    st.session_state.setdefault("comavi_mm_gene", "ZIC3")
+    st.session_state.setdefault("comavi_mm_system", "")
+    st.session_state.setdefault("comavi_mm_uniprot", "")
+    st.session_state.setdefault("comavi_mm_variants", "K405E, S402P, C253S")
+    st.session_state.setdefault("comavi_mm_is_alphafold", True)
+    st.session_state.setdefault("comavi_mm_demo_note", "")
 
     tab1, tab2, tab3, tab4 = st.tabs(
         [
@@ -751,24 +841,50 @@ def render_app() -> None:
         if tab1_mode == "monomer":
             st.info(MONOMER_SCOPE_INTERPRETATION)
 
+            mono_demo = load_demo_preset("p53_2ocj_monomer")
+            dm_col1, dm_col2 = st.columns([2, 3])
+            with dm_col1:
+                if st.button(mono_demo.button_label, key="comavi_btn_demo_monomer"):
+                    st.session_state["comavi_mono_gene"] = mono_demo.gene
+                    st.session_state["comavi_mono_uniprot"] = mono_demo.uniprot_id
+                    st.session_state["comavi_mono_chain"] = mono_demo.target_chain
+                    st.session_state["comavi_mono_variants"] = mono_demo.variants_text
+                    st.session_state["comavi_mono_local_path"] = str(mono_demo.structure_path)
+                    st.session_state["comavi_mono_is_alphafold"] = mono_demo.is_alphafold
+                    st.session_state["comavi_mono_demo_note"] = mono_demo.caveat_caption
+            with dm_col2:
+                if st.session_state.get("comavi_mono_demo_note"):
+                    st.caption(st.session_state["comavi_mono_demo_note"])
+                else:
+                    st.caption("Zero-upload quickstart: loads bundled crystal p53 DBD (2OCJ, chain A + Zn²⁺).")
+
             col_a, col_b = st.columns(2)
             with col_a:
-                gene_in = st.text_input("Gene symbol", value="ZIC3")
+                gene_in = st.text_input("Gene symbol", key="comavi_mono_gene")
                 uniprot_in = st.text_input(
                     "UniProt accession (auto-fetch AlphaFold DB monomer)",
-                    value="O60481",
+                    key="comavi_mono_uniprot",
                 )
                 uploaded_struct = st.file_uploader(
                     "Or upload local structure (.cif / .pdb)",
                     type=["cif", "mmcif", "pdb"],
+                    key="comavi_mono_upload",
                 )
-                chain_in = st.text_input("Target chain ID", value="A")
+                mono_local_path = st.text_input(
+                    "Or local monomer path (.cif / .pdb)",
+                    key="comavi_mono_local_path",
+                )
+                chain_in = st.text_input("Target chain ID", key="comavi_mono_chain")
+                mono_is_af = st.checkbox(
+                    "AlphaFold structure (treat B-factors as pLDDT)",
+                    key="comavi_mono_is_alphafold",
+                )
 
             with col_b:
                 variants_in = st.text_area(
                     "Missense variants (comma or newline separated)",
-                    value="C253S, H281Y",
                     height=100,
+                    key="comavi_mono_variants",
                 )
                 backend_choice = st.selectbox(
                     "Energy backend",
@@ -776,18 +892,20 @@ def render_app() -> None:
                     format_func=lambda x: {
                         "geometry_only": "geometry_only (instant open triage; default)",
                         "foldx51": "foldx51 (validated canonical; requires local binary)",
-                        "stab_ddg": "stab_ddg (validated open alternative; MIT, uniform 2x calibrated)",
+                        "stab_ddg": "stab_ddg (validated open alternative; MIT, uniform 2x + ISDS-v2)",
                     }[x],
+                    key="comavi_mono_backend",
                 )
                 foldx_path = ""
                 holo_zn_flag = False
                 stab_path = ""
                 sidecar_py_in = ""
                 if backend_choice == "foldx51":
-                    foldx_path = st.text_input("Local FoldX 5.1 binary path", value="")
+                    foldx_path = st.text_input("Local FoldX 5.1 binary path", value="", key="comavi_mono_foldx")
                     holo_zn_flag = st.checkbox(
                         "Enable holo-Zn cofactor mode (`holo_zn`, ADR 0022 Z2-Scoped)",
                         value=False,
+                        key="comavi_mono_holo_zn",
                     )
                     if holo_zn_flag:
                         st.warning(HOLO_ZN_ADR0022_ADVISORY)
@@ -795,18 +913,18 @@ def render_app() -> None:
                     detected_py = detect_sidecar_open_ddg_python() or ""
                     st.info(
                         "Validated open alternative (`stab_ddg`, MIT: ThermoMPNN + StaB-ddG; "
-                        "ADR 0023 O3-Scoped, uniform 2x zero-intercept scale `k = 0.50`, excluded from frozen ISDS-v1). "
-                        "Requires PyTorch sidecar (`COMAVI_OPEN_DDG_PYTHON` or `../venv-open-ddg/bin/python`); "
-                        "omits metal ions — inspect Phase 1 `metal_coordinating` flag."
+                        "ADR 0023 O3-Scoped uniform 2x scale `k = 0.50`; ADR 0024 `ISDS-v2` enabled; "
+                        "excluded from frozen `ISDS-v1`). Omits metal ions — inspect Phase 1 `metal_coordinating`."
                     )
                     sidecar_py_in = st.text_input(
                         "Sidecar Python binary (`COMAVI_OPEN_DDG_PYTHON` or `../venv-open-ddg/bin/python`)",
                         value=detected_py,
+                        key="comavi_mono_sidecar",
                     )
-                    stab_path = st.text_input("Optional local `run_stabddg.py` path", value="")
-                offline_flag = st.checkbox("Offline mode (cache / local files only)", value=False)
+                    stab_path = st.text_input("Optional local `run_stabddg.py` path", value="", key="comavi_mono_stabscript")
+                offline_flag = st.checkbox("Offline mode (cache / local files only)", value=False, key="comavi_mono_offline")
 
-            if st.button("Run Monomer Evaluation", type="primary"):
+            if st.button("Run Monomer Evaluation", type="primary", key="comavi_mono_run_btn"):
                 try:
                     tmp_path: Path | None = None
                     if uploaded_struct is not None:
@@ -814,6 +932,11 @@ def render_app() -> None:
                         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tf:
                             tf.write(uploaded_struct.getvalue())
                             tmp_path = Path(tf.name)
+                    elif mono_local_path.strip():
+                        cand = Path(mono_local_path.strip()).expanduser()
+                        if not cand.is_file():
+                            raise FileNotFoundError(f"Local monomer structure not found: {cand}")
+                        tmp_path = cand
 
                     res = run_monomer_triage_for_ui(
                         variants_text=variants_in,
@@ -826,6 +949,7 @@ def render_app() -> None:
                         holo_zn=holo_zn_flag,
                         stabddg_script=stab_path or None,
                         python_bin=sidecar_py_in or None,
+                        is_alphafold=mono_is_af,
                         offline=offline_flag,
                     )
                     st.session_state["comavi_last_qc_rows"] = res["qc_inspector_rows"]
@@ -836,29 +960,74 @@ def render_app() -> None:
                         "partner_chains": [],
                         "interface_residues": None,
                         "highlight_residues": res["highlight_residues"],
-                        "default_color_by": "plddt",
+                        "default_color_by": "plddt" if mono_is_af else "chain",
                     }
-                    st.success(
-                        f"Completed [{res['backend_name']}] | scope=`{res['evaluation_scope']}` "
-                        f"| ppi_interfaces_evaluated=`{res['ppi_interfaces_evaluated']}`"
-                    )
-                    if res["fetch_note"]:
-                        st.caption(res["fetch_note"])
-                    for adv in res["advisories"]:
-                        st.warning(adv)
-                    preview_df = format_tab1_preview_dataframe(
-                        res["records"], backend_name=res["backend_name"]
-                    )
-                    st.dataframe(preview_df, hide_index=True, use_container_width=True)
-                    full_csv = pd.DataFrame(res["records"]).to_csv(index=False)
-                    st.download_button(
-                        "Download Full Monomer CSV",
-                        data=full_csv,
-                        file_name=f"comavi_monomer_{gene_in.strip().lower() or 'results'}.csv",
-                        mime="text/csv",
-                    )
+                    full_df = pd.DataFrame(res["records"])
+                    st.session_state["comavi_last_tab1_run"] = {
+                        "mode": "monomer",
+                        "res": res,
+                        "label": f"Monomer: {gene_in.strip() or 'UNKNOWN'} [{res['backend_name']}] ({len(full_df)} var)",
+                        "scope": res["evaluation_scope"],
+                        "backend": res["backend_name"],
+                        "n_rows": len(full_df),
+                        "df": full_df,
+                        "csv_text": full_df.to_csv(index=False),
+                        "file_name": f"comavi_monomer_{gene_in.strip().lower() or 'results'}.csv",
+                    }
                 except Exception as exc:
                     st.error(f"Monomer evaluation error: {exc}")
+
+            last_run = st.session_state.get("comavi_last_tab1_run")
+            if last_run and last_run["mode"] == "monomer":
+                res = last_run["res"]
+                st.success(
+                    f"Completed [{res['backend_name']}] | scope=`{res['evaluation_scope']}` "
+                    f"| ppi_interfaces_evaluated=`{res['ppi_interfaces_evaluated']}` "
+                    f"| isds_v2_eligible=`{res.get('isds_v2_eligible', False)}`"
+                )
+                if res.get("isds_v2_eligible"):
+                    mk1, mk2, mk3 = st.columns(3)
+                    mk1.metric("Variants", len(res["records"]))
+                    mk2.metric(
+                        "Max ISDS-v2",
+                        f"{res['max_isds_v2']:.4f}" if res.get("max_isds_v2") is not None else "N/A",
+                    )
+                    mk3.metric("ISDS-v2 Metal Caveats", res.get("n_isds_v2_metal_caveat", 0))
+                    if res.get("n_isds_v2_metal_caveat", 0) > 0:
+                        st.warning(
+                            "Metal-coordinating caveat (`isds_v2_metal_caveat = True`): neural ΔΔG models "
+                            "strip HETATM metal ions (e.g., Zn²⁺); inspect Phase 1 `metal_coordinating` and "
+                            "`isds_v2_dominant_signed_ddg` before interpreting monomer `ISDS-v2`."
+                        )
+                if res["fetch_note"]:
+                    st.caption(res["fetch_note"])
+                for adv in res["advisories"]:
+                    st.warning(adv)
+                preview_df = format_tab1_preview_dataframe(
+                    res["records"], backend_name=res["backend_name"]
+                )
+                st.dataframe(preview_df, hide_index=True, use_container_width=True)
+
+                act1, act2, act3 = st.columns([2, 2, 2])
+                act1.download_button(
+                    "Download Full Monomer CSV",
+                    data=last_run["csv_text"],
+                    file_name=last_run["file_name"],
+                    mime="text/csv",
+                    key="comavi_dl_mono_csv",
+                )
+                if act2.button("Add Run to Tab 2 Summary Workspace", key="comavi_add_ws_mono"):
+                    st.session_state["workspace_runs"].append(
+                        {
+                            "label": last_run["label"],
+                            "scope": last_run["scope"],
+                            "backend": last_run["backend"],
+                            "n_rows": last_run["n_rows"],
+                            "df": last_run["df"].copy(),
+                        }
+                    )
+                n_ws = len(st.session_state["workspace_runs"])
+                act3.caption(f"Tab 2 workspace queue: **{n_ws}** {'run' if n_ws == 1 else 'runs'}")
         else:
             st.info(
                 "Multimer / PPI Complex evaluation (`evaluation_scope = 'multimer_complex'`, "
@@ -866,6 +1035,29 @@ def render_app() -> None:
                 "computes 5.0 Å PPI interface geometry + canonical COMAVI Tiers 1–4 (+1.5 interface bonus), "
                 "and runs 3-axis energetics (monomer folding, complex folding, PPI binding)."
             )
+
+            mm_demo = load_demo_preset("barnase_barstar_1brs_multimer")
+            dmm1, dmm2 = st.columns([2, 3])
+            with dmm1:
+                if st.button(mm_demo.button_label, key="comavi_btn_demo_multimer"):
+                    st.session_state["comavi_mm_local_path"] = str(mm_demo.structure_path)
+                    st.session_state["comavi_mm_gene"] = mm_demo.gene
+                    st.session_state["comavi_mm_system"] = mm_demo.system_name
+                    st.session_state["comavi_mm_uniprot"] = mm_demo.uniprot_id
+                    st.session_state["comavi_mm_variants"] = mm_demo.variants_text
+                    st.session_state["comavi_mm_is_alphafold"] = mm_demo.is_alphafold
+                    st.session_state["comavi_mm_demo_note"] = mm_demo.caveat_caption
+                    st.session_state["comavi_mm_target"] = mm_demo.target_chain
+                    st.session_state["comavi_mm_partners"] = list(mm_demo.partner_chains)
+            with dmm2:
+                if st.session_state.get("comavi_mm_demo_note"):
+                    st.caption(st.session_state["comavi_mm_demo_note"])
+                else:
+                    st.caption(
+                        "Zero-upload quickstart: loads bundled Barnase–Barstar heterodimer "
+                        "(1BRS, chains A/D; educational crystal demo excluded from ADR 0023 calibration)."
+                    )
+
             mc1, mc2 = st.columns(2)
             with mc1:
                 mm_upload = st.file_uploader(
@@ -875,8 +1067,11 @@ def render_app() -> None:
                 )
                 mm_local_path = st.text_input(
                     "Or enter local complex path (.cif / .pdb)",
-                    value="",
                     key="comavi_mm_local_path",
+                )
+                mm_is_af = st.checkbox(
+                    "AlphaFold complex (treat B-factors as pLDDT)",
+                    key="comavi_mm_is_alphafold",
                 )
                 mm_resolved_path: Path | None = None
                 if mm_upload is not None:
@@ -927,33 +1122,36 @@ def render_app() -> None:
 
             with mc2:
                 prot_options = list(mm_inspection.protein_chains) if mm_inspection else ["A", "B"]
+                if st.session_state.get("comavi_mm_target") not in prot_options:
+                    st.session_state["comavi_mm_target"] = prot_options[0]
                 mm_target_chain = st.selectbox(
                     "Target chain (mutated protein)",
                     options=prot_options,
-                    index=0,
                     key="comavi_mm_target",
                 )
                 partner_pool = [c for c in prot_options if c != mm_target_chain]
+                cur_partners = [
+                    c for c in st.session_state.get("comavi_mm_partners", partner_pool) if c in partner_pool
+                ]
+                if not cur_partners and partner_pool:
+                    cur_partners = list(partner_pool)
+                st.session_state["comavi_mm_partners"] = cur_partners
                 mm_partner_chains = st.multiselect(
                     "Partner chain(s) for PPI interface",
                     options=partner_pool,
-                    default=partner_pool,
                     key="comavi_mm_partners",
                 )
-                mm_gene = st.text_input("Gene symbol", value="ZIC3", key="comavi_mm_gene")
+                mm_gene = st.text_input("Gene symbol", key="comavi_mm_gene")
                 mm_system = st.text_input(
                     "System name (optional; defaults to file_target_vs_partners)",
-                    value="",
                     key="comavi_mm_system",
                 )
                 mm_uniprot = st.text_input(
                     "UniProt accession (optional; for Phase 1 motif/metal lookup)",
-                    value="",
                     key="comavi_mm_uniprot",
                 )
                 mm_variants = st.text_area(
                     "Missense variants (comma or newline separated)",
-                    value="K405E, S402P, C253S",
                     height=90,
                     key="comavi_mm_variants",
                 )
@@ -962,7 +1160,7 @@ def render_app() -> None:
                     options=["geometry_only", "stab_ddg", "foldx51"],
                     format_func=lambda x: {
                         "geometry_only": "geometry_only (instant 3D interface & Tier 1-4 triage)",
-                        "stab_ddg": "stab_ddg (validated open alternative; MIT, 3-axis uniform 2x)",
+                        "stab_ddg": "stab_ddg (validated open alternative; MIT, 3-axis uniform 2x + ISDS-v2)",
                         "foldx51": "foldx51 (validated canonical; requires local binary)",
                     }[x],
                     key="comavi_mm_backend",
@@ -974,7 +1172,7 @@ def render_app() -> None:
                     mm_detected_py = detect_sidecar_open_ddg_python() or ""
                     st.info(
                         "MIT 3-axis open backend (`ThermoMPNN` monomer + `StaB-ddG` complex fold & PPI binding; "
-                        "ADR 0023 uniform 2x scale `k = 0.50`, `isds_v1_eligible = False`)."
+                        "ADR 0023 uniform 2x scale `k = 0.50`; ADR 0024 `ISDS-v2` enabled; `isds_v1_eligible = False`)."
                     )
                     mm_sidecar_py = st.text_input(
                         "Sidecar Python binary (`COMAVI_OPEN_DDG_PYTHON` or `../venv-open-ddg/bin/python`)",
@@ -1009,6 +1207,7 @@ def render_app() -> None:
                             open_ddg_python=mm_sidecar_py.strip() or None,
                             foldx_binary=mm_foldx_path.strip() or None,
                             holo_zn=mm_holo_zn,
+                            is_alphafold=mm_is_af,
                             offline=mm_offline,
                         )
                         st.session_state["comavi_last_qc_rows"] = mm_res["qc_inspector_rows"]
@@ -1021,27 +1220,76 @@ def render_app() -> None:
                             "highlight_residues": mm_res["highlight_residues"],
                             "default_color_by": "chain",
                         }
-                        st.success(
-                            f"Completed [{mm_res['backend_name']}] | scope=`{mm_res['evaluation_scope']}` "
-                            f"| ppi_interfaces_evaluated=`{mm_res['ppi_interfaces_evaluated']}` "
-                            f"| isds_v1_eligible=`{mm_res['isds_v1_eligible']}`"
-                        )
-                        k1, k2, k3, k4 = st.columns(4)
-                        k1.metric("Variants", mm_res["kpi"]["n_variants"])
-                        k2.metric("PPI Interface Hits", mm_res["kpi"]["n_interface"])
-                        k3.metric("Tier 1–2", mm_res["kpi"]["n_tier12"])
-                        k4.metric("Metal-Coordinating", mm_res["kpi"]["n_metal"])
-                        for adv in mm_res["advisories"]:
-                            st.warning(adv)
-                        st.dataframe(mm_res["preview_df"], hide_index=True, use_container_width=True)
-                        st.download_button(
-                            "Download Multimer CSV (Tab 2 summarize compatible)",
-                            data=mm_res["csv_text"],
-                            file_name=f"comavi_multimer_{mm_res['system']}.csv",
-                            mime="text/csv",
-                        )
+                        mm_df = pd.read_csv(io.StringIO(mm_res["csv_text"]))
+                        st.session_state["comavi_last_tab1_run"] = {
+                            "mode": "multimer",
+                            "res": mm_res,
+                            "label": f"Multimer: {mm_res['system']} [{mm_res['backend_name']}] ({len(mm_df)} var)",
+                            "scope": mm_res["evaluation_scope"],
+                            "backend": mm_res["backend_name"],
+                            "n_rows": len(mm_df),
+                            "df": mm_df,
+                            "csv_text": mm_res["csv_text"],
+                            "file_name": f"comavi_multimer_{mm_res['system']}.csv",
+                        }
                     except Exception as exc:
                         st.error(f"Multimer evaluation error: {exc}")
+
+            last_run = st.session_state.get("comavi_last_tab1_run")
+            if last_run and last_run["mode"] == "multimer":
+                mm_res = last_run["res"]
+                st.success(
+                    f"Completed [{mm_res['backend_name']}] | scope=`{mm_res['evaluation_scope']}` "
+                    f"| ppi_interfaces_evaluated=`{mm_res['ppi_interfaces_evaluated']}` "
+                    f"| isds_v1_eligible=`{mm_res['isds_v1_eligible']}` "
+                    f"| isds_v2_eligible=`{mm_res.get('isds_v2_eligible', False)}`"
+                )
+                if mm_res.get("isds_v2_eligible"):
+                    k1, k2, k3, k4, k5 = st.columns(5)
+                    k1.metric("Variants", mm_res["kpi"]["n_variants"])
+                    k2.metric("PPI Interface Hits", mm_res["kpi"]["n_interface"])
+                    k3.metric("Tier 1–2", mm_res["kpi"]["n_tier12"])
+                    k4.metric("Metal-Coordinating", mm_res["kpi"]["n_metal"])
+                    k5.metric(
+                        "Max ISDS-v2",
+                        f"{mm_res['max_isds_v2']:.4f}" if mm_res.get("max_isds_v2") is not None else "N/A",
+                    )
+                    if mm_res.get("n_isds_v2_metal_caveat", 0) > 0:
+                        st.warning(
+                            "Metal-coordinating caveat (`isds_v2_metal_caveat = True`): neural ΔΔG models "
+                            "strip HETATM metal ions (e.g., Zn²⁺); inspect Phase 1 `metal_coordinating` and "
+                            "`isds_v2_dominant_signed_ddg` alongside `ISDS-v2`."
+                        )
+                else:
+                    k1, k2, k3, k4 = st.columns(4)
+                    k1.metric("Variants", mm_res["kpi"]["n_variants"])
+                    k2.metric("PPI Interface Hits", mm_res["kpi"]["n_interface"])
+                    k3.metric("Tier 1–2", mm_res["kpi"]["n_tier12"])
+                    k4.metric("Metal-Coordinating", mm_res["kpi"]["n_metal"])
+                for adv in mm_res["advisories"]:
+                    st.warning(adv)
+                st.dataframe(mm_res["preview_df"], hide_index=True, use_container_width=True)
+
+                act1, act2, act3 = st.columns([2, 2, 2])
+                act1.download_button(
+                    "Download Multimer CSV (Tab 2 summarize compatible)",
+                    data=last_run["csv_text"],
+                    file_name=last_run["file_name"],
+                    mime="text/csv",
+                    key="comavi_dl_mm_csv",
+                )
+                if act2.button("Add Run to Tab 2 Summary Workspace", key="comavi_add_ws_mm"):
+                    st.session_state["workspace_runs"].append(
+                        {
+                            "label": last_run["label"],
+                            "scope": last_run["scope"],
+                            "backend": last_run["backend"],
+                            "n_rows": last_run["n_rows"],
+                            "df": last_run["df"].copy(),
+                        }
+                    )
+                n_ws = len(st.session_state["workspace_runs"])
+                act3.caption(f"Tab 2 workspace queue: **{n_ws}** {'run' if n_ws == 1 else 'runs'}")
 
         last_struct = st.session_state.get("comavi_last_structure")
         if last_struct:
@@ -1070,24 +1318,74 @@ def render_app() -> None:
 
     with tab2:
         st.subheader("Multi-System Summary (`comavi summarize`)")
-        uploaded_csv = st.file_uploader(
-            "Upload COMAVI variant × system results CSV",
-            type=["csv"],
-            key="summarize_csv_upload",
+        ws_runs = st.session_state.get("workspace_runs", [])
+        src_mode = st.radio(
+            "Summary input source",
+            options=["upload", "workspace"],
+            format_func=lambda m: (
+                "Upload 1 or more COMAVI CSV files"
+                if m == "upload"
+                else f"In-Session Tab 1 Workspace ({len(ws_runs)} queued)"
+            ),
+            horizontal=True,
+            key="comavi_tab2_source",
         )
+
         qc_strict = st.checkbox(
             "Strict QC gating (exclude WT-clashed binding & failed |ΔΔG| < 1.96 × SD replicate CIs)",
             value=True,
+            key="comavi_tab2_qc_strict",
         )
         allow_mixed = st.checkbox(
-            "Override: allow mixed backends (suppresses ISDS-v1)",
+            "Override: allow mixed backends (suppresses BOTH ISDS-v1 and ISDS-v2)",
             value=False,
+            key="comavi_tab2_allow_mixed",
         )
-        if uploaded_csv is not None:
+
+        combined_df: pd.DataFrame | None = None
+        if src_mode == "workspace":
+            if not ws_runs:
+                st.info(
+                    "No Tab 1 runs queued yet. Run a Monomer or Multimer evaluation in Tab 1 "
+                    "and click **Add Run to Tab 2 Summary Workspace**."
+                )
+            else:
+                ws_labels = [f"[{i + 1}] {r['label']}" for i, r in enumerate(ws_runs)]
+                wcol1, wcol2 = st.columns([4, 1])
+                sel_labels = wcol1.multiselect(
+                    "Select workspace runs to collapse",
+                    options=ws_labels,
+                    default=ws_labels,
+                    key="comavi_tab2_ws_select",
+                )
+                if wcol2.button("Clear workspace", key="comavi_tab2_ws_clear"):
+                    st.session_state["workspace_runs"] = []
+                    sel_labels = []
+                sel_dfs = [
+                    ws_runs[ws_labels.index(lbl)]["df"]
+                    for lbl in sel_labels
+                    if lbl in ws_labels
+                ]
+                if sel_dfs:
+                    combined_df = combine_summary_frames(sel_dfs)
+        else:
+            uploaded_csvs = st.file_uploader(
+                "Upload 1 or more COMAVI variant × system results CSV files",
+                type=["csv"],
+                accept_multiple_files=True,
+                key="summarize_csv_upload",
+            )
+            if uploaded_csvs:
+                try:
+                    frames = [pd.read_csv(io.BytesIO(f.getvalue())) for f in uploaded_csvs]
+                    combined_df = combine_summary_frames(frames)
+                except Exception as exc:
+                    st.error(f"Failed to read uploaded CSV file(s): {exc}")
+
+        if combined_df is not None:
             try:
-                raw_df = pd.read_csv(io.BytesIO(uploaded_csv.getvalue()))
                 summary = summarize_uploaded_results_for_ui(
-                    raw_df,
+                    combined_df,
                     qc_strict=qc_strict,
                     allow_mixed_backends=allow_mixed,
                 )
@@ -1095,35 +1393,78 @@ def render_app() -> None:
 
                 if summary["isds_v1_eligible"]:
                     st.info(
-                        f"Detected backend: `{summary['energy_backend']}` | "
-                        "`isds_v1_eligible = True` (canonical ISDS-v1 enabled; `isds_v2_eligible = False`)"
+                        f"**ISDS-v1 Active (Canonical FoldX)** | backend=`{summary['energy_backend']}` | "
+                        "`isds_v1_eligible = True` (`isds_v2_eligible = False`)"
                     )
                 elif summary.get("isds_v2_eligible"):
                     st.info(
-                        f"Detected backend: `{summary['energy_backend']}` | "
-                        "`isds_v2_eligible = True` (ADR 0024 open-backend ISDS-v2 enabled; "
-                        "`clean_max_isds_v1` masked to NaN)"
+                        f"**ISDS-v2 Active (ADR 0024)** | backend=`{summary['energy_backend']}` | "
+                        "`isds_v2_eligible = True` (`clean_max_isds_v1` masked to NaN)"
                     )
                 else:
                     st.warning(
-                        f"Detected backend: `{summary['energy_backend']}` | "
+                        f"**Composite Scores Masked (Eligibility Firewall)** | backend=`{summary['energy_backend']}` | "
                         "`isds_v1_eligible = False`, `isds_v2_eligible = False` "
-                        "(eligibility firewall active: `clean_max_isds_v1` and `clean_max_isds_v2` masked to NaN)"
+                        "(`clean_max_isds_v1` and `clean_max_isds_v2` masked to NaN)"
                     )
 
-                m1, m2, m3, m4 = st.columns(4)
-                m1.metric("Input rows", summary["n_input_rows"])
-                m2.metric("Collapsed variants", summary["n_variants"])
-                m3.metric("QC-flagged variants", summary["n_qc_flagged"])
-                m4.metric("Metal-coordinating", summary["metal_metric_display"])
+                if summary.get("isds_v2_eligible"):
+                    m1, m2, m3, m4, m5 = st.columns(5)
+                    m1.metric("Input rows", summary["n_input_rows"])
+                    m2.metric("Collapsed variants", summary["n_variants"])
+                    m3.metric("QC-flagged variants", summary["n_qc_flagged"])
+                    m4.metric("Metal-coordinating", summary["metal_metric_display"])
+                    m5.metric(
+                        "Max clean_max_isds_v2",
+                        f"{summary['max_clean_isds_v2']:.4f}"
+                        if summary.get("max_clean_isds_v2") is not None
+                        else "N/A",
+                    )
+                elif summary["isds_v1_eligible"]:
+                    m1, m2, m3, m4, m5 = st.columns(5)
+                    m1.metric("Input rows", summary["n_input_rows"])
+                    m2.metric("Collapsed variants", summary["n_variants"])
+                    m3.metric("QC-flagged variants", summary["n_qc_flagged"])
+                    m4.metric("Metal-coordinating", summary["metal_metric_display"])
+                    m5.metric(
+                        "Max clean_max_isds_v1",
+                        f"{summary['max_clean_isds_v1']:.4f}"
+                        if summary.get("max_clean_isds_v1") is not None
+                        else "N/A",
+                    )
+                else:
+                    m1, m2, m3, m4 = st.columns(4)
+                    m1.metric("Input rows", summary["n_input_rows"])
+                    m2.metric("Collapsed variants", summary["n_variants"])
+                    m3.metric("QC-flagged variants", summary["n_qc_flagged"])
+                    m4.metric("Metal-coordinating", summary["metal_metric_display"])
 
                 filt_df = summary["collapsed_df"].copy()
+                if summary.get("isds_v2_eligible"):
+                    v2_front = [
+                        c
+                        for c in [
+                            "gene",
+                            "variant",
+                            "best_tier",
+                            "clean_max_isds_v2",
+                            "isds_v2_metal_caveat",
+                            "dominant_axis",
+                            "dominant_ddg",
+                            "dominant_system",
+                            "metal_coordinating",
+                            "qc_flags",
+                        ]
+                        if c in filt_df.columns
+                    ]
+                    filt_df = filt_df[v2_front + [c for c in filt_df.columns if c not in v2_front]]
+
                 f1, f2, f3 = st.columns([2, 2, 1])
                 all_genes = sorted(str(g) for g in filt_df["gene"].dropna().unique()) if "gene" in filt_df.columns else []
-                sel_genes = f1.multiselect("Filter by Gene", options=all_genes, default=[])
+                sel_genes = f1.multiselect("Filter by Gene", options=all_genes, default=[], key="comavi_tab2_filt_gene")
                 all_tiers = sorted(str(t) for t in filt_df["best_tier"].dropna().unique()) if "best_tier" in filt_df.columns else []
-                sel_tiers = f2.multiselect("Filter by Best Tier", options=all_tiers, default=[])
-                qc_only = f3.checkbox("QC-flagged only", value=False)
+                sel_tiers = f2.multiselect("Filter by Best Tier", options=all_tiers, default=[], key="comavi_tab2_filt_tier")
+                qc_only = f3.checkbox("QC-flagged only", value=False, key="comavi_tab2_filt_qc")
 
                 if sel_genes and "gene" in filt_df.columns:
                     filt_df = filt_df[filt_df["gene"].astype(str).isin(sel_genes)]
@@ -1152,25 +1493,36 @@ def render_app() -> None:
                     f"Mixed backend / calibration / cofactor collision blocked: {exc}"
                 )
             except Exception as exc:
-                st.error(f"Failed to collapse uploaded CSV: {exc}")
+                st.error(f"Failed to collapse results: {exc}")
 
     with tab3:
         st.subheader("QC & Metal / IDR Feature Inspector")
         qc_rows = st.session_state.get("comavi_last_qc_rows", [])
         if not qc_rows:
             st.info(
-                "Run Tab 1 (Quick Monomer Triage) or upload a results CSV in Tab 2 to inspect "
-                "per-variant QC gates (pass/warn/fail), metal coordination, and pLDDT < 50 UniProt motifs."
+                "Run Tab 1 (Monomer or Multimer) or collapse runs in Tab 2 to inspect "
+                "per-variant QC gates (pass/warn/fail), ISDS-v2 scores, metal coordination, and pLDDT < 50 motifs."
             )
         else:
-            st.dataframe(pd.DataFrame(qc_rows), use_container_width=True)
+            st.dataframe(pd.DataFrame(qc_rows), hide_index=True, use_container_width=True)
 
         tab3_struct = st.session_state.get("comavi_last_structure")
         if tab3_struct:
             st.markdown("#### 3D Structural Context (Mutated & Metal-Coordinating Sites)")
+            has_valid_plddt = any(
+                r.get("plddt") is not None and not pd.isna(r.get("plddt"))
+                for r in qc_rows
+            )
+            is_multimer_t3 = bool(tab3_struct.get("partner_chains"))
+            prefer_chain_t3 = (
+                is_multimer_t3
+                or tab3_struct.get("default_color_by") == "chain"
+                or (bool(qc_rows) and not has_valid_plddt)
+            )
+            t3_color_opts = ["chain", "plddt"] if prefer_chain_t3 else ["plddt", "chain"]
             color_choice_t3 = st.radio(
                 "Color cartoon by",
-                options=["plddt", "chain"],
+                options=t3_color_opts,
                 format_func=lambda m: "pLDDT (AlphaFold confidence)" if m == "plddt" else "Chain",
                 horizontal=True,
                 key="comavi_3dmol_color_tab3",
@@ -1191,8 +1543,8 @@ def render_app() -> None:
     with tab4:
         st.subheader("Backend Registry & Validation Status")
         st.caption(
-            "Live output of `comavi.backends.list_backends()` — license and scientific validation "
-            "status are disclosed transparently for every registered backend."
+            "Live output of `comavi.backends.list_backends()` — license, scientific validation status, "
+            "and ISDS-v1 vs. ISDS-v2 eligibility are disclosed transparently for every registered backend."
         )
         st.dataframe(
             pd.DataFrame(build_backend_registry_table()),
@@ -1202,6 +1554,7 @@ def render_app() -> None:
                 "backend": st.column_config.TextColumn("Backend", width="small"),
                 "license_type": st.column_config.TextColumn("License", width="small"),
                 "validation_status": st.column_config.TextColumn("Validation Status", width="medium"),
+                "isds_eligibility": st.column_config.TextColumn("ISDS Eligibility", width="medium"),
                 "supports_monomer": st.column_config.CheckboxColumn("Monomer", width="small"),
                 "supports_ppi_binding": st.column_config.CheckboxColumn("PPI Binding", width="small"),
                 "usage_guidance": st.column_config.TextColumn("Usage Guidance", width="large"),

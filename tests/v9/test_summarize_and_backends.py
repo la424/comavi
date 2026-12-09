@@ -191,13 +191,14 @@ class TestCollapseAndSummarizeCLI(unittest.TestCase):
         self.assertIn("isds_v1_eligible", out.columns)
         self.assertIn("clean_max_isds_v1", out.columns)
         self.assertIn("partner_breakdown", out.columns)
-        self.assertEqual(len(out.columns), 22)
+        self.assertEqual(len(out.columns), 23)
+        self.assertIn("metal_flag_source", out.columns)
         self.assertIn("isds_v2_eligible", out.columns)
         self.assertIn("clean_max_isds_v2", out.columns)
         self.assertIn("isds_v2_metal_caveat", out.columns)
 
     def test_cli_summarize_end_to_end_and_version(self) -> None:
-        self.assertEqual(ENGINE_VERSION, "9.1.0a2")
+        self.assertEqual(ENGINE_VERSION, "9.1.0a3")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             in_csv = root / "raw.csv"

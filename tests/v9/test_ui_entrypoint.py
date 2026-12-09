@@ -18,7 +18,7 @@ import pandas as pd
 from comavi.backends import MissingBackendDependencyError, StaBddGBackend
 from comavi.cli import main as cli_main
 from comavi.monomer import AFDBFetchResult, MONOMER_SCOPE_INTERPRETATION, validate_uniprot_accession
-from comavi.summarize import MixedBackendError
+from comavi.summarize import MixedBackendError, collapse_variant_results
 from comavi.ui import (
     SUPPORTED_METAL_RESNAMES,
     UI_INSTALL_HINT,
@@ -26,12 +26,16 @@ from comavi.ui import (
     build_backend_registry_table,
     build_qc_and_feature_inspector_rows,
     build_streamlit_launch_command,
+    combine_summary_frames,
     detect_sidecar_open_ddg_python,
     format_tab1_preview_dataframe,
     get_ui_app_path,
     is_streamlit_available,
+    list_demo_presets,
+    load_demo_preset,
     parse_variant_list_text,
     run_monomer_triage_for_ui,
+    run_multimer_triage_for_ui,
     summarize_uploaded_results_for_ui,
 )
 from comavi.version import ENGINE_VERSION
@@ -82,10 +86,11 @@ class TestUIHelpersAndCLI(unittest.TestCase):
     """Tests for PR-3 UI helper functions, Tab 1-4 data builders, and `comavi ui` CLI."""
 
     def test_version_and_optional_ui_extra_declared(self) -> None:
-        self.assertEqual(ENGINE_VERSION, "9.1.0a2")
+        self.assertEqual(ENGINE_VERSION, "9.1.0a3")
         pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
         text = pyproject.read_text(encoding="utf-8")
-        self.assertIn('version = "9.1.0a2"', text)
+        self.assertIn('version = "9.1.0a3"', text)
+        self.assertIn("demo_data/*.pdb", text)
         self.assertIn("ui = [", text)
         self.assertIn('"streamlit>=1.36,<2"', text)
         self.assertTrue(get_ui_app_path().is_file())
@@ -457,14 +462,131 @@ class TestUIHelpersAndCLI(unittest.TestCase):
         self.assertTrue(summ_with_metal["has_metal_coordinating_column"])
         self.assertEqual(summ_with_metal["metal_metric_display"], 1)
 
+    def test_bundled_demo_presets_and_multi_run_workspace_collapse(self) -> None:
+        # 1. Demo preset descriptors & compact total size (< 350 KB)
+        all_demos = list_demo_presets()
+        self.assertEqual(len(all_demos), 2)
+        self.assertEqual(len(list_demo_presets("monomer")), 1)
+        self.assertEqual(len(list_demo_presets("multimer")), 1)
+
+        p53_demo = load_demo_preset("p53_2ocj_monomer")
+        brs_demo = load_demo_preset("barnase_barstar_1brs_multimer")
+        total_bytes = p53_demo.structure_path.stat().st_size + brs_demo.structure_path.stat().st_size
+        self.assertLess(total_bytes, 350 * 1024)
+
+        # 2. 2OCJ Monomer demo end-to-end (geometry_only) -> C242S triggers hetatm_direct metal flag
+        m_res = run_monomer_triage_for_ui(
+            variants_text=p53_demo.variants_text,
+            gene_name=p53_demo.gene,
+            structure_path=p53_demo.structure_path,
+            chain_id=p53_demo.target_chain,
+            backend_name="geometry_only",
+            is_alphafold=p53_demo.is_alphafold,
+            offline=True,
+        )
+        m_by_v = {r["variant"]: r for r in m_res["records"]}
+        self.assertEqual(set(m_by_v.keys()), {"C242S", "V157F", "R175H", "N239Y"})
+        self.assertTrue(m_by_v["C242S"]["metal_coordinating"])
+        self.assertEqual(m_by_v["C242S"]["metal_flag_source"], "hetatm_direct")
+
+        # 3. 1BRS Multimer demo end-to-end (geometry_only) -> H102L is_interface + cyan viewer3d contacts
+        mm_res = run_multimer_triage_for_ui(
+            structure_path=brs_demo.structure_path,
+            target_chain=brs_demo.target_chain,
+            partner_chains=list(brs_demo.partner_chains),
+            variants_text=brs_demo.variants_text,
+            gene_name=brs_demo.gene,
+            system_name=brs_demo.system_name,
+            backend_name="geometry_only",
+            is_alphafold=brs_demo.is_alphafold,
+            offline=True,
+        )
+        mm_by_v = {r["variant"]: r for r in mm_res["records"]}
+        self.assertTrue(mm_by_v["H102L"]["is_interface"])
+        self.assertGreater(mm_by_v["H102L"]["inter_contacts"], 0)
+        self.assertFalse(mm_by_v["D54A"]["is_interface"])
+        html = build_3dmol_html(
+            mm_res["structure_text"],
+            fmt=mm_res["structure_fmt"],
+            chain_id=mm_res["target_chain"],
+            partner_chains=mm_res["partner_chains"],
+            highlight_residues=mm_res["highlight_residues"],
+            interface_residues=mm_res["interface_residues_by_chain"],
+            color_by="chain",
+        )
+        self.assertIn("Zoom to PPI interface", html)
+        self.assertIn("#06B6D4", html)  # cyan interface sticks
+
+        # 4. combine_summary_frames + collapse_variant_results (same backend OK; mixed fails closed)
+        df_m = pd.DataFrame(m_res["records"])
+        df_mm = pd.read_csv(io.StringIO(mm_res["csv_text"]))
+        combined_same = combine_summary_frames([df_m, df_mm])
+        self.assertEqual(len(combined_same), len(df_m) + len(df_mm))
+        collapsed_same = collapse_variant_results(combined_same, qc_strict=True)
+        self.assertEqual(len(collapsed_same), 7)
+        self.assertEqual(collapsed_same.iloc[0]["energy_backend"], "geometry_only")
+        self.assertFalse(bool(collapsed_same["isds_v1_eligible"].any()))
+        self.assertFalse(bool(collapsed_same["isds_v2_eligible"].any()))
+        # Regression: metal_flag_source survives collapse_variant_results -> Tab 3 inspector
+        c242_col = collapsed_same[collapsed_same["variant"] == "C242S"].iloc[0]
+        self.assertTrue(bool(c242_col["metal_coordinating"]))
+        self.assertEqual(c242_col["metal_flag_source"], "hetatm_direct")
+        insp_col = build_qc_and_feature_inspector_rows(collapsed_same.to_dict(orient="records"))
+        c242_insp = [r for r in insp_col if r["variant"] == "C242S"][0]
+        self.assertEqual(c242_insp["metal_flag_source"], "hetatm_direct")
+
+        df_stab = df_mm.copy()
+        df_stab["energy_backend"] = "stab_ddg"
+        df_stab["calibration_mode"] = "uniform_2x_adr0023"
+        df_stab["isds_v2_eligible"] = True
+        df_stab["isds_v2"] = 0.62
+        combined_mixed = combine_summary_frames([df_m, df_stab])
+        with self.assertRaises(MixedBackendError):
+            collapse_variant_results(combined_mixed, qc_strict=True)
+        collapsed_override = collapse_variant_results(
+            combined_mixed, qc_strict=True, allow_mixed_backends=True
+        )
+        self.assertTrue(collapsed_override["clean_max_isds_v1"].isna().all())
+        self.assertTrue(collapsed_override["clean_max_isds_v2"].isna().all())
+
+        # Tab 4 backend registry surfaces ISDS-v1 vs ISDS-v2 eligibility cleanly
+        reg = {r["backend"]: r for r in build_backend_registry_table()}
+        self.assertIn("ISDS-v1", reg["foldx51"]["isds_eligibility"])
+        self.assertIn("ISDS-v2", reg["stab_ddg"]["isds_eligibility"])
+        self.assertIn("ADR 0024", reg["stab_ddg"]["usage_guidance"])
+
+        # Tab 3 inspector includes ISDS-v2 fields when present
+        insp_rows = build_qc_and_feature_inspector_rows(df_stab.to_dict(orient="records"))
+        self.assertIn("isds_v2", insp_rows[0])
+        self.assertIn("isds_v2_metal_caveat", insp_rows[0])
+
     def test_streamlit_apptest_renders_all_four_tabs_cleanly(self) -> None:
         if not is_streamlit_available():
             self.skipTest("optional streamlit extra not installed in this environment")
         from streamlit.testing.v1 import AppTest
 
-        at = AppTest.from_file(str(get_ui_app_path())).run(timeout=20)
+        at = AppTest.from_file(str(get_ui_app_path())).run(timeout=25)
         self.assertEqual(len(at.exception), 0, f"Unexpected AppTest exception: {at.exception}")
         self.assertEqual(len(at.tabs), 4)
+
+        # Click Monomer demo preset button (2OCJ p53 DBD) -> pre-fills TP53 + 2OCJ path cleanly
+        at.button(key="comavi_btn_demo_monomer").click().run(timeout=25)
+        self.assertEqual(len(at.exception), 0, f"Monomer demo click failed: {at.exception}")
+        self.assertEqual(at.session_state["comavi_mono_gene"], "TP53")
+        self.assertIn("C242S", at.session_state["comavi_mono_variants"])
+
+        # Switch Tab 1 to Multimer mode & click Barnase-Barstar (1BRS) demo button
+        at.radio(key="comavi_tab1_mode").set_value("multimer").run(timeout=25)
+        self.assertEqual(len(at.exception), 0, f"Multimer mode switch failed: {at.exception}")
+        at.button(key="comavi_btn_demo_multimer").click().run(timeout=25)
+        self.assertEqual(len(at.exception), 0, f"Multimer demo click failed: {at.exception}")
+        self.assertEqual(at.session_state["comavi_mm_gene"], "BARNASE")
+        self.assertEqual(at.session_state["comavi_mm_target"], "A")
+        self.assertEqual(list(at.session_state["comavi_mm_partners"]), ["D"])
+
+        # Switch Tab 2 source toggle to workspace mode cleanly
+        at.radio(key="comavi_tab2_source").set_value("workspace").run(timeout=25)
+        self.assertEqual(len(at.exception), 0, f"Tab 2 workspace switch failed: {at.exception}")
 
 
 if __name__ == "__main__":
