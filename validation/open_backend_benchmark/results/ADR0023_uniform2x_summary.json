@@ -1,0 +1,505 @@
+{
+  "adr": "ADR-0023",
+  "regime": "Uniform 2x zero-intercept (k = 0.50 on all three axes; calibration_mode = uniform_2x_adr0023)",
+  "comparator": "Frozen FoldX 5.1 (canonical, threshold 2.5 kcal/mol)",
+  "threshold_kcal_mol": 2.5,
+  "seed": 20260821,
+  "paired_permutations": 10000,
+  "cluster_bootstrap_draws": 2000,
+  "inputs_sha256": {
+    "validation/open_backend_benchmark/results/benchmark_61_open_vs_foldx.csv": "a35cdf1cf94dd5a81243eeacad3876ac87dc470b9c0053c995e992801263c3bb",
+    "validation/open_backend_benchmark/results/calibration_63_open_vs_foldx.csv": "7185ce8ef8d2d94f19546583a41a65ae40ca22471564ad4bde10f2ce25d1dd1a",
+    "validation/isds_v2/results/2ocj_monomer_isds_v2.csv": "50d42b221729874458e95ca283b9d293fa40a3965d87ae08136ea49ca08cc802",
+    "reference_outputs/isds_v1/ISDS_v1_alphamissense_common_set.csv": "c3a9665f97753d7f1ba18ff4d94ef6e0d7a89daf182919048923a50a4de4e1f4",
+    "validation/open_backend_benchmark/results/ADR0023_adjudication_summary.json": "5473952405a0655dfdeeda9450293be285d0c53d262ba05e8fe355ace00200c3",
+    "validation/open_backend_benchmark/run_open_benchmark.py": "13ebdf6e7b656a56235e4360914a137053545acb82efdfa6024a4101c0a41d26"
+  },
+  "grading_source": "validation/open_backend_benchmark/run_open_benchmark.py (functions extracted verbatim; reproduces committed foldx51_t25 and open_raw_t25 exactly)",
+  "methods_note": {
+    "cluster_bootstrap": "whole-target (protein system) resampling with replacement, percentile 95% CI",
+    "exact_ci": "Clopper-Pearson exact binomial 95% CI",
+    "paired_permutation_items": "two-sided sign-flip on per-item paired differences, p = (exceed + 1) / (B + 1)",
+    "paired_permutation_auroc": "two-sided paired swap on mid-rank-normalised scores (evaluate_isds_v2.py algorithm)",
+    "excluded": "StaB-ddG stability_finetuned 2OCJ (not committed; not run-to-run deterministic)"
+  },
+  "MC_n56": {
+    "n": 56,
+    "n_systems": 14,
+    "foldx51": {
+      "value": 0.660714,
+      "points": 37.0,
+      "ci95_cluster": [
+        0.562476,
+        0.76001
+      ]
+    },
+    "mit_uniform2x": {
+      "value": 0.651786,
+      "points": 36.5,
+      "ci95_cluster": [
+        0.566667,
+        0.739152
+      ]
+    },
+    "delta_mit_minus_foldx": -0.008929,
+    "delta_ci95_cluster": [
+      -0.127456,
+      0.128233
+    ],
+    "paired_permutation_p": 1.0
+  },
+  "SA_foldx_matched_n79": {
+    "n_axes": 79,
+    "foldx51": {
+      "k": 59,
+      "value": 0.746835,
+      "ci95_exact": [
+        0.636438,
+        0.837994
+      ],
+      "by_axis": {
+        "mono": "19/26",
+        "cx": "17/22",
+        "bind": "19/25",
+        "joint": "4/6"
+      }
+    },
+    "mit_uniform2x": {
+      "k": 58,
+      "value": 0.734177,
+      "ci95_exact": [
+        0.622803,
+        0.82732
+      ],
+      "by_axis": {
+        "mono": "20/26",
+        "cx": "16/22",
+        "bind": "20/25",
+        "joint": "2/6"
+      }
+    },
+    "paired_permutation_p": 1.0
+  },
+  "SA_all_raw_sign_n97": {
+    "n_axes": 97,
+    "foldx51": {
+      "k": 74,
+      "value": 0.762887,
+      "ci95_exact": [
+        0.665756,
+        0.843367
+      ],
+      "by_axis": {
+        "mono": "23/30",
+        "cx": "19/25",
+        "bind": "28/36",
+        "joint": "4/6"
+      }
+    },
+    "mit_uniform2x": {
+      "k": 74,
+      "value": 0.762887,
+      "ci95_exact": [
+        0.665756,
+        0.843367
+      ],
+      "by_axis": {
+        "mono": "24/30",
+        "cx": "18/25",
+        "bind": "30/36",
+        "joint": "2/6"
+      }
+    },
+    "paired_permutation_p": 1.0
+  },
+  "nondisruptive_specificity_n27": {
+    "n": 27,
+    "foldx51": {
+      "correct_rejections": 22,
+      "value": 0.814815,
+      "ci95_exact": [
+        0.61917,
+        0.937
+      ],
+      "silent_fpr": 0.185185,
+      "false_calls": [
+        "pi3k:N564D",
+        "msh2_msh6:A636P",
+        "msh2_msh6:C697F",
+        "troponin_ic:R145G",
+        "troponin_ic:R145Q"
+      ]
+    },
+    "mit_uniform2x": {
+      "correct_rejections": 23,
+      "value": 0.851852,
+      "ci95_exact": [
+        0.662689,
+        0.958113
+      ],
+      "silent_fpr": 0.148148,
+      "false_calls": [
+        "pi3k:N564D",
+        "msh2_msh6:A636P",
+        "msh2_msh6:C697F",
+        "cam_cav12:F142L"
+      ]
+    },
+    "paired_permutation_p": 1.0
+  },
+  "benign_specificity": {
+    "n14_ledger": {
+      "n": 14,
+      "variants": [
+        "brca1_bard1:E100Q",
+        "brca1_bard1:K45R",
+        "brca1_brct:M1663K",
+        "brca1_brct:P1806A",
+        "cfh_c3b:I62V",
+        "mlh1_pms2:G857A",
+        "mlh1_pms2:H718Y",
+        "mlh1_pms2:K618E",
+        "mlh1_pms2:V384D",
+        "msh2_msh6:G322D",
+        "msh2_msh6:N127S",
+        "pi3k:M326I",
+        "troponin_ic:P82S",
+        "vwf_gpiba:A1381T"
+      ],
+      "foldx51": {
+        "false_positives": 0,
+        "fp_variants": [],
+        "specificity": 1.0,
+        "ci95_exact": [
+          0.768364,
+          1.0
+        ]
+      },
+      "mit_uniform2x": {
+        "false_positives": 0,
+        "fp_variants": [],
+        "specificity": 1.0,
+        "ci95_exact": [
+          0.768364,
+          1.0
+        ]
+      }
+    },
+    "n12_tier_bearing": {
+      "n": 12,
+      "variants": [
+        "brca1_bard1:E100Q",
+        "brca1_bard1:K45R",
+        "cfh_c3b:I62V",
+        "mlh1_pms2:G857A",
+        "mlh1_pms2:H718Y",
+        "mlh1_pms2:K618E",
+        "mlh1_pms2:V384D",
+        "msh2_msh6:G322D",
+        "msh2_msh6:N127S",
+        "pi3k:M326I",
+        "troponin_ic:P82S",
+        "vwf_gpiba:A1381T"
+      ],
+      "foldx51": {
+        "false_positives": 0,
+        "fp_variants": [],
+        "specificity": 1.0,
+        "ci95_exact": [
+          0.735352,
+          1.0
+        ]
+      },
+      "mit_uniform2x": {
+        "false_positives": 0,
+        "fp_variants": [],
+        "specificity": 1.0,
+        "ci95_exact": [
+          0.735352,
+          1.0
+        ]
+      }
+    },
+    "n11_strict_v11_am39": {
+      "n": 11,
+      "variants": [
+        "brca1_bard1:K45R",
+        "cfh_c3b:I62V",
+        "mlh1_pms2:G857A",
+        "mlh1_pms2:H718Y",
+        "mlh1_pms2:K618E",
+        "mlh1_pms2:V384D",
+        "msh2_msh6:G322D",
+        "msh2_msh6:N127S",
+        "pi3k:M326I",
+        "troponin_ic:P82S",
+        "vwf_gpiba:A1381T"
+      ],
+      "foldx51": {
+        "false_positives": 0,
+        "fp_variants": [],
+        "specificity": 1.0,
+        "ci95_exact": [
+          0.715086,
+          1.0
+        ]
+      },
+      "mit_uniform2x": {
+        "false_positives": 0,
+        "fp_variants": [],
+        "specificity": 1.0,
+        "ci95_exact": [
+          0.715086,
+          1.0
+        ]
+      }
+    },
+    "set_differences": {
+      "in_14_not_12": [
+        "brca1_brct:M1663K",
+        "brca1_brct:P1806A"
+      ],
+      "in_12_not_11": [
+        "brca1_bard1:E100Q"
+      ],
+      "in_11_not_12": []
+    },
+    "mlh1_k618e": {
+      "foldx51": {
+        "dominant_axis": "fold_complex",
+        "max_abs_ddg": 1.1737,
+        "margin_to_threshold": 1.3263
+      },
+      "mit_uniform2x": {
+        "dominant_axis": "monomer",
+        "max_abs_ddg": 2.339631,
+        "margin_to_threshold": 0.160369,
+        "thermompnn_raw": 1.169815
+      }
+    }
+  },
+  "AM39_max_abs_ddg_auroc": {
+    "n": 39,
+    "n_pathogenic": 28,
+    "n_benign": 11,
+    "n_systems": 12,
+    "valid_bootstrap_draws": 2000,
+    "foldx51": {
+      "value": 0.814935,
+      "ci95_cluster": [
+        0.644405,
+        0.970972
+      ]
+    },
+    "mit_uniform2x": {
+      "value": 0.811688,
+      "ci95_cluster": [
+        0.618112,
+        0.962684
+      ]
+    },
+    "delta_mit_minus_foldx": -0.003247,
+    "delta_ci95_cluster": [
+      -0.217818,
+      0.166667
+    ],
+    "paired_permutation_p": 0.975202
+  },
+  "heldout_binding_1JTG_2HHB_n29": {
+    "n": 29,
+    "systems": {
+      "TEM1–BLIP": 24,
+      "Hb tetramer": 5
+    },
+    "excluded_leaked_system": "Barnase–barstar (1BRS; in StaB-ddG SKEMPI train_pdb.pkl)",
+    "stabddg_binding": {
+      "spearman_rho": 0.579803,
+      "spearman_p": 0.000979042,
+      "spearman_ci95_bootstrap": [
+        0.270419,
+        0.781126
+      ],
+      "pearson_r": 0.594603,
+      "pearson_p": 0.000669906,
+      "pearson_ci95_bootstrap": [
+        0.370387,
+        0.776054
+      ],
+      "ols_slope": 0.249626,
+      "ols_intercept": 0.416739,
+      "zero_intercept_k0": 0.333168
+    },
+    "foldx51": {
+      "spearman_rho": 0.574877,
+      "spearman_p": 0.00110646,
+      "spearman_ci95_bootstrap": [
+        0.200191,
+        0.844802
+      ],
+      "pearson_r": 0.736217,
+      "pearson_p": 5.30679e-06,
+      "pearson_ci95_bootstrap": [
+        0.353642,
+        0.914365
+      ],
+      "ols_slope": 0.502079,
+      "ols_intercept": 0.640451,
+      "zero_intercept_k0": 0.630467
+    }
+  },
+  "out_of_sample_2ocj_thermompnn": {
+    "model": "ThermoMPNN thermoMPNN_default.pt (deterministic; ZN stripped)",
+    "source": "validation/isds_v2/results/2ocj_monomer_isds_v2.csv",
+    "all_n28": {
+      "n": 28,
+      "spearman_rho": 0.781062,
+      "spearman_p": 9.35751e-07,
+      "pearson_r": 0.775806,
+      "pearson_p": 1.23317e-06,
+      "ols_slope": 0.418954,
+      "ols_intercept": 0.124318,
+      "zero_intercept_k0": 0.452057,
+      "auroc_destab_ge_2p0": 0.872222
+    },
+    "non_zn_n27": {
+      "n": 27,
+      "spearman_rho": 0.851648,
+      "spearman_p": 1.77051e-08,
+      "pearson_r": 0.843657,
+      "pearson_p": 3.25941e-08,
+      "ols_slope": 0.452536,
+      "ols_intercept": 0.144011,
+      "zero_intercept_k0": 0.490303,
+      "auroc_destab_ge_2p0": 0.950617
+    },
+    "C242S_direct_zn_ligand": {
+      "ddg_exp": 3.07,
+      "thermompnn_raw": -0.348939,
+      "thermompnn_cal_2x": -0.697878,
+      "metal_coordinating": true
+    }
+  },
+  "homology_sensitivity": {
+    "rationale": "Protein-level training overlap (no PDB-ID overlap): calmodulin CALM1 has a 97%-identical domain in MegaScale train (2RRT); TNNI3's partner troponin C (TNNC1) has a 57%-identical EF-hand homolog (2AMI). Metrics recomputed with those benchmark targets removed.",
+    "inputs_sha256": {
+      "reference_outputs/isds_v1/ISDS_v1_per_variant.csv": "c70f52cb02bbd9d55f9eaf2d41337d607be87311116060494b83d7c4ab8a1660",
+      "validation/isds_v2/results/ADR0024_evaluation_summary.json": "ed685b8f3995edfc4088c694ba02bb6532dfe933357ab61f0e397f5906c9cda4"
+    },
+    "excl_CALM1": {
+      "excluded_systems": [
+        "cam_cav12"
+      ],
+      "n_variants_removed": 3,
+      "MC": {
+        "n": 53,
+        "foldx51": 0.641509,
+        "mit_uniform2x": 0.650943,
+        "paired_permutation_p": 1.0
+      },
+      "SA_foldx_matched": {
+        "n_axes": 79,
+        "foldx51": "59/79",
+        "foldx51_value": 0.746835,
+        "mit_uniform2x": "58/79",
+        "mit_uniform2x_value": 0.734177,
+        "paired_permutation_p": 1.0
+      },
+      "SA_all_raw_sign": {
+        "n_axes": 97,
+        "foldx51": "74/97",
+        "foldx51_value": 0.762887,
+        "mit_uniform2x": "74/97",
+        "mit_uniform2x_value": 0.762887,
+        "paired_permutation_p": 1.0
+      },
+      "nondisruptive_specificity": {
+        "n": 24,
+        "foldx51": "19/24",
+        "foldx51_value": 0.791667,
+        "mit_uniform2x": "21/24",
+        "mit_uniform2x_value": 0.875,
+        "paired_permutation_p": 0.50475
+      },
+      "AM39_max_abs_ddg_auroc": {
+        "n": 36,
+        "n_pathogenic": 25,
+        "n_benign": 11,
+        "foldx51": 0.854545,
+        "mit_uniform2x": 0.814545,
+        "paired_permutation_p": 0.620138
+      },
+      "P46_priority_auroc": {
+        "n": 43,
+        "n_disruptive": 21,
+        "isds_v1_foldx": 0.835498,
+        "isds_v2_mit": 0.824675,
+        "spearman_rho_v2_vs_v1": 0.942162,
+        "paired_permutation_p": 0.557044
+      }
+    },
+    "excl_CALM1_TNNI3": {
+      "excluded_systems": [
+        "cam_cav12",
+        "troponin_ic"
+      ],
+      "n_variants_removed": 6,
+      "MC": {
+        "n": 50,
+        "foldx51": 0.66,
+        "mit_uniform2x": 0.63,
+        "paired_permutation_p": 0.737326
+      },
+      "SA_foldx_matched": {
+        "n_axes": 75,
+        "foldx51": "55/75",
+        "foldx51_value": 0.733333,
+        "mit_uniform2x": "54/75",
+        "mit_uniform2x_value": 0.72,
+        "paired_permutation_p": 1.0
+      },
+      "SA_all_raw_sign": {
+        "n_axes": 92,
+        "foldx51": "69/92",
+        "foldx51_value": 0.75,
+        "mit_uniform2x": "69/92",
+        "mit_uniform2x_value": 0.75,
+        "paired_permutation_p": 1.0
+      },
+      "nondisruptive_specificity": {
+        "n": 21,
+        "foldx51": "18/21",
+        "foldx51_value": 0.857143,
+        "mit_uniform2x": "18/21",
+        "mit_uniform2x_value": 0.857143,
+        "paired_permutation_p": 1.0
+      },
+      "AM39_max_abs_ddg_auroc": {
+        "n": 33,
+        "n_pathogenic": 23,
+        "n_benign": 10,
+        "foldx51": 0.830435,
+        "mit_uniform2x": 0.856522,
+        "paired_permutation_p": 0.738126
+      },
+      "P46_priority_auroc": {
+        "n": 40,
+        "n_disruptive": 21,
+        "isds_v1_foldx": 0.829574,
+        "isds_v2_mit": 0.81203,
+        "spearman_rho_v2_vs_v1": 0.937523,
+        "paired_permutation_p": 0.336666
+      }
+    },
+    "binding_1JTG_test_only": {
+      "n": 24,
+      "stabddg_binding": {
+        "spearman_rho": 0.521739,
+        "pearson_r": 0.6032
+      },
+      "foldx51": {
+        "spearman_rho": 0.502609,
+        "pearson_r": 0.514516
+      }
+    }
+  }
+}
