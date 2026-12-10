@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fig 8: open-engine parity, open ISDS-v2 vs frozen ISDS-v1, and biophysical scope boundaries.
+"""Fig 8: open-source ML predictor parity, ISDS-v2 vs ISDS-v1, and FoldX 5.1 protein-DNA / zinc-binding evaluations.
 
 Drawn to the same PLOS specification as make_submission_figures.py, whose style,
 specification check (Arial only, 8-12 pt, no in-image titles, no colliding labels),
@@ -99,15 +99,15 @@ def panel_a_data():
     mc, sa, sp, am = (u["MC_n56"], u["SA_foldx_matched_n79"], u["nondisruptive_specificity_n27"],
                       u["AM39_max_abs_ddg_auroc"])
     rows = [
-        ("MC\n(n = 56)", mc["foldx51"]["value"], mc["foldx51"]["ci95_cluster"],
+        ("Mechanism\nscore\n(n = 56)", mc["foldx51"]["value"], mc["foldx51"]["ci95_cluster"],
          mc["mit_uniform2x"]["value"], mc["mit_uniform2x"]["ci95_cluster"], mc["paired_permutation_p"]),
-        ("SA\n(n = 79)", sa["foldx51"]["value"], sa["foldx51"]["ci95_exact"],
+        ("Direction\nagree.\n(n = 79)", sa["foldx51"]["value"], sa["foldx51"]["ci95_exact"],
          sa["mit_uniform2x"]["value"], sa["mit_uniform2x"]["ci95_exact"], sa["paired_permutation_p"]),
         ("Specificity\n(n = 27)", sp["foldx51"]["value"], sp["foldx51"]["ci95_exact"],
          sp["mit_uniform2x"]["value"], sp["mit_uniform2x"]["ci95_exact"], sp["paired_permutation_p"]),
-        ("AM39\nMax|ΔΔG|", am["foldx51"]["value"], am["foldx51"]["ci95_cluster"],
+        ("AM39\nmax |ΔΔG|\n(n = 39)", am["foldx51"]["value"], am["foldx51"]["ci95_cluster"],
          am["mit_uniform2x"]["value"], am["mit_uniform2x"]["ci95_cluster"], am["paired_permutation_p"]),
-        ("P46\npriority", a24["FoldX_ISDS_v1"]["p46"]["auroc"], a24["FoldX_ISDS_v1"]["p46"]["ci95"],
+        ("Complex\npriority\n(n = 46)", a24["FoldX_ISDS_v1"]["p46"]["auroc"], a24["FoldX_ISDS_v1"]["p46"]["ci95"],
          a24["V2-Primary"]["p46"]["auroc"], a24["V2-Primary"]["p46"]["ci95"], a24["V2-Primary"]["p46"]["perm_p_vs_foldx"]),
     ]
     ben = u["benign_specificity"]["n14_ledger"]
@@ -189,7 +189,7 @@ def draw_a(ax, rows, benign):
     ax.set_yticks(np.arange(0, 1.01, 0.2))
     ax.set_ylabel("Value (95% CI)")
     ax.tick_params(axis="x", length=0)
-    handles = [Patch(color=INDIGO, label="FoldX 5.1 (frozen)"), Patch(color=TEAL, label="MIT neural (k = 0.50)")]
+    handles = [Patch(color=INDIGO, label="FoldX 5.1"), Patch(color=TEAL, label="MIT ML predictors (2×)")]
     ax.legend(handles=handles, loc="upper left", ncol=1, handlelength=1.2, borderaxespad=0.2)
     fx, op, n = benign
     lab = "Benign FP: %d/%d (both)" % (fx, n) if fx == op else "Benign FP: %d/%d vs %d/%d" % (fx, n, op, n)
@@ -203,8 +203,6 @@ def draw_b(ax, m, y, k618, st):
     neg, pos = m[y == 0], m[y == 1]
     ax.scatter(neg.isds_v1, neg.isds_v2, s=16, facecolors="white", edgecolors=INDIGO, linewidths=0.9, zorder=3)
     ax.scatter(pos.isds_v1, pos.isds_v2, s=16, color=VERMILION, edgecolors="none", zorder=4)
-    ax.text(0.02, 0.665, "%d/%d benign ≥ 0.65" % (st["ben_ge"], st["n_ben"]), ha="left", va="bottom",
-            fontsize=8, color=CHARCOAL)
     kx, ky, in_p46 = k618
     if not in_p46:
         ax.scatter([kx], [ky], s=16, facecolors="white", edgecolors=INDIGO, linewidths=0.9, zorder=3)
@@ -217,14 +215,18 @@ def draw_b(ax, m, y, k618, st):
     ax.set_aspect("equal")
     ax.set_xticks(np.arange(0, 1.01, 0.2))
     ax.set_yticks(np.arange(0, 1.01, 0.2))
-    ax.set_xlabel("ISDS-v1 (frozen FoldX 5.1)")
-    ax.set_ylabel("ISDS-v2 (open MIT backend)")
+    ax.set_xlabel("ISDS-v1 (FoldX 5.1)")
+    ax.set_ylabel("ISDS-v2 (MIT ML predictors)")
     handles = [Line2D([], [], ls="none", marker="o", ms=4.5, color=VERMILION, label="Disruptive (n = %d)" % int(y.sum())),
                Line2D([], [], ls="none", marker="o", ms=4.5, mfc="white", mec=INDIGO, mew=0.9,
                       label="Non-disruptive (n = %d)" % int((y == 0).sum())),
-               Line2D([], [], ls=(0, (4, 2)), color=CHARCOAL, lw=0.8, label="1:1")]
-    ax.legend(handles=handles, loc="lower right", frameon=True, edgecolor=SLATE, handlelength=1.4,
-              borderpad=0.35).get_frame().set_linewidth(0.6)
+               Line2D([], [], ls=(0, (4, 2)), color=CHARCOAL, lw=0.8, label="1:1"),
+               Line2D([], [], ls=(0, (1, 1.5)), color=SLATE, lw=0.9,
+                      label="Benign ref. (0.65; %d/%d ≥)" % (st["ben_ge"], st["n_ben"]))]
+    # compact frame anchored just past the (absent) right spine so no data point is hidden
+    ax.legend(handles=handles, loc="lower right", bbox_to_anchor=(1.045, 0.0), frameon=True, edgecolor=SLATE,
+              handlelength=1.0, handletextpad=0.35, labelspacing=0.2, borderpad=0.25,
+              borderaxespad=0.0).get_frame().set_linewidth(0.6)
     ax.text(0.03, 0.97, "ρ = %.3f\nAUROC %.3f vs %.3f\np = %.3f" % (st["rho"], st["auc_v2"], st["auc_v1"], st["p"]),
             transform=ax.transAxes, ha="left", va="top", fontsize=8, color=CHARCOAL, linespacing=1.25,
             bbox=dict(boxstyle="square,pad=0.35", facecolor="white", edgecolor=SLATE, linewidth=0.6))
@@ -245,7 +247,7 @@ def draw_c(ax, c):
         ax.plot([x0], [y], ls="none", marker="o", ms=ms, color=SLATE, zorder=3)
         ax.plot([x1], [y], ls="none", marker=m1, ms=ms, color=c1, mec=CHARCOAL if c1 == GOLD else c1, mew=0.7, zorder=4)
 
-    ax.text(0.405, Y["h1"], "Protein–DNA binding (ADR 0021, n = %d; contact geometry default)" % c["n_dna"],
+    ax.text(0.405, Y["h1"], "FoldX 5.1: protein–DNA binding (n = %d; contact geometry default)" % c["n_dna"],
             ha="left", va="center", fontsize=8.5, fontweight="bold", color=CHARCOAL, bbox=WHITE)
     dumbbell(Y["r1"], c["contact"], c["foldx_dna"], PLUM, "o", arrow=False)
     lo, hi = c["dauc_ci"]
@@ -254,14 +256,14 @@ def draw_c(ax, c):
             ha="left", va="center", fontsize=8, color=CHARCOAL)
     (nn, an, rn), (na, aa, ra) = c["non"], c["ala"]
     ax.plot([an, aa], [Y["r2"]] * 2, color=SLATE, lw=0.9, zorder=2)
-    ax.plot([an], [Y["r2"]], ls="none", marker="s", ms=5.5, color=SLATE, zorder=3)
-    ax.plot([aa], [Y["r2"]], ls="none", marker="D", ms=5.5, color=PLUM, zorder=4)
+    ax.plot([an], [Y["r2"]], ls="none", marker="o", ms=ms, mfc="white", mec=PLUM, mew=1.2, zorder=3)
+    ax.plot([aa], [Y["r2"]], ls="none", marker="o", ms=ms, color=PLUM, zorder=4)
     ax.text(an, Y["r2"] - 0.5, "Non-Ala missense (n = %d, ρ = %.3f)" % (nn, rn), ha="center", va="center",
             fontsize=8, color=CHARCOAL, bbox=WHITE)
     ax.text(aa + 0.014, Y["r2"], "Ala scans (n = %d, ρ = %.3f)" % (na, ra), ha="left", va="center",
             fontsize=8, color=CHARCOAL)
 
-    ax.text(0.405, Y["h2"], "Holo-Zn(II) coordination (ADR 0022, n = %d; opt-in directional)" % c["n_zn"],
+    ax.text(0.405, Y["h2"], "FoldX 5.1: zinc-binding proteins, Zn(II) (n = %d; opt-in directional)" % c["n_zn"],
             ha="left", va="center", fontsize=8.5, fontweight="bold", color=CHARCOAL, bbox=WHITE)
     for key, (lab, apo, holo, p) in zip(("r3", "r4", "r5"), c["zn_rows"]):
         dumbbell(Y[key], apo, holo, GOLD, "o")
@@ -269,7 +271,7 @@ def draw_c(ax, c):
         ax.text(holo + 0.014, Y[key], txt, ha="left", va="center", fontsize=8, color=CHARCOAL)
 
     ax.set_yticks([Y["r1"], Y["r2"], Y["r3"], Y["r4"], Y["r5"]],
-                  ["All variants (n = %d)" % c["n_dna"], "Substitution class",
+                  ["All variants (n = %d)" % c["n_dna"], "FoldX by class",
                    c["zn_rows"][0][0], c["zn_rows"][1][0], c["zn_rows"][2][0]])
     ax.tick_params(axis="y", length=0)
     ax.set_ylim(-0.1, 7.2)
@@ -277,13 +279,14 @@ def draw_c(ax, c):
     ax.set_xticks(np.arange(0.4, 1.001, 0.1))
     ax.set_xlabel("AUROC")
     ax.spines["left"].set_visible(False)
-    handles = [Line2D([], [], ls="none", marker="o", ms=5, color=SLATE, label="Baseline (contact count; stripped apo)"),
-               Line2D([], [], ls="none", marker="o", ms=5, color=PLUM, label="FoldX DNA binding"),
-               Line2D([], [], ls="none", marker="o", ms=5, color=GOLD, mec=CHARCOAL, mew=0.7, label="FoldX holo-Zn(II)"),
+    handles = [Line2D([], [], ls="none", marker="o", ms=5, color=SLATE, label="Baseline (DNA contacts; Zn removed)"),
+               Line2D([], [], ls="none", marker="o", ms=5, mfc="white", mec=PLUM, mew=1.2, label="FoldX DNA (non-Ala)"),
+               Line2D([], [], ls="none", marker="o", ms=5, color=PLUM, label="FoldX DNA (all / Ala)"),
+               Line2D([], [], ls="none", marker="o", ms=5, color=GOLD, mec=CHARCOAL, mew=0.7, label="FoldX + Zn(II)"),
                Line2D([], [], ls=(0, (4, 2)), color=SLATE, lw=0.9, label="Chance (0.50)")]
-    ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(-0.36, -0.2), ncol=4, handlelength=1.4,
+    ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(-0.36, -0.2), ncol=3, handlelength=1.4,
               columnspacing=1.1, borderaxespad=0.0)
-    ax.text(1.0, -0.305, "* post hoc variant-level paired permutation p", transform=ax.transAxes,
+    ax.text(1.0, -0.37, "* post hoc variant-level paired permutation p", transform=ax.transAxes,
             ha="right", va="top", fontsize=8, color=CHARCOAL)
 
 
@@ -308,6 +311,8 @@ def make():
 def build():
     fig = make()
     bad = msf.spec_violations(fig)
+    bad += ["internal record label in rendered text: %r" % t.get_text()
+            for t in msf.texts_of(fig) if "ADR" in t.get_text()]
     if bad:
         plt.close(fig)
         raise SystemExit("Fig8 violates the figure specification:\n  " + "\n  ".join(bad))
