@@ -14,10 +14,8 @@ machine-learning models (ThermoMPNN + StaB-ddG), in the browser or from the comm
 
 ## Quick start
 
-**In the browser (no install):** open the
-[COMAVI web workbench](https://huggingface.co/spaces/la424/comavi-workbench), click
-*Load example: Barnase–Barstar (1BRS, two-chain complex)*, then
-*Predict stability & binding energies (MIT ML models, GPU)*.
+**In the browser (no install):** open the [COMAVI web workbench](https://huggingface.co/spaces/la424/comavi-workbench),
+click *Load example: Barnase–Barstar (1BRS, two-chain complex)*, then *Predict stability & binding energies (MIT ML models, GPU)*.
 
 **Locally (Python ≥ 3.10):**
 
@@ -73,15 +71,10 @@ comavi multimer --structure src/comavi/ui/demo_data/1BRS_barnase_barstar.pdb \
   --target-chain A --partner-chains D --variants H102L,K27A,D54A \
   --backend stab_ddg --cutoff 2.5 --out results/1brs.csv
 
-# Same run, structural context only (no energies, instant)
-comavi multimer --structure src/comavi/ui/demo_data/1BRS_barnase_barstar.pdb \
-  --target-chain A --partner-chains D --variants H102L,K27A --backend geometry_only
-
 # Collapse several result CSVs to one row per variant (QC-gated priority scores)
 comavi summarize --input results/1brs.csv --out results/1brs_summary.csv --md-out results/1brs_summary.md
 
-comavi ui        # local workbench
-comavi doctor    # which optional engines are available
+comavi ui        # local workbench (add --backend geometry_only above for context only, no energies)
 ```
 
 <!-- ISDS_PUBLIC_WORKFLOW_V1 -->
