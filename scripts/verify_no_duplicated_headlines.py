@@ -57,6 +57,20 @@ ALLOWED = {
         "written from the records; write_si_text_sources_v11.py --check gates it",
     "docs/manuscript/si/S3_Text_source.txt":
         "written from the records; write_si_text_sources_v11.py --check gates it",
+    # The ADR-0023 open-backend comparison (Paper 1, Results 6) restates the frozen
+    # FoldX 5.1 baseline it was measured against. These are locked decision records
+    # -- one is a pre-registration -- so they are not rewritten after the fact;
+    # tests/v9/test_decision_record_baselines.py requires each to state the baseline
+    # exactly as COMAVI_threshold_sweep.json rows[t25] records it, so a moved record
+    # fails there instead of leaving a stale copy here.
+    "docs/v9/ADR_0023_open_neural_backend.md":
+        "locked ADR; tests/v9/test_decision_record_baselines.py gates its FoldX baseline",
+    "docs/v9/COMAVI_V9_RELEASE_NOTES.md":
+        "v9 decision-record notes; tests/v9/test_decision_record_baselines.py gates its FoldX baseline",
+    "validation/open_backend_benchmark/PREREGISTRATION_ADR0023.md":
+        "locked pre-registration; tests/v9/test_decision_record_baselines.py gates its FoldX baseline",
+    "validation/open_backend_benchmark/results/ADR0023_adjudication_summary.md":
+        "ADR-0023 adjudication record; tests/v9/test_decision_record_baselines.py gates its FoldX baseline",
 }
 
 # Release notes exist to restate headline numbers, so forbidding them here is not
@@ -137,7 +151,9 @@ def main() -> int:
         except Exception:
             continue
         for val, where in tracked.items():
-            for m in re.finditer(re.escape(val), text):
+            # A value matches only as a whole number: "0.661" must not match inside
+            # "0.6619" or "0.6610" (ROC AUC interval bounds in the ADR-0024 tables).
+            for m in re.finditer(r"(?<![\d.])" + re.escape(val) + r"(?!\d)", text):
                 window = text[max(0, m.start() - 160):m.end() + 60]
                 superseded = where.startswith("SUPERSEDED")
                 # A superseded value is a failure only when framed as current;

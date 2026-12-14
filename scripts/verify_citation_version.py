@@ -32,9 +32,17 @@ REPO = pathlib.Path(__file__).resolve().parents[1]
 
 
 def _key(v):
-    """Sort '3.0.1-methods' after '3.0-methods' and '2.1-methods'."""
+    """Release order: '3.0.1-methods' after '3.0-methods', and '1.0.2' after both.
+
+    The repository has had two public release series. The methods-paper series
+    (v1.0-methods ... v3.0.1-methods, October 2026) was retired when the Paper 1 series
+    began at v1.0.0 (December 2026), so every Paper 1 release is newer than every methods
+    release whatever its number: a plain numeric sort would rank v3.0.1-methods above
+    v1.0.2. Within a series the order is numeric.
+    """
+    series = 0 if v.endswith("-methods") else 1
     nums = [int(x) for x in re.findall(r"\d+", v.split("-")[0])]
-    return nums + [0] * (4 - len(nums))
+    return [series] + nums + [0] * (4 - len(nums))
 
 
 def main() -> int:

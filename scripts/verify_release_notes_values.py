@@ -220,8 +220,16 @@ def main() -> int:
 
 
 def _version_key(v):
-    """Numeric release order: v3.0-methods < v3.0.1-methods < v3.1-methods."""
-    return tuple(int(x) for x in re.findall(r"\d+", v))
+    """Release order: v3.0-methods < v3.0.1-methods < v3.1-methods < v1.0.0 < v1.0.2.
+
+    The repository has had two public release series. The methods-paper series
+    (v1.0-methods ... v3.0.1-methods, October 2026) was retired when the Paper 1 series
+    began at v1.0.0 (December 2026), so every Paper 1 release is newer than every methods
+    release whatever its number: a plain numeric sort would rank v3.0.1-methods above
+    v1.0.2. Within a series the order is numeric.
+    """
+    series = 0 if v.endswith("-methods") else 1
+    return (series,) + tuple(int(x) for x in re.findall(r"\d+", v))
 
 
 def _older_than_citation(version):

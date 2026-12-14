@@ -157,17 +157,29 @@ jobs:
           geometry="$root/dna-geometry"
           comavi dna contacts --view "$view" --out "$geometry"
           test -s "$geometry/protein_dna_geometry_manifest.json"
-          test -s "$geometry/contact_pairs.jsonl"
+          # The minimal fixture places the DNA beyond the direct-contact cutoff, so the
+          # contact-pair file exists but is empty and the run records that as an info issue.
+          test -f "$geometry/contact_pairs.jsonl"
           test -s "$geometry/residue_geometry.jsonl"
-          python - "$geometry/protein_dna_geometry.json" <<'PY'
+          test -s "$geometry/nucleotide_geometry.jsonl"
+          python - "$geometry" <<'PY'
           import json
           import sys
           from pathlib import Path
 
-          result = json.loads(Path(sys.argv[1]).read_text())
-          assert result["status"] == "complete"
-          assert result["required_residue_count"] == 1
-          assert result["nucleotide_summary_count"] == 2
+          root = Path(sys.argv[1])
+          summary = json.loads((root / "protein_dna_geometry_summary.json").read_text())
+          result = json.loads((root / "protein_dna_geometry.json").read_text())
+          assert summary["status"] == "complete", summary
+          for record in (summary, result):
+              assert record["required_residue_count"] == 1, record
+              assert record["nucleotide_summary_count"] == 2, record
+              assert record["contact_pair_count"] == 0, record
+          pairs = [ln for ln in (root / "contact_pairs.jsonl").read_text().splitlines() if ln.strip()]
+          assert len(pairs) == result["contact_pair_count"], len(pairs)
+          issues = [json.loads(ln) for ln in (root / "geometry_issues.jsonl").read_text().splitlines() if ln.strip()]
+          assert [i["code"] for i in issues] == ["no_direct_protein_dna_contacts"], issues
+          assert all(i["severity"] == "info" for i in issues), issues
           PY
       - name: Smoke-test FoldX runtime inspection
         run: |

@@ -50,6 +50,19 @@ TIFF_DPI, PNG_DPI = 600, 300
 W_MIN, W_MAX, H_MAX = 2.63, 7.5, 8.75
 MAX_BYTES = 10 * 1024 * 1024
 
+# Submission figures that have their own generator rather than an entry in
+# make_submission_figures.FIGURES. They belong to the PLOS v13.x package (Fig 8:
+# generalizability boundaries; S5 Fig: FoldX 5.1 vs MIT ML cutoff sweep), which is
+# assembled outside this repository, so the in-repo manuscript source does not cite
+# them. They are not strays: each is held to the same file specification below,
+# must be listed in SHA256SUMS.txt, and its generator's --check is run by
+# scripts/verify_paper1_reproducibility.py. A file in figures/submission/ that is
+# neither cited nor registered here is still reported as stray.
+STANDALONE = {
+    "Fig8": "make_fig8_generalizability_boundaries.py",
+    "S5_Fig": "make_s5_cutoff_sweep.py",
+}
+
 
 def cited_figures():
     """File stems for every figure the manuscript source declares."""
@@ -139,7 +152,23 @@ def check_files():
             bad.append("%s.png missing" % stem)
         else:
             bad += check_png(png, tif)
-    stray = sorted(p.name for p in FIGDIR.glob("*") if p.suffix in (".tif", ".png") and p.stem not in stems)
+    for stem, generator in STANDALONE.items():
+        if stem in stems:
+            bad.append("%s is cited by the manuscript source; remove it from STANDALONE" % stem)
+            continue
+        if not (FIGDIR / generator).exists():
+            bad.append("%s: its generator %s is missing" % (stem, generator))
+        tif, png = FIGDIR / (stem + ".tif"), FIGDIR / (stem + ".png")
+        if not tif.exists():
+            bad.append("%s.tif missing" % stem)
+        else:
+            bad += check_tif(tif)
+        if not png.exists():
+            bad.append("%s.png missing" % stem)
+        else:
+            bad += check_png(png, tif)
+    known = set(stems) | set(STANDALONE)
+    stray = sorted(p.name for p in FIGDIR.glob("*") if p.suffix in (".tif", ".png") and p.stem not in known)
     bad += ["stray figure file not cited by the manuscript: %s" % s for s in stray]
     bad += check_manifest()
     return bad, stems
@@ -207,6 +236,7 @@ def main():
     bad, stems = check_files()
     controls = negative_controls_files()
     print("figures declared by the manuscript source: %s" % ", ".join(stems))
+    print("standalone submission figures (own generator): %s" % ", ".join(STANDALONE))
     if args.render:
         rbad, rcontrols = check_render(stems)
         bad += rbad
@@ -218,8 +248,8 @@ def main():
     if bad or controls:
         print("FAIL: %d specification problem(s), %d negative control(s) not caught" % (len(bad), len(controls)))
         return 1
-    print("PASS: %d figures meet the file specification%s; all negative controls caught"
-          % (len(stems), " and the drawing specification" if args.render else ""))
+    print("PASS: %d figures (+%d standalone) meet the file specification%s; all negative controls caught"
+          % (len(stems), len(STANDALONE), " and the drawing specification" if args.render else ""))
     return 0
 
 
