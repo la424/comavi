@@ -59,7 +59,7 @@ P46_CSV = REPO / "reference_outputs/isds_v1/ISDS_v1_per_variant.csv"
 DNA_JSON = REPO / "validation/dna_axis_beta1/results/dna_axis_validation_metrics.json"
 ZN_JSON = REPO / "validation/zn_pilot/results/ADR0022_adjudication_summary.json"
 
-# Spirited Away palette (colorblind-safe)
+# Colorblind-safe palette shared with the other submission figures
 INDIGO, VERMILION, TEAL = "#223354", "#C84B31", "#1F6F78"
 GOLD, PLUM, CHARCOAL, SLATE = "#D99B26", "#6B4E71", "#2B2D2F", "#A8B0B5"
 
