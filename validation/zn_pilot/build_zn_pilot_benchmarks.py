@@ -47,6 +47,14 @@ def structures_root(cli_value: "str | os.PathLike[str] | None" = None) -> pathli
     return pathlib.Path(__file__).resolve().parents[2] / "structures"
 
 
+def _rel(path: pathlib.Path) -> str:
+    """Repository-relative path for the provenance manifest (no machine-specific prefix)."""
+    try:
+        return pathlib.Path(path).resolve().relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        return pathlib.Path(path).name
+
+
 def af3_staging_dir(root: pathlib.Path) -> pathlib.Path:
     """Folder holding AF3 Server jobs/outputs for the pilot (copies of the AF3 JSON go here)."""
     return root / ZN_PILOT_SUBDIR
@@ -523,7 +531,7 @@ def build_arm1_zic3() -> tuple[pathlib.Path, dict[str, Any]]:
         w.writerows(rows)
 
     summary = {
-        "csv": str(out_csv),
+        "csv": _rel(out_csv),
         "sha256": sha256_file(out_csv),
         "n_total": len(rows),
         "n_pathogenic": sum(1 for r in rows if r["role"] == "pathogenic_control"),
@@ -702,9 +710,9 @@ def build_arm2a_domainome() -> tuple[pathlib.Path, pathlib.Path, dict[str, Any]]
         shutil.copy2(af3_json_path, staging / af3_json_path.name)
 
     summary = {
-        "csv": str(out_csv),
+        "csv": _rel(out_csv),
         "sha256": sha256_file(out_csv),
-        "af3_json": str(af3_json_path),
+        "af3_json": _rel(af3_json_path),
         "af3_json_sha256": sha256_file(af3_json_path),
         "copied_to_af3_staging_dir": (staging / af3_json_path.name).is_file(),
         "n_total": len(rows),
@@ -813,11 +821,11 @@ def build_arm2b_crystal_2ocj() -> tuple[pathlib.Path, dict[str, Any]]:
         w.writerows(rows)
 
     summary = {
-        "csv": str(out_csv),
+        "csv": _rel(out_csv),
         "sha256": sha256_file(out_csv),
-        "pdb": str(pdb_path),
+        "pdb": _rel(pdb_path),
         "pdb_sha256": pdb_sha,
-        "cif": str(cif_path),
+        "cif": _rel(cif_path),
         "cif_sha256": cif_sha,
         "n_total": len(rows),
         "n_direct_zn_ligand": sum(1 for r in rows if r["is_zn_ligand"]),

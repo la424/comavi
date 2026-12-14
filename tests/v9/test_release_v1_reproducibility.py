@@ -133,3 +133,34 @@ class ThresholdSweepRecordTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SidecarDiscoveryTests(unittest.TestCase):
+    def test_env_var_wins_then_conventional_venv_then_current_interpreter(self) -> None:
+        import os
+        import sys
+        import tempfile
+        from unittest.mock import patch
+
+        from comavi.backends import stab_ddg
+
+        src = (REPO / "src/comavi/backends/stab_ddg.py").read_text(encoding="utf-8")
+        self.assertNotIn("/Users/", src)
+        self.assertNotIn('Path.home() / "Documents"', src)
+        with tempfile.TemporaryDirectory() as tmp:
+            py = Path(tmp) / "python"
+            py.write_text("")
+            with patch.dict(os.environ, {"COMAVI_OPEN_DDG_PYTHON": str(py)}):
+                self.assertEqual(stab_ddg.discover_sidecar_python(), str(py))
+                self.assertEqual(stab_ddg.StaBddGBackend().python_executable, str(py))
+            with patch.dict(os.environ, {"COMAVI_OPEN_DDG_PYTHON": ""}), \
+                 patch.object(stab_ddg, "_sidecar_venv_candidates", return_value=[py]):
+                self.assertEqual(stab_ddg.discover_sidecar_python(), str(py))
+            with patch.dict(os.environ, {"COMAVI_OPEN_DDG_PYTHON": ""}), \
+                 patch.object(stab_ddg, "_sidecar_venv_candidates", return_value=[Path(tmp) / "missing"]):
+                self.assertEqual(stab_ddg.discover_sidecar_python(), sys.executable)
+
+    def test_zn_provenance_manifest_has_no_machine_paths(self) -> None:
+        text = (REPO / "validation/zn_pilot/benchmark_provenance_checksums.json").read_text(encoding="utf-8")
+        self.assertNotIn("/Users/", text)
+        self.assertNotIn("copied_to_desktop", text)

@@ -29,9 +29,37 @@ _AA3_TO_1: dict[str, str] = {
 }
 
 _WORKER_SCRIPT = Path(__file__).resolve().with_name("_open_ddg_worker.py")
-_DEFAULT_SIDECAR_VENV_PYTHON = (
-    Path.home() / "Documents" / "comavi-isds-release" / "venv-open-ddg" / "bin" / "python"
-)
+SIDECAR_PYTHON_ENV = "COMAVI_OPEN_DDG_PYTHON"
+SIDECAR_VENV_NAME = "venv-open-ddg"
+
+
+def _sidecar_venv_candidates() -> list[Path]:
+    """Conventional sidecar locations: a ``venv-open-ddg`` beside the checkout, or beside/inside the CWD."""
+
+    rel = Path(SIDECAR_VENV_NAME) / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    roots = [Path(__file__).resolve().parents[3].parent, Path.cwd(), Path.cwd().parent]
+    seen: list[Path] = []
+    for root in roots:
+        cand = root / rel
+        if cand not in seen:
+            seen.append(cand)
+    return seen
+
+
+def discover_sidecar_python() -> str:
+    """Python for the MIT ML sidecar: ``COMAVI_OPEN_DDG_PYTHON`` > conventional ``venv-open-ddg`` > PATH.
+
+    The PATH fallback is the interpreter running COMAVI (``sys.executable``), which is correct when
+    PyTorch is installed in the same environment (e.g. the Hugging Face Space).
+    """
+
+    env_py = os.environ.get(SIDECAR_PYTHON_ENV, "").strip()
+    if env_py and Path(env_py).expanduser().is_file():
+        return str(Path(env_py).expanduser())
+    for cand in _sidecar_venv_candidates():
+        if cand.is_file():
+            return str(cand)
+    return sys.executable
 _DEFAULT_MODELS_DIR = Path.home() / ".comavi" / "models"
 
 
@@ -285,15 +313,10 @@ class StaBddGBackend(EnergyBackend):
             else (self.models_dir / "ThermoMPNN" / "analysis" / "custom_inference.py")
         )
         chosen_py = python_bin if python_bin is not None else python_executable
-        env_py = os.environ.get("COMAVI_OPEN_DDG_PYTHON", "").strip()
         if chosen_py is not None:
             self.python_executable = str(Path(chosen_py).expanduser())
-        elif env_py and Path(env_py).expanduser().is_file():
-            self.python_executable = str(Path(env_py).expanduser())
-        elif _DEFAULT_SIDECAR_VENV_PYTHON.is_file():
-            self.python_executable = str(_DEFAULT_SIDECAR_VENV_PYTHON)
         else:
-            self.python_executable = sys.executable
+            self.python_executable = discover_sidecar_python()
         self.device = device
         self.mc_samples = int(mc_samples)
         self.seed = int(seed)
