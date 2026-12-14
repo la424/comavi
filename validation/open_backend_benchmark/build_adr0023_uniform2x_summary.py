@@ -404,6 +404,10 @@ def build():
 
     # ---- 9. Energy-cutoff sweep (appended; every key above is unchanged)
     out["threshold_sweep"] = threshold_sweep(NS, bench, engines, sil, cal, o2)
+
+    # ---- 10. Assembled-complex ablation and engine disagreements at 2.5 kcal/mol (appended; keys above unchanged)
+    out["complex_ablation_2_5"], out["detection_disagreements_2_5"] = ablation_and_disagreements(
+        NS, bench, engines, B, profiles, sil)
     return out
 
 
@@ -508,6 +512,111 @@ def threshold_sweep(NS, bench, engines, sil, cal, o2):
 
 
 P46_CSV = RO / "isds_v1" / "ISDS_v1_per_variant.csv"
+
+
+ENGINE_LABELS = {"foldx51": "FoldX 5.1", "mit_uniform2x": "MIT ML (ThermoMPNN + StaB-ddG, uniform 2x)"}
+ABLATION_TERMS = (("isolated_subunit_only", "isolated-subunit stability only", (THRESH, np.inf, np.inf)),
+                  ("all_3_terms", "isolated-subunit stability + assembled-complex stability + partner binding",
+                   (THRESH,) * 3))
+RECOVERY_CUTOFFS = (2.0, 1.5, 1.0)
+# Abstract / Results 6: FoldX 7 -> 20 of 29 detected (5 FP of 27); MIT 9 -> 16 of 29 detected, 15 localized (3 -> 4 FP).
+_MANUSCRIPT_ABLATION = {("foldx51", "isolated_subunit_only"): (7, 5, 2, 0, 2),
+                        ("foldx51", "all_3_terms"): (20, 18, 15, 13, 5),
+                        ("mit_uniform2x", "isolated_subunit_only"): (9, 6, 4, 1, 3),
+                        ("mit_uniform2x", "all_3_terms"): (16, 15, 11, 10, 4)}
+
+
+def ablation_and_disagreements(NS, bench, engines, B, profiles, sil):
+    """Isolated-subunit-only vs all-3-term detection, and the disruptive variants the engines call differently.
+
+    Detection = any term fires (|ddG| >= cutoff, either sign); localization = a fired term is one of the
+    curated terms (grade_calls semantics). Isolated-only uses the committed evaluate_method with the
+    assembled-complex and binding cutoffs set to infinity; the per-variant tallies below must reproduce it.
+    """
+    AXES, SILENT, ev = NS["AXES"], NS["SILENT"], NS["evaluate_method"]
+    p46 = pd.read_csv(P46_CSV)
+    cx = {(s_, v) for s_, v, g in zip(p46.system, p46.variant, p46.structural_ground_truth) if int(g) == 1}
+    assert len(cx) == 21
+
+    def fired(r, fn, th):
+        f = {}
+        for i, ax in enumerate(AXES):
+            vs = fn(r, ax, False)
+            if any(x >= th[i] for x in vs):
+                f[ax] = "destab"
+            elif any(x <= -th[i] for x in vs):
+                f[ax] = "stab"
+        return f
+
+    dis = [(r, exp, either) for (_, r), (exp, cls, either) in zip(B.iterrows(), profiles) if cls != SILENT]
+    assert len(dis) == 29 and len(sil) == 27
+
+    def implicated(exp, either):
+        return {a for a, d in exp.items() if d in ("destab", "stab")} | ({"fold_complex"} if either else set())
+
+    abl = collections.OrderedDict()
+    abl["definition"] = ("Disruptive variants (n = 29; 21 in multi-chain complexes) detected when any included term "
+                         "reaches |ddG| >= 2.5 kcal/mol, and localized when a fired term is a curated disrupted term; "
+                         "false positives are non-disruptive controls (n = 27) with any included term firing.")
+    for key, fn in engines.items():
+        blk = collections.OrderedDict(engine=ENGINE_LABELS[key])
+        for tkey, tlabel, th in ABLATION_TERMS:
+            e = ev(bench, method_name=key, get_axis_values_fn=fn, thresholds=th, tau_scales=(2.9, 2.9, 3.5))
+            det = att = cdet = catt = 0
+            for r, exp, either in dis:
+                f = fired(r, fn, th)
+                hit, loc = bool(f), bool(set(f) & implicated(exp, either))
+                det += hit
+                att += loc
+                if (r.system, r.variant) in cx:
+                    cdet += hit
+                    catt += loc
+            fp = sum(1 for _, r in sil.iterrows() if fired(r, fn, th))
+            assert (f"{det}/29", f"{att}/29") == (e["detection"], e["attribution"]), (key, tkey, e["detection"])
+            assert (det, att, cdet, catt, fp) == _MANUSCRIPT_ABLATION[(key, tkey)], (key, tkey, det, att, cdet, catt, fp)
+            blk[tkey] = collections.OrderedDict(
+                terms=tlabel, detected_n29=f"{det}/29", localized_n29=f"{att}/29",
+                complex_detected_n21=f"{cdet}/21", complex_localized_n21=f"{catt}/21",
+                nondisruptive_false_positives_n27=f"{fp}/27")
+        abl[key] = blk
+
+    th25 = (THRESH,) * 3
+
+    def energies(r, fn):
+        return {ax: [r6(v) for v in fn(r, ax, False)] for ax in AXES}
+
+    rows = []
+    for r, exp, either in dis:
+        f_fx, f_ml = fired(r, engines["foldx51"], th25), fired(r, engines["mit_uniform2x"], th25)
+        if bool(f_fx) == bool(f_ml):
+            continue
+        imp = implicated(exp, either)
+        missed_by = "mit_uniform2x" if f_fx else "foldx51"
+        fn_m = engines[missed_by]
+        rec_cut, rec_calls = None, None
+        for c in RECOVERY_CUTOFFS:
+            fc = fired(r, fn_m, (c,) * 3)
+            if fc:
+                rec_cut, rec_calls = c, fc
+                break
+        vals_m = [abs(v) for ax in AXES for v in fn_m(r, ax, False)]
+        rows.append(collections.OrderedDict(
+            gene=str(r.gene), variant=str(r.variant), system=str(r.system),
+            multi_chain_complex=(r.system, r.variant) in cx,
+            curated_terms={a: d for a, d in exp.items() if d in ("destab", "stab")},
+            curated_either_assembled_or_binding=bool(either),
+            detected_by="foldx51" if f_fx else "mit_uniform2x",
+            calls_2_5={"foldx51": f_fx, "mit_uniform2x": f_ml},
+            localized_2_5={"foldx51": bool(set(f_fx) & imp), "mit_uniform2x": bool(set(f_ml) & imp)},
+            ddg_kcal_mol={"foldx51": energies(r, engines["foldx51"]),
+                          "mit_uniform2x": energies(r, engines["mit_uniform2x"])},
+            missed_engine_max_abs_ddg=r6(max(vals_m)) if vals_m else None,
+            missed_engine_first_recovery_cutoff=rec_cut,
+            missed_engine_calls_at_recovery=rec_calls,
+        ))
+    n_fx = sum(x["detected_by"] == "foldx51" for x in rows)
+    assert (len(rows), n_fx) == (8, 6), (len(rows), n_fx)
+    return abl, rows
 ADR24_JSON = REPO / "validation" / "isds_v2" / "results" / "ADR0024_evaluation_summary.json"
 # Protein-level overlap found by sequence/name screening of the training splits (no PDB-ID overlap):
 #   CALM1  - MegaScale train 2RRT, 97% identical calmodulin domain (ThermoMPNN; StaB-ddG folding uses the same split)

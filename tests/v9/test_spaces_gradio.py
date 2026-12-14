@@ -7,6 +7,7 @@ checks that none of the internal terms in ``JARGON_TERMS`` reach the screen.
 from __future__ import annotations
 
 import importlib.util
+import re
 import sys
 import types
 import unittest
@@ -74,7 +75,7 @@ def _fake_gradio(rec: _Recorder) -> types.ModuleType:
         def launch(self, *a, **k):
             return None
 
-    for name in ("Blocks", "Tabs", "Tab", "Row", "Column", "Markdown", "Button", "Radio", "Textbox", "File",
+    for name in ("Blocks", "Tabs", "Tab", "Row", "Column", "Markdown", "Button", "Radio", "Slider", "Textbox", "File",
                  "Checkbox", "Dropdown", "Dataframe", "HTML", "CheckboxGroup", "State", "Accordion"):
         setattr(gr, name, type(name, (_Component,), {}))
     gr.update = lambda **kw: kw
@@ -87,18 +88,21 @@ class SpaceCutoffTests(unittest.TestCase):
         warnings.filterwarnings("ignore")
         cls.app = _load_app()
 
-    def test_presets_and_label_parsing(self) -> None:
+    SLIDER_VALUES = (1.0, 1.5, 2.0, 2.5, 3.0, 3.5)
+
+    def test_slider_range_modes_and_parsing(self) -> None:
+        app = self.app
+        self.assertEqual((app.CUTOFF_MIN_KCAL, app.CUTOFF_MAX_KCAL, app.CUTOFF_STEP_KCAL), (1.0, 3.5, 0.5))
+        self.assertEqual(app.CUTOFF_DEFAULT_KCAL, 2.5)
+        self.assertEqual(app.CUTOFF_DEFAULT_KCAL, app.DEFAULT_ENERGY_CUTOFF_KCAL)
+        self.assertEqual(tuple(v for v, _ in app.CUTOFF_MODES), self.SLIDER_VALUES)
         self.assertEqual(
-            [label for label, _ in self.app.CUTOFF_PRESETS],
-            [
-                "1.0 kcal/mol — Exploratory",
-                "2.5 kcal/mol — Balanced (recommended)",
-                "3.0 kcal/mol — High confidence",
-            ],
+            [app.cutoff_mode_name(v) for v in self.SLIDER_VALUES],
+            ["Exploratory", "Moderate", "Moderate", "Balanced (default)", "High confidence", "Stringent"],
         )
-        self.assertEqual(self.app.CUTOFF_DEFAULT_LABEL, "2.5 kcal/mol — Balanced (recommended)")
-        for label, value in self.app.CUTOFF_PRESETS:
-            self.assertEqual(self.app.cutoff_from_label(label), value)
+        for value in self.SLIDER_VALUES:
+            self.assertEqual(app.cutoff_from_label(value), value)
+            self.assertEqual(app.cutoff_from_label("%.1f kcal/mol" % value), value)
         self.assertEqual(self.app.cutoff_from_label(None), 2.5)
         self.assertEqual(self.app.cutoff_from_label(3.0), 3.0)
         with self.assertRaises(ValueError):
@@ -114,15 +118,37 @@ class SpaceCutoffTests(unittest.TestCase):
 
         demo = self.app.load_gradio_demo("barnase_barstar_1brs_multimer")
         with patch.object(self.app, "run_multimer_triage_for_ui", side_effect=spy):
-            for label, value in self.app.CUTOFF_PRESETS:
+            for value in self.SLIDER_VALUES:
                 out = self.app._run_tab1_cpu_handler(
                     demo["mode"], None, demo["structure_path"], "", demo["gene"], "H102L, K27A",
-                    "A", ["D"], False, label,
+                    "A", ["D"], False, value,
                 )
                 run_result = out[5]
                 self.assertEqual(run_result["energy_cutoff_kcal"], value)
                 Path(out[2]).unlink(missing_ok=True)
-        self.assertEqual(seen, [1.0, 2.5, 3.0])
+        self.assertEqual(seen, list(self.SLIDER_VALUES))
+
+    def test_slider_value_reaches_multimer_run_config(self) -> None:
+        """The float chosen on the slider is the MultimerRunConfig.energy_cutoff_kcal used for the run."""
+        import comavi.multimer.pipeline as pipeline
+
+        configs = []
+        real_init = pipeline.MultimerRunConfig.__init__
+
+        def spy_init(obj, *args, **kwargs):
+            real_init(obj, *args, **kwargs)
+            configs.append(obj.energy_cutoff_kcal)
+
+        demo = self.app.load_gradio_demo("barnase_barstar_1brs_multimer")
+        with patch.object(pipeline.MultimerRunConfig, "__init__", spy_init):
+            for value in (1.5, 2.0, 2.5, 3.0, 3.5):
+                out = self.app._run_tab1_cpu_handler(
+                    demo["mode"], None, demo["structure_path"], "", demo["gene"], "H102L, K27A",
+                    "A", ["D"], False, value,
+                )
+                Path(out[2]).unlink(missing_ok=True)
+        self.assertEqual(configs, [1.5, 2.0, 2.5, 3.0, 3.5])
+        self.assertTrue(all(isinstance(c, float) for c in configs))
 
     def test_single_chain_stability_call_follows_cutoff_and_csv_keeps_provenance(self) -> None:
         self.assertEqual(self.app.stability_call(1.2, 1.0), "Destabilizes fold")
@@ -175,9 +201,9 @@ class SpacePlainLanguageTests(unittest.TestCase):
             "Predict stability & binding energies (MIT ML models, GPU)",
             "Load example: p53 DNA-binding domain (2OCJ, single chain with Zn²⁺)",
             "Load example: Barnase–Barstar (1BRS, two-chain complex)",
-            "1.0 kcal/mol — Exploratory",
-            "2.5 kcal/mol — Balanced (recommended)",
-            "3.0 kcal/mol — High confidence",
+            "Energy cutoff (kcal/mol)",
+            "1.0 Exploratory · 1.5–2.0 Moderate · 2.5 Balanced (default) · 3.0 High confidence · 3.5 Stringent. "
+            "Applies to mechanism calls only; priority scores are cutoff-free.",
         ):
             self.assertIn(expected, s)
         joined = "\n".join(s)
@@ -192,11 +218,24 @@ class SpacePlainLanguageTests(unittest.TestCase):
         ):
             self.assertIn(phrase, joined)
 
-    def test_cutoff_selector_is_a_radio_with_info(self) -> None:
-        radios = [kw for kind, kw in self.rec.components if kind == "Radio" and "1.0 kcal/mol — Exploratory" in kw.get("choices", [])]
-        self.assertEqual(len(radios), 1)
-        self.assertEqual(radios[0]["value"], "2.5 kcal/mol — Balanced (recommended)")
-        self.assertTrue(radios[0]["info"].count(".") == 1, "explanation should be one sentence")
+    def test_cutoff_selector_is_a_slider_with_info(self) -> None:
+        sliders = [kw for kind, kw in self.rec.components if kind == "Slider"]
+        self.assertEqual(len(sliders), 1)
+        sl = sliders[0]
+        self.assertEqual((sl["minimum"], sl["maximum"], sl["step"], sl["value"]), (1.0, 3.5, 0.5, 2.5))
+        self.assertEqual(sl["label"], "Energy cutoff (kcal/mol)")
+        self.assertIn("2.5 Balanced (default)", sl["info"])
+        self.assertIn("priority scores are cutoff-free", sl["info"])
+        radios = [kw for kind, kw in self.rec.components
+                  if kind == "Radio" and any("kcal/mol" in str(c) for c in kw.get("choices", []))]
+        self.assertEqual(radios, [], "the old 3-preset cutoff radio must be gone")
+
+    def test_no_tier_preset_wording_in_space_package_or_readme(self) -> None:
+        root = Path(__file__).resolve().parents[2]
+        paths = [root / "deploy/spaces_gradio/app.py", root / "README.md", *sorted((root / "src/comavi").rglob("*.py"))]
+        hits = [str(p.relative_to(root)) for p in paths
+                if re.search(r"(?i)\b(?:3|three)-tier\b", p.read_text(encoding="utf-8"))]
+        self.assertEqual(hits, [])
 
     def test_no_internal_jargon_in_rendered_labels(self) -> None:
         self._assert_plain(self.rec.strings, "build_demo() components")

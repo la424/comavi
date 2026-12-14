@@ -1,6 +1,6 @@
 # Historical archives and companion studies
 
-The `v1.0.0` release of this repository covers **Paper 1** (the COMAVI
+The `v1.0.x` releases of this repository (latest `v1.0.2`; first `v1.0.0`) cover **Paper 1** (the COMAVI
 structural-disruption benchmark and the open MIT ML engines). Two read-only
 references preserve everything that was intentionally left out of it.
 

@@ -26,9 +26,9 @@ models **ThermoMPNN** (Dieckhaus et al., *PNAS* 2024) and **StaB-ddG** (Deng et 
   kcal/mol) — **isolated-subunit stability**, **assembled-complex stability** and **partner
   binding** — plus a **priority score (0–1, ISDS-v2)** that ranks the overall likelihood of
   structural disruption. It is not a pathogenicity probability.
-- **Choose an energy cutoff** for disruption calls: `1.0 kcal/mol — Exploratory`,
-  `2.5 kcal/mol — Balanced (recommended)` or `3.0 kcal/mol — High confidence`. Priority scores do
-  not depend on the cutoff.
+- **Choose an energy cutoff** for disruption calls with the slider (1.0–3.5 kcal/mol in 0.5 kcal/mol
+  steps): 1.0 Exploratory · 1.5–2.0 Moderate · **2.5 Balanced (default)** · 3.0 High confidence ·
+  3.5 Stringent. Priority scores do not depend on the cutoff.
 - **Try the examples:** p53 DNA-binding domain (2OCJ, single chain with Zn²⁺) and Barnase–Barstar
   (1BRS, two-chain complex). Combine runs into one row per variant and download CSV or Markdown.
 
@@ -53,7 +53,7 @@ comavi ui
 
 1. Export the standalone Space bundle from the `comavi` repository:
    ```bash
-   bash deploy/spaces_gradio/export_hf_gradio_space.sh --out /tmp/comavi-hf-gradio-space --ref v1.0.0
+   bash deploy/spaces_gradio/export_hf_gradio_space.sh --out /tmp/comavi-hf-gradio-space --ref v1.0.2
    ```
 2. Push `/tmp/comavi-hf-gradio-space` (`README.md`, `app.py`, `requirements.txt`) to a Hugging Face
    Space configured with the **Gradio** SDK and **ZeroGPU** (`zero-a10g`) hardware.

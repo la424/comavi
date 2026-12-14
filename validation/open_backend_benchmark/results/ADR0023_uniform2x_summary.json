@@ -784,5 +784,447 @@
         "abs_residual_q95_kcal_mol": 3.131673
       }
     }
-  }
+  },
+  "complex_ablation_2_5": {
+    "definition": "Disruptive variants (n = 29; 21 in multi-chain complexes) detected when any included term reaches |ddG| >= 2.5 kcal/mol, and localized when a fired term is a curated disrupted term; false positives are non-disruptive controls (n = 27) with any included term firing.",
+    "foldx51": {
+      "engine": "FoldX 5.1",
+      "isolated_subunit_only": {
+        "terms": "isolated-subunit stability only",
+        "detected_n29": "7/29",
+        "localized_n29": "5/29",
+        "complex_detected_n21": "2/21",
+        "complex_localized_n21": "0/21",
+        "nondisruptive_false_positives_n27": "2/27"
+      },
+      "all_3_terms": {
+        "terms": "isolated-subunit stability + assembled-complex stability + partner binding",
+        "detected_n29": "20/29",
+        "localized_n29": "18/29",
+        "complex_detected_n21": "15/21",
+        "complex_localized_n21": "13/21",
+        "nondisruptive_false_positives_n27": "5/27"
+      }
+    },
+    "mit_uniform2x": {
+      "engine": "MIT ML (ThermoMPNN + StaB-ddG, uniform 2x)",
+      "isolated_subunit_only": {
+        "terms": "isolated-subunit stability only",
+        "detected_n29": "9/29",
+        "localized_n29": "6/29",
+        "complex_detected_n21": "4/21",
+        "complex_localized_n21": "1/21",
+        "nondisruptive_false_positives_n27": "3/27"
+      },
+      "all_3_terms": {
+        "terms": "isolated-subunit stability + assembled-complex stability + partner binding",
+        "detected_n29": "16/29",
+        "localized_n29": "15/29",
+        "complex_detected_n21": "11/21",
+        "complex_localized_n21": "10/21",
+        "nondisruptive_false_positives_n27": "4/27"
+      }
+    }
+  },
+  "detection_disagreements_2_5": [
+    {
+      "gene": "brca1",
+      "variant": "V11G",
+      "system": "brca1_bard1",
+      "multi_chain_complex": true,
+      "curated_terms": {
+        "binding": "destab"
+      },
+      "curated_either_assembled_or_binding": true,
+      "detected_by": "foldx51",
+      "calls_2_5": {
+        "foldx51": {
+          "fold_complex": "destab"
+        },
+        "mit_uniform2x": {}
+      },
+      "localized_2_5": {
+        "foldx51": true,
+        "mit_uniform2x": false
+      },
+      "ddg_kcal_mol": {
+        "foldx51": {
+          "monomer": [
+            1.4503
+          ],
+          "fold_complex": [
+            3.2927
+          ],
+          "binding": [
+            2.3057
+          ]
+        },
+        "mit_uniform2x": {
+          "monomer": [
+            2.449453
+          ],
+          "fold_complex": [
+            2.015765
+          ],
+          "binding": [
+            0.290063
+          ]
+        }
+      },
+      "missed_engine_max_abs_ddg": 2.449453,
+      "missed_engine_first_recovery_cutoff": 2.0,
+      "missed_engine_calls_at_recovery": {
+        "monomer": "destab",
+        "fold_complex": "destab"
+      }
+    },
+    {
+      "gene": "mlh1",
+      "variant": "R755W",
+      "system": "mlh1_pms2",
+      "multi_chain_complex": true,
+      "curated_terms": {
+        "fold_complex": "destab",
+        "monomer": "destab"
+      },
+      "curated_either_assembled_or_binding": false,
+      "detected_by": "foldx51",
+      "calls_2_5": {
+        "foldx51": {
+          "binding": "stab"
+        },
+        "mit_uniform2x": {}
+      },
+      "localized_2_5": {
+        "foldx51": false,
+        "mit_uniform2x": false
+      },
+      "ddg_kcal_mol": {
+        "foldx51": {
+          "monomer": [
+            0.9673
+          ],
+          "fold_complex": [
+            -0.9432
+          ],
+          "binding": [
+            -9.6643
+          ]
+        },
+        "mit_uniform2x": {
+          "monomer": [
+            0.246642
+          ],
+          "fold_complex": [
+            1.160376
+          ],
+          "binding": [
+            2.291565
+          ]
+        }
+      },
+      "missed_engine_max_abs_ddg": 2.291565,
+      "missed_engine_first_recovery_cutoff": 2.0,
+      "missed_engine_calls_at_recovery": {
+        "binding": "destab"
+      }
+    },
+    {
+      "gene": "hbb",
+      "variant": "W37Y",
+      "system": "hemoglobin_tetramer",
+      "multi_chain_complex": true,
+      "curated_terms": {
+        "binding": "destab",
+        "fold_complex": "destab"
+      },
+      "curated_either_assembled_or_binding": false,
+      "detected_by": "foldx51",
+      "calls_2_5": {
+        "foldx51": {
+          "fold_complex": "destab"
+        },
+        "mit_uniform2x": {}
+      },
+      "localized_2_5": {
+        "foldx51": true,
+        "mit_uniform2x": false
+      },
+      "ddg_kcal_mol": {
+        "foldx51": {
+          "monomer": [
+            0.2176
+          ],
+          "fold_complex": [
+            2.8501,
+            2.8501,
+            2.8501
+          ],
+          "binding": [
+            -0.03,
+            1.5986,
+            0.0
+          ]
+        },
+        "mit_uniform2x": {
+          "monomer": [
+            -0.076763
+          ],
+          "fold_complex": [
+            -0.914868
+          ],
+          "binding": [
+            -0.197815,
+            -1.778583,
+            -0.080896
+          ]
+        }
+      },
+      "missed_engine_max_abs_ddg": 1.778583,
+      "missed_engine_first_recovery_cutoff": 1.5,
+      "missed_engine_calls_at_recovery": {
+        "binding": "stab"
+      }
+    },
+    {
+      "gene": "hbb",
+      "variant": "N102T",
+      "system": "hemoglobin_tetramer",
+      "multi_chain_complex": true,
+      "curated_terms": {
+        "binding": "destab",
+        "fold_complex": "destab"
+      },
+      "curated_either_assembled_or_binding": false,
+      "detected_by": "mit_uniform2x",
+      "calls_2_5": {
+        "foldx51": {},
+        "mit_uniform2x": {
+          "fold_complex": "destab",
+          "binding": "destab"
+        }
+      },
+      "localized_2_5": {
+        "foldx51": false,
+        "mit_uniform2x": true
+      },
+      "ddg_kcal_mol": {
+        "foldx51": {
+          "monomer": [
+            -0.7689
+          ],
+          "fold_complex": [
+            -0.4251,
+            -0.4251,
+            -0.4251
+          ],
+          "binding": [
+            0.0001,
+            -0.1374,
+            0.0001
+          ]
+        },
+        "mit_uniform2x": {
+          "monomer": [
+            -0.50062
+          ],
+          "fold_complex": [
+            4.709888
+          ],
+          "binding": [
+            0.147272,
+            2.617072,
+            0.122653
+          ]
+        }
+      },
+      "missed_engine_max_abs_ddg": 0.7689,
+      "missed_engine_first_recovery_cutoff": null,
+      "missed_engine_calls_at_recovery": null
+    },
+    {
+      "gene": "brca1",
+      "variant": "V1665M",
+      "system": "brca1_brct",
+      "multi_chain_complex": false,
+      "curated_terms": {
+        "monomer": "destab"
+      },
+      "curated_either_assembled_or_binding": false,
+      "detected_by": "foldx51",
+      "calls_2_5": {
+        "foldx51": {
+          "monomer": "destab"
+        },
+        "mit_uniform2x": {}
+      },
+      "localized_2_5": {
+        "foldx51": true,
+        "mit_uniform2x": false
+      },
+      "ddg_kcal_mol": {
+        "foldx51": {
+          "monomer": [
+            2.979
+          ],
+          "fold_complex": [],
+          "binding": []
+        },
+        "mit_uniform2x": {
+          "monomer": [
+            1.794843
+          ],
+          "fold_complex": [],
+          "binding": []
+        }
+      },
+      "missed_engine_max_abs_ddg": 1.794843,
+      "missed_engine_first_recovery_cutoff": 1.5,
+      "missed_engine_calls_at_recovery": {
+        "monomer": "destab"
+      }
+    },
+    {
+      "gene": "brca1",
+      "variant": "L1664P",
+      "system": "brca1_brct",
+      "multi_chain_complex": false,
+      "curated_terms": {
+        "monomer": "destab"
+      },
+      "curated_either_assembled_or_binding": false,
+      "detected_by": "mit_uniform2x",
+      "calls_2_5": {
+        "foldx51": {},
+        "mit_uniform2x": {
+          "monomer": "destab"
+        }
+      },
+      "localized_2_5": {
+        "foldx51": false,
+        "mit_uniform2x": true
+      },
+      "ddg_kcal_mol": {
+        "foldx51": {
+          "monomer": [
+            0.5333
+          ],
+          "fold_complex": [],
+          "binding": []
+        },
+        "mit_uniform2x": {
+          "monomer": [
+            5.238353
+          ],
+          "fold_complex": [],
+          "binding": []
+        }
+      },
+      "missed_engine_max_abs_ddg": 0.5333,
+      "missed_engine_first_recovery_cutoff": null,
+      "missed_engine_calls_at_recovery": null
+    },
+    {
+      "gene": "cfh",
+      "variant": "R78G",
+      "system": "cfh_c3b",
+      "multi_chain_complex": true,
+      "curated_terms": {
+        "binding": "destab"
+      },
+      "curated_either_assembled_or_binding": false,
+      "detected_by": "foldx51",
+      "calls_2_5": {
+        "foldx51": {
+          "fold_complex": "destab",
+          "binding": "destab"
+        },
+        "mit_uniform2x": {}
+      },
+      "localized_2_5": {
+        "foldx51": true,
+        "mit_uniform2x": false
+      },
+      "ddg_kcal_mol": {
+        "foldx51": {
+          "monomer": [
+            0.9297
+          ],
+          "fold_complex": [
+            4.8753
+          ],
+          "binding": [
+            6.1211
+          ]
+        },
+        "mit_uniform2x": {
+          "monomer": [
+            1.170739
+          ],
+          "fold_complex": [
+            1.83794
+          ],
+          "binding": [
+            2.060907
+          ]
+        }
+      },
+      "missed_engine_max_abs_ddg": 2.060907,
+      "missed_engine_first_recovery_cutoff": 2.0,
+      "missed_engine_calls_at_recovery": {
+        "binding": "destab"
+      }
+    },
+    {
+      "gene": "vwf",
+      "variant": "R1334Q",
+      "system": "vwf_gpiba",
+      "multi_chain_complex": true,
+      "curated_terms": {
+        "binding": "destab"
+      },
+      "curated_either_assembled_or_binding": false,
+      "detected_by": "foldx51",
+      "calls_2_5": {
+        "foldx51": {
+          "fold_complex": "destab",
+          "binding": "destab"
+        },
+        "mit_uniform2x": {}
+      },
+      "localized_2_5": {
+        "foldx51": true,
+        "mit_uniform2x": false
+      },
+      "ddg_kcal_mol": {
+        "foldx51": {
+          "monomer": [
+            0.0051
+          ],
+          "fold_complex": [
+            4.7285
+          ],
+          "binding": [
+            4.1078
+          ]
+        },
+        "mit_uniform2x": {
+          "monomer": [
+            0.378638
+          ],
+          "fold_complex": [
+            0.841187
+          ],
+          "binding": [
+            2.249084
+          ]
+        }
+      },
+      "missed_engine_max_abs_ddg": 2.249084,
+      "missed_engine_first_recovery_cutoff": 2.0,
+      "missed_engine_calls_at_recovery": {
+        "binding": "destab"
+      }
+    }
+  ]
 }

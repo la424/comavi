@@ -64,6 +64,8 @@ INDIGO, VERMILION, TEAL = "#223354", "#C84B31", "#1F6F78"
 GOLD, PLUM, CHARCOAL, SLATE = "#D99B26", "#6B4E71", "#2B2D2F", "#A8B0B5"
 
 W_IN, H_IN = 7.4, 6.2
+# Rendered text must not carry internal record names or a second metric name (the paper uses "ROC AUC").
+FORBIDDEN_TEXT = ("ADR", "AUROC", "AM39")
 WHITE = dict(boxstyle="square,pad=0.08", facecolor="white", edgecolor="none")
 
 
@@ -105,7 +107,7 @@ def panel_a_data():
          sa["mit_uniform2x"]["value"], sa["mit_uniform2x"]["ci95_exact"], sa["paired_permutation_p"]),
         ("Specificity\n(n = 27)", sp["foldx51"]["value"], sp["foldx51"]["ci95_exact"],
          sp["mit_uniform2x"]["value"], sp["mit_uniform2x"]["ci95_exact"], sp["paired_permutation_p"]),
-        ("AM39\nmax |ΔΔG|\n(n = 39)", am["foldx51"]["value"], am["foldx51"]["ci95_cluster"],
+        ("Pathogenicity\nmax |ΔΔG|\n(n = 39)", am["foldx51"]["value"], am["foldx51"]["ci95_cluster"],
          am["mit_uniform2x"]["value"], am["mit_uniform2x"]["ci95_cluster"], am["paired_permutation_p"]),
         ("Complex\npriority\n(n = 46)", a24["FoldX_ISDS_v1"]["p46"]["auroc"], a24["FoldX_ISDS_v1"]["p46"]["ci95"],
          a24["V2-Primary"]["p46"]["auroc"], a24["V2-Primary"]["p46"]["ci95"], a24["V2-Primary"]["p46"]["perm_p_vs_foldx"]),
@@ -227,7 +229,7 @@ def draw_b(ax, m, y, k618, st):
     ax.legend(handles=handles, loc="lower right", bbox_to_anchor=(1.045, 0.0), frameon=True, edgecolor=SLATE,
               handlelength=1.0, handletextpad=0.35, labelspacing=0.2, borderpad=0.25,
               borderaxespad=0.0).get_frame().set_linewidth(0.6)
-    ax.text(0.03, 0.97, "ρ = %.3f\nAUROC %.3f vs %.3f\np = %.3f" % (st["rho"], st["auc_v2"], st["auc_v1"], st["p"]),
+    ax.text(0.03, 0.97, "ρ = %.3f\nROC AUC %.3f vs %.3f\np = %.3f" % (st["rho"], st["auc_v2"], st["auc_v1"], st["p"]),
             transform=ax.transAxes, ha="left", va="top", fontsize=8, color=CHARCOAL, linespacing=1.25,
             bbox=dict(boxstyle="square,pad=0.35", facecolor="white", edgecolor=SLATE, linewidth=0.6))
 
@@ -277,7 +279,7 @@ def draw_c(ax, c):
     ax.set_ylim(-0.1, 7.2)
     ax.set_xlim(0.40, 1.00)
     ax.set_xticks(np.arange(0.4, 1.001, 0.1))
-    ax.set_xlabel("AUROC")
+    ax.set_xlabel("ROC AUC")
     ax.spines["left"].set_visible(False)
     handles = [Line2D([], [], ls="none", marker="o", ms=5, color=SLATE, label="Baseline (DNA contacts; Zn removed)"),
                Line2D([], [], ls="none", marker="o", ms=5, mfc="white", mec=PLUM, mew=1.2, label="FoldX DNA (non-Ala)"),
@@ -311,8 +313,8 @@ def make():
 def build():
     fig = make()
     bad = msf.spec_violations(fig)
-    bad += ["internal record label in rendered text: %r" % t.get_text()
-            for t in msf.texts_of(fig) if "ADR" in t.get_text()]
+    bad += ["internal label or non-standard metric name in rendered text: %r" % t.get_text()
+            for t in msf.texts_of(fig) if any(term in t.get_text() for term in FORBIDDEN_TEXT)]
     if bad:
         plt.close(fig)
         raise SystemExit("Fig8 violates the figure specification:\n  " + "\n  ".join(bad))

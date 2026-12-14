@@ -27,8 +27,9 @@ MIT ML models (ISDS-v2) and cutoffs
   dna_axis_locked_inputs  run_locked_analysis.py --verify-only: DNA-axis inputs and locked script hashes
 Figures and supporting text
   fig8_determinism        make_fig8_generalizability_boundaries.py --check: Fig 8 rebuilds byte for byte
-  submission_figures      figures/submission/SHA256SUMS.txt matches every Fig 1-8 / S1-S4 file
-  s4_text_builds          docs/manuscript/si/S4_Text_builder.py builds S4 Text (Tables A-F, cutoff sweep,
+  s5_fig_determinism      make_s5_cutoff_sweep.py --check: S5 Fig (cutoff sweep) rebuilds byte for byte
+  submission_figures      figures/submission/SHA256SUMS.txt matches every Fig 1-8 / S1-S5 file
+  s4_text_builds          docs/manuscript/si/S4_Text_builder.py builds S4 Text (Tables A-G, cutoff sweep,
                           pinned checkpoints, Zenodo DOIs) from committed records
 
 Exit status is 0 only when every selected check passes.
@@ -99,12 +100,12 @@ def _figure_checksums() -> tuple[bool, str]:
         path = folder / name.strip()
         if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
             bad.append(name.strip())
-    needed = {f"Fig{i}.tif" for i in range(1, 9)} | {f"S{i}_Fig.tif" for i in range(1, 5)}
+    needed = {f"Fig{i}.tif" for i in range(1, 9)} | {f"S{i}_Fig.tif" for i in range(1, 6)}
     listed = {ln.split(maxsplit=1)[1].strip() for ln in (folder / "SHA256SUMS.txt").read_text().splitlines() if ln.strip()}
     missing = sorted(needed - listed)
     if bad or missing:
         return False, f"mismatch: {bad}; not listed: {missing}"
-    return True, f"{n} files match SHA256SUMS.txt (Fig 1-8, S1-S4 TIFF + PNG)"
+    return True, f"{n} files match SHA256SUMS.txt (Fig 1-8, S1-S5 TIFF + PNG)"
 
 
 def _s4_builds() -> tuple[bool, str]:
@@ -115,7 +116,7 @@ def _s4_builds() -> tuple[bool, str]:
         )
         if proc.returncode != 0 or not out.is_file():
             return False, (proc.stderr.strip().splitlines() or ["builder failed"])[-1][:160]
-        # the built document must carry Tables A-F in order and every pinned value it is built from
+        # the built document must carry Tables A-G in order and every pinned value it is built from
         paras = [re.sub(r"<[^>]+>", "", x) for x in
                  zipfile.ZipFile(out).read("word/document.xml").decode("utf-8").split("</w:p>")]
         text = "\n".join(paras)
@@ -125,10 +126,10 @@ def _s4_builds() -> tuple[bool, str]:
         caps = [m.group(1) for m in (re.match(r"Table ([A-Z])\. ", x) for x in paras) if m]
         missing = [v for v in pins + sorted(set(dois)) + ["Operating-point cutoff sweep", "Pinned model checkpoints"]
                    if v not in text]
-        if caps != list("ABCDEF") or len(pins) != 5 or len(set(dois)) < 2 or missing:
+        if caps != list("ABCDEFG") or len(pins) != 5 or len(set(dois)) < 2 or missing:
             return False, f"S4_Text.docx content check failed: tables {caps}, {len(pins)} pins, missing {missing[:3]}"
         return True, (f"built S4_Text.docx ({out.stat().st_size} bytes, sha256 "
-                      f"{hashlib.sha256(out.read_bytes()).hexdigest()[:12]}; Tables A-F, {len(pins)} pins, "
+                      f"{hashlib.sha256(out.read_bytes()).hexdigest()[:12]}; Tables A-G, {len(pins)} pins, "
                       f"{len(set(dois))} DOIs)")
 
 
@@ -157,6 +158,8 @@ CHECKS: list[Check] = [
           _cmd("validation/dna_axis_beta1/run_locked_analysis.py", "--verify-only", must_contain="PASS")),
     Check("fig8_determinism", "Figures and supporting text",
           _cmd("figures/submission/make_fig8_generalizability_boundaries.py", "--check", must_contain="PASS")),
+    Check("s5_fig_determinism", "Figures and supporting text",
+          _cmd("figures/submission/make_s5_cutoff_sweep.py", "--check", must_contain="PASS")),
     Check("submission_figures", "Figures and supporting text", _figure_checksums),
     Check("s4_text_builds", "Figures and supporting text", _s4_builds),
 ]

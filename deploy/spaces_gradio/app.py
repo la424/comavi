@@ -89,12 +89,22 @@ AXIS_ISOLATED = "Isolated-subunit stability"
 AXIS_ASSEMBLED = "Assembled-complex stability"
 AXIS_BINDING = "Partner binding"
 
-CUTOFF_PRESETS: tuple[tuple[str, float], ...] = (
-    ("1.0 kcal/mol — Exploratory", 1.0),
-    ("2.5 kcal/mol — Balanced (recommended)", 2.5),
-    ("3.0 kcal/mol — High confidence", 3.0),
+# Energy-cutoff slider: any 0.5 kcal/mol step from 1.0 to 3.5, default 2.5 (the benchmark reference).
+CUTOFF_MIN_KCAL, CUTOFF_MAX_KCAL, CUTOFF_STEP_KCAL = 1.0, 3.5, 0.5
+CUTOFF_DEFAULT_KCAL = float(DEFAULT_ENERGY_CUTOFF_KCAL)
+CUTOFF_MODES: tuple[tuple[float, str], ...] = (
+    (1.0, "Exploratory"),
+    (1.5, "Moderate"),
+    (2.0, "Moderate"),
+    (2.5, "Balanced (default)"),
+    (3.0, "High confidence"),
+    (3.5, "Stringent"),
 )
-CUTOFF_DEFAULT_LABEL = CUTOFF_PRESETS[1][0]
+CUTOFF_LABEL = "Energy cutoff (kcal/mol)"
+CUTOFF_INFO = (
+    "1.0 Exploratory · 1.5–2.0 Moderate · 2.5 Balanced (default) · 3.0 High confidence · 3.5 Stringent. "
+    "Applies to mechanism calls only; priority scores are cutoff-free."
+)
 CUTOFF_HELP = (
     "The energy cutoff sets how large a predicted change in stability or binding (|ΔΔG|) must be before "
     "it is called a disruption; priority scores do not depend on it."
@@ -199,15 +209,21 @@ def plain_text(text: Any) -> str:
     return out.strip()
 
 
+def cutoff_mode_name(cutoff_kcal: float) -> str:
+    """Plain-language operating mode for a slider value (e.g. 2.5 -> 'Balanced (default)')."""
+
+    for value, name in CUTOFF_MODES:
+        if abs(float(cutoff_kcal) - value) < 1e-9:
+            return name
+    return "Custom"
+
+
 def cutoff_from_label(label: str | float | None) -> float:
-    """Map a preset label (or a number) to a validated cutoff in kcal/mol."""
+    """Return the slider value (or a numeric string such as '2.0 kcal/mol') as a validated cutoff in kcal/mol."""
 
     if label is None or (isinstance(label, str) and not label.strip()):
         return DEFAULT_ENERGY_CUTOFF_KCAL
     if isinstance(label, str):
-        for text, value in CUTOFF_PRESETS:
-            if label == text:
-                return value
         match = re.match(r"\s*([0-9]*\.?[0-9]+)", label)
         if not match:
             raise ValueError(f"Unrecognized energy cutoff: {label!r}")
@@ -578,7 +594,9 @@ def _format_tab1_summary_md(run_res: dict[str, Any]) -> str:
         lines.append(f"- **Structure source:** {plain_text(run_res['fetch_note'])}")
 
     if backend != "geometry_only" and cutoff is not None:
-        lines.append(f"- **Energy cutoff for disruption calls:** {float(cutoff):g} kcal/mol")
+        lines.append(
+            f"- **Energy cutoff for disruption calls:** {float(cutoff):g} kcal/mol — {cutoff_mode_name(cutoff)}"
+        )
 
     if run_res.get("isds_v2_eligible"):
         max_v2 = run_res.get("max_isds_v2")
@@ -874,8 +892,11 @@ ABOUT_MD = (
     f"**{AXIS_BINDING}** between the mutated protein and each partner. A change at or above the energy cutoff "
     "is called a disruption. "
     f"{PRIORITY_HELP}\n\n"
-    "**Choosing an energy cutoff:** 1.0 kcal/mol flags more variants for exploratory screens; 2.5 kcal/mol is the "
-    "balanced reference used in the benchmark; 3.0 kcal/mol keeps only stronger, higher-confidence calls.\n\n"
+    "**Choosing an energy cutoff:** the slider sets any cutoff from 1.0 to 3.5 kcal/mol in 0.5 kcal/mol steps. "
+    "1.0 kcal/mol flags more variants for exploratory screens; 1.5–2.0 kcal/mol is moderate; 2.5 kcal/mol (the "
+    "default) is the balanced reference used in the benchmark; 3.0 kcal/mol keeps only stronger, higher-confidence "
+    "calls; 3.5 kcal/mol is the most stringent. "
+    f"{CUTOFF_HELP}\n\n"
     f"{METAL_HELP} For protein–DNA complexes, DNA chains are shown but not scored as protein partners.\n\n"
     f"**Pinned models:** ThermoMPNN commit `{THERMOMPNN_COMMIT[:12]}`, StaB-ddG commit `{STABDDG_COMMIT[:12]}`; "
     "checkpoint SHA-256 checksums are verified before every run."
@@ -907,7 +928,7 @@ def _run_tab1_cpu_handler(
     target_chain: str,
     partner_chains: list[str],
     is_alphafold: bool,
-    cutoff_label: str = CUTOFF_DEFAULT_LABEL,
+    cutoff_kcal: float = CUTOFF_DEFAULT_KCAL,
 ):
     struct_path = uploaded_file or active_struct_path or None
     return _tab1_outputs(
@@ -921,7 +942,7 @@ def _run_tab1_cpu_handler(
             partner_chains=partner_chains,
             is_alphafold=is_alphafold,
             backend_name="geometry_only",
-            energy_cutoff_kcal=cutoff_label,
+            energy_cutoff_kcal=cutoff_kcal,
         )
     )
 
@@ -937,7 +958,7 @@ def _run_tab1_zerogpu_handler(
     target_chain: str,
     partner_chains: list[str],
     is_alphafold: bool,
-    cutoff_label: str = CUTOFF_DEFAULT_LABEL,
+    cutoff_kcal: float = CUTOFF_DEFAULT_KCAL,
 ):
     ensure_open_models()
     struct_path = uploaded_file or active_struct_path or None
@@ -952,7 +973,7 @@ def _run_tab1_zerogpu_handler(
             partner_chains=partner_chains,
             is_alphafold=is_alphafold,
             backend_name="stab_ddg",
-            energy_cutoff_kcal=cutoff_label,
+            energy_cutoff_kcal=cutoff_kcal,
         )
     )
 
@@ -1019,11 +1040,13 @@ def build_demo():
                                 label="Partner chain(s) (complexes only)",
                             )
 
-                cutoff_radio = gr.Radio(
-                    choices=[label for label, _ in CUTOFF_PRESETS],
-                    value=CUTOFF_DEFAULT_LABEL,
-                    label="Energy cutoff for disruption calls",
-                    info=CUTOFF_HELP,
+                cutoff_slider = gr.Slider(
+                    minimum=CUTOFF_MIN_KCAL,
+                    maximum=CUTOFF_MAX_KCAL,
+                    step=CUTOFF_STEP_KCAL,
+                    value=CUTOFF_DEFAULT_KCAL,
+                    label=CUTOFF_LABEL,
+                    info=CUTOFF_INFO,
                 )
 
                 inspect_md = gr.Markdown(
@@ -1158,7 +1181,7 @@ def build_demo():
             target_chain_dd,
             partner_chains_dd,
             is_af_chk,
-            cutoff_radio,
+            cutoff_slider,
         ]
         tab1_outputs = [
             tab1_summary_md,

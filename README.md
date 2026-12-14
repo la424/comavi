@@ -58,7 +58,7 @@ score these sites with the Zn²⁺ retained.
 ## Web workbench
 
 The [Hugging Face Space](https://huggingface.co/spaces/la424/comavi-workbench) has four tabs:
-*Analyze variants* (single chain or complex, 3D viewer, cutoff preset), *Combine runs* (one row per
+*Analyze variants* (single chain or complex, 3D viewer, 1.0–3.5 kcal/mol energy-cutoff slider), *Combine runs* (one row per
 variant across structures), *Quality checks & metal-binding sites*, and *Energy engines & cutoffs*.
 Every CSV download records the engine, calibration, cutoff and model versions. Source:
 [`deploy/spaces_gradio/`](deploy/spaces_gradio/); `comavi ui` starts the local workbench, which also drives FoldX.

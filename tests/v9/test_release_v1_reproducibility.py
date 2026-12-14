@@ -118,9 +118,40 @@ class ThresholdSweepRecordTests(unittest.TestCase):
         self.data = json.loads(path.read_text(encoding="utf-8"))
 
     def test_sweep_is_appended_after_every_existing_section(self) -> None:
+        # append-only record: homology (v13.0) -> cutoff sweep (v13.1) -> ablation + disagreements (v13.3)
         keys = list(self.data)
-        self.assertEqual(keys[-1], "threshold_sweep")
-        self.assertEqual(keys[-2], "homology_sensitivity")
+        self.assertEqual(keys[-4:], ["homology_sensitivity", "threshold_sweep", "complex_ablation_2_5",
+                                     "detection_disagreements_2_5"])
+
+    def test_complex_ablation_matches_manuscript_counts(self) -> None:
+        ab = self.data["complex_ablation_2_5"]
+        got = {(m, t): tuple(ab[m][t][k].split("/")[0] for k in (
+                   "detected_n29", "localized_n29", "complex_detected_n21", "complex_localized_n21",
+                   "nondisruptive_false_positives_n27"))
+               for m in ("foldx51", "mit_uniform2x") for t in ("isolated_subunit_only", "all_3_terms")}
+        self.assertEqual(got, {("foldx51", "isolated_subunit_only"): ("7", "5", "2", "0", "2"),
+                               ("foldx51", "all_3_terms"): ("20", "18", "15", "13", "5"),
+                               ("mit_uniform2x", "isolated_subunit_only"): ("9", "6", "4", "1", "3"),
+                               ("mit_uniform2x", "all_3_terms"): ("16", "15", "11", "10", "4")})
+        pt = self.data["threshold_sweep"]["points"]["2.5"]
+        for m in ("foldx51", "mit_uniform2x"):
+            self.assertEqual(ab[m]["all_3_terms"]["detected_n29"], pt[m]["sensitivity_TP_n29"])
+            self.assertEqual(ab[m]["all_3_terms"]["localized_n29"], pt[m]["attribution_n29"])
+
+    def test_eight_detection_disagreements(self) -> None:
+        dd = self.data["detection_disagreements_2_5"]
+        by = {(d["gene"].upper(), d["variant"]): d for d in dd}
+        self.assertEqual(sorted(k for k, d in by.items() if d["detected_by"] == "mit_uniform2x"),
+                         [("BRCA1", "L1664P"), ("HBB", "N102T")])
+        missed = [d for d in dd if d["detected_by"] == "foldx51"]
+        self.assertEqual(len(missed), 6)
+        mx = [d["missed_engine_max_abs_ddg"] for d in missed]
+        self.assertEqual((round(min(mx), 2), round(max(mx), 2)), (1.78, 2.45))
+        self.assertEqual({d["missed_engine_first_recovery_cutoff"] for d in missed}, {1.5, 2.0})
+        r755 = by[("MLH1", "R755W")]
+        self.assertEqual(r755["calls_2_5"]["foldx51"], {"binding": "stab"})
+        self.assertFalse(r755["localized_2_5"]["foldx51"])
+        self.assertEqual(round(min(r755["ddg_kcal_mol"]["foldx51"]["binding"]), 2), -9.66)
 
     def test_sweep_points_and_foldx_manuscript_values(self) -> None:
         pts = self.data["threshold_sweep"]["points"]

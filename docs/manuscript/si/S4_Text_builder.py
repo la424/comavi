@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Build S4 Text (S4_Text.docx, stdlib only) from committed records in this repository.
 
-Tracked source for the v13.2 submission's S4 Text. The output is cloned from the
+Tracked source for the v13.3 submission's S4 Text. The output is cloned from the
 v12.3 S1 Text template committed at docs/manuscript/si/templates/S1_Text_v12.3_template.docx.
 
 Usage (repo root):
@@ -13,8 +13,9 @@ Usage (repo root):
 Every package part except word/document.xml is copied byte for byte from S1_Text.docx, and every paragraph,
 heading, caption, table and reference reuses the exact pPr/rPr/tblPr XML of S1_Text.docx.
 
-Every number is read from a committed record in the comavi repository (comavi-v9):
-  validation/open_backend_benchmark/results/ADR0023_uniform2x_summary.json     Section 1, 2 (Tables A, B, C)
+Every number is read from a committed record in the comavi repository (main, release v1.0.2):
+  validation/open_backend_benchmark/results/ADR0023_uniform2x_summary.json     Section 1, 2 (Tables A, B, C, D;
+                                                                               ablation and disagreements)
   validation/open_backend_benchmark/results/calibration_63_open_vs_foldx.csv   Section 1 (prediction-interval bound)
   src/comavi/backends/stab_ddg.py                                              Section 2 (Table D, pinned checkpoints)
   src/comavi/multimer/pipeline.py                                              Section 1 (cutoff presets)
@@ -99,7 +100,7 @@ PIPE = py_consts("src/comavi/multimer/pipeline.py")
 SOFTWARE_DOI = re.search(r'^doi:\s*"([^"]+)"', open(REPO + "/CITATION.cff", encoding="utf-8").read(), re.M).group(1)
 DATASET_DOI = re.search(r"\*\*Benchmark structures:\*\*.*?DOI \[(10\.5281/zenodo\.\d+)\]\(https://doi\.org/\1\)",
                         open(REPO + "/README.md", encoding="utf-8").read(), re.S).group(1)
-RELEASE_TAG = "v1.0.0"  # git tag archived under SOFTWARE_DOI (label only; not a computed value)
+RELEASE_TAG = "v1.0.2"  # git tag archived under SOFTWARE_DOI (label only; not a computed value)
 
 # Values recorded only in the signed governance documents (asserted verbatim against the source below).
 DOC_VALUES = [
@@ -178,7 +179,7 @@ def section1():
         "COMAVI's open-source energy option replaces FoldX 5.1 [1,2] with two MIT-licensed deep-learning predictors of "
         "mutational ΔΔG: ThermoMPNN [3] for isolated-subunit stability and StaB-ddG [4] for assembled-complex "
         "stability and partner binding (20 Monte Carlo dropout samples, seed 42). Raw outputs of both predictors are "
-        "multiplied by 2 on all 3 energy terms (a uniform zero-intercept scale factor k = 0.50, so 0 maps to 0 and a "
+        "multiplied by 2 on all 3 energy terms (proportional 2× scaling through zero, k = 0.50, so 0 maps to 0 and a "
         "raw shift of 1.25 maps to the 2.5 kcal/mol cutoff); both raw and scaled values are kept in every output. Except "
         "for the cutoff sweep (Table B), all comparisons below use the %.1f kcal/mol cutoff, two-sided paired sign-flip permutation tests (%s draws) and "
         "target-level cluster bootstrap intervals (%s draws), seed %d." % (
@@ -215,7 +216,7 @@ def section1():
                   "p = %s" % pfmt(sa97["paired_permutation_p"])])
     rowsA.append(("sub", "Benign control subsets (false positives at 2.5 kcal/mol)"))
     for key, nm in (("n14_ledger", "All benign controls"), ("n12_tier_bearing", "Benign controls in multi-chain complexes"),
-                    ("n11_strict_v11_am39", "Benign controls in the AlphaMissense comparison (AM39)")):
+                    ("n11_strict_v11_am39", "Benign controls among the 39 classified variants")):
         b = bs[key]
         rowsA.append([nm, str(b["n"]), "%d/%d" % (b["foldx51"]["false_positives"], b["n"]),
                       "%d/%d" % (b["mit_uniform2x"]["false_positives"], b["n"]), "Specificity 100%% (95%% CI %s–100%%)" % (
@@ -230,7 +231,8 @@ def section1():
         "complexes plus the 2 single-chain BRCA1 BRCT controls (M1663K and P1806A), which lack a complex and therefore "
         "carry no structural-context tier or priority score. Of the %d complex controls, BRCA1 E100Q is classified as "
         "a variant of uncertain significance in the current clinical classifications and is therefore excluded from the "
-        "39-variant AlphaMissense comparison, leaving %d strict benign variants (AM39: %d pathogenic, %d benign)." % (
+        "AlphaMissense comparison, leaving %d strict benign variants among the 39 clinically classified complex variants "
+        "(%d pathogenic, %d benign)." % (
             bs["n14_ledger"]["n"], bs["n12_tier_bearing"]["n"], bs["n12_tier_bearing"]["n"], bs["n11_strict_v11_am39"]["n"],
             am["n_pathogenic"], am["n_benign"]),
         "Safety margin on MLH1 K618E. The benign control closest to the cutoff differs between methods. With FoldX 5.1, "
@@ -242,21 +244,22 @@ def section1():
             f2(k["foldx51"]["max_abs_ddg"]), f2(k["foldx51"]["margin_to_threshold"]),
             sg(k["mit_uniform2x"]["thermompnn_raw"]), f2(k["mit_uniform2x"]["max_abs_ddg"]),
             f2(k["mit_uniform2x"]["margin_to_threshold"])),
-        "Why the scale is zero-intercept. An initial prespecified calibration check fitted an unconstrained "
+        "Why the scale passes through zero. An initial prespecified calibration check fitted an unconstrained "
         "free-intercept regression of ThermoMPNN predictions on the 10 measured BRCA1 BRCT (1JNX) unfolding energies. "
         "ThermoMPNN ranked these 10 variants less well than FoldX 5.1 (ρ = 0.455 vs. 0.721), largely because of the "
         "helix-breaking proline L1664P (measured +1.18, ThermoMPNN raw +2.62 kcal/mol). Because 8 of the 10 points are "
         "destabilizing and L1664P lies far above the trend, the fitted line (prediction = 0.228 × measured + 0.991) "
         "carried a spurious +0.99 kcal/mol intercept. Inverting it moved neutral predictions (raw ≈ 0) to −3.3 to −4.6 "
         "kcal/mol, so 8 of 14 benign controls were falsely called stabilizing and the mechanism-pattern score fell to "
-        "0.429 (24.0 of 56). This small-sample intercept artifact motivated the zero-intercept scale: every external "
-        "calibration set free of training overlap and metal ligands gives a zero-intercept slope near 0.50, and the "
+        "0.429 (24.0 of 56). This small-sample intercept artifact motivated proportional 2× scaling through zero: every "
+        "external calibration set free of training overlap and metal ligands gives a slope through zero near 0.50, and the "
         "independent p53 2OCJ set gives %s (27 non-metal variants; Section 3)." % f3(
             U["out_of_sample_2ocj_thermompnn"]["non_zn_n27"]["zero_intercept_k0"]),
     ]
     assert abs(mc["foldx51"]["value"] - 0.660714) < 1e-6
     p3, tB, p4 = section1_sweep(mc, sa, sa97, sp, bs)
-    return p, tA, p2, p3, tB, p4
+    p5, tC, p6 = section1_ablation()
+    return p, tA, p2, p3, tB, p4, p5, tC, p6
 
 
 def pi95_heldout():
@@ -341,7 +344,7 @@ def section1_sweep(mc, sa, sa97, sp, bs):
         "Operating-point cutoff sweep. Mechanism calls depend on the energy cutoff, whereas the 2 priority scores "
         "do not, because they use energy magnitudes directly. Table B repeats every cutoff-dependent benchmark metric "
         "at uniform cutoffs from %s to %s kcal/mol applied to all 3 energy terms and at the FoldX 5.1 per-term 95%% "
-        "prediction-interval limits, for FoldX 5.1 and for the 2×-scaled machine-learning predictors. "
+        "prediction-interval limits, for FoldX 5.1 and for the 2×-scaled machine-learning predictors (plotted in S5 Fig). "
         "Measured-destabilization recovery counts the calibration measurements with a measured ΔΔG of at least 1.0 "
         "kcal/mol (n = %d) whose prediction reaches the cutoff for that energy term; the %d measurements outside "
         "barnase–barstar (1BRS), which is in the StaB-ddG training split, form the held-out subset. Both methods "
@@ -368,17 +371,124 @@ def section1_sweep(mc, sa, sa97, sp, bs):
     # the high-confidence preset is the half-kcal/mol step at or just below the empirical bound
     assert float(hc) <= pi["mean_sd"] < float(hc) + 0.5 and float(hc) <= pi["q95"] < float(hc) + 0.5
     p4 = [
-        "Empirical 95%% prediction-interval bound. On the held-out measurements available for the 2×-scaled "
-        "predictors (p53 2OCJ ThermoMPNN folding, n = %d, and 1JTG StaB-ddG binding, n = %d; n = %d pooled, 1BRS "
+        "Empirical 95%% prediction-interval bound (post hoc). No published prediction-error bounds exist for the "
+        "2×-scaled machine-learning predictors, analogous to the FoldX 5.1 limits. On the held-out measurements "
+        "available for them (p53 2OCJ ThermoMPNN folding, n = %d, and 1JTG StaB-ddG binding, n = %d; n = %d pooled, 1BRS "
         "excluded for training overlap), the absolute prediction error had a mean plus 1.96 SD of %s kcal/mol and a "
         "95th percentile of %s kcal/mol (%s kcal/mol without the zinc ligand C242S). This bound motivates the %s "
-        "kcal/mol high-confidence cutoff preset, at which both methods produced 0 benign false positives while the "
-        "machine-learning predictors still recovered %s held-out measured destabilizations (Table B)." % (
+        "kcal/mol high-confidence cutoff preset for the machine-learning predictors. Unlike the 5 prespecified FoldX 5.1 "
+        "operating points (S1 Text, Section 3), it is an empirically derived post hoc bound, computed after the benchmark "
+        "results were known and evaluated alongside the prespecified FoldX sweep. At this cutoff both methods produced "
+        "0 benign false positives while the machine-learning predictors still recovered %s held-out measured "
+        "destabilizations (Table B; S5 Fig)." % (
             pi["n_ocj"], pi["n_tem"], pi["n"], f2(pi["mean_sd"]), f2(pi["q95"]), f2(pi["q95_nz"]), hc,
             pts[hc]["mit_uniform2x"]["measured_destab_recovery_non1BRS"].replace("/", " of ")),
     ]
     assert pts[hc]["foldx51"]["benign14_false_positives"] == pts[hc]["mit_uniform2x"]["benign14_false_positives"] == 0
     return p3, tB, p4
+
+
+TERM_NAME = {"monomer": "isolated-subunit stability", "fold_complex": "assembled-complex stability",
+             "binding": "partner binding"}
+ENG = ("foldx51", "mit_uniform2x")
+
+
+def section1_ablation():
+    """Isolated-subunit vs assembled-complex ablation and the 8 detection disagreements at 2.5 kcal/mol."""
+    ab, dd = U["complex_ablation_2_5"], U["detection_disagreements_2_5"]
+    sw = U["threshold_sweep"]["points"]["2.5"]
+    for m in ENG:  # the all-3-term row must be the 2.5 kcal/mol sweep point (Table B)
+        assert ab[m]["all_3_terms"]["detected_n29"] == sw[m]["sensitivity_TP_n29"]
+        assert ab[m]["all_3_terms"]["localized_n29"] == sw[m]["attribution_n29"]
+        assert ab[m]["all_3_terms"]["nondisruptive_false_positives_n27"] == "%d/27" % (27 - sw[m]["nondisruptive_TN_n27"])
+
+    def n(m, t, k):
+        return ab[m][t][k].split("/")[0]
+    fx, ml = "foldx51", "mit_uniform2x"
+    iso, al = "isolated_subunit_only", "all_3_terms"
+    added = int(n(ml, al, "nondisruptive_false_positives_n27")) - int(n(ml, iso, "nondisruptive_false_positives_n27"))
+    p5 = [
+        "Isolated-subunit versus assembled-complex ablation. To test whether the machine-learning predictors, like "
+        "FoldX 5.1, depend on scoring the assembled complex, detection of the 29 structurally disruptive variants (21 "
+        "in multi-chain complexes) at 2.5 kcal/mol was recomputed with isolated-subunit stability alone. ThermoMPNN "
+        "alone detected %s of 29 and localized %s (%s and %s of the 21 in multi-chain complexes), with %s of 27 "
+        "non-disruptive false positives. Adding assembled-complex stability and partner binding from StaB-ddG raised "
+        "detection to %s of 29 and localization to %s (%s and %s of 21) while adding %d false positive%s (%s of 27). "
+        "FoldX 5.1 showed the same pattern: isolated-subunit stability alone detected %s and localized %s (%s and %s "
+        "of 21), and all 3 terms detected %s and localized %s (%s and %s of 21), with %s and %s of 27 false positives." % (
+            n(ml, iso, "detected_n29"), n(ml, iso, "localized_n29"), n(ml, iso, "complex_detected_n21"),
+            n(ml, iso, "complex_localized_n21"), n(ml, iso, "nondisruptive_false_positives_n27"),
+            n(ml, al, "detected_n29"), n(ml, al, "localized_n29"), n(ml, al, "complex_detected_n21"),
+            n(ml, al, "complex_localized_n21"), added, "" if added == 1 else "s",
+            n(ml, al, "nondisruptive_false_positives_n27"),
+            n(fx, iso, "detected_n29"), n(fx, iso, "localized_n29"), n(fx, iso, "complex_detected_n21"),
+            n(fx, iso, "complex_localized_n21"), n(fx, al, "detected_n29"), n(fx, al, "localized_n29"),
+            n(fx, al, "complex_detected_n21"), n(fx, al, "complex_localized_n21"),
+            n(fx, iso, "nondisruptive_false_positives_n27"), n(fx, al, "nondisruptive_false_positives_n27")),
+    ]
+
+    def lab(d):
+        return "%s %s" % (d["gene"].upper(), d["variant"])
+
+    def big(vs):
+        return max(vs, key=abs) if vs else None
+
+    def trio(e):
+        return " / ".join("—" if big(e[a]) is None else neg("%+.2f" % big(e[a])) for a in ("monomer", "fold_complex", "binding"))
+
+    def curated(d):
+        t = [TERM_NAME[a] for a in ("monomer", "fold_complex", "binding") if a in d["curated_terms"]]
+        s_ = " + ".join(t)
+        return s_[0].upper() + s_[1:] + (" (or assembled-complex stability)" if d["curated_either_assembled_or_binding"]
+                                         and "fold_complex" not in d["curated_terms"] else "")
+
+    def calls(c):
+        return ", ".join("%s %s" % (TERM_NAME[a], "destabilizing" if v == "destab" else "stabilizing") for a, v in c.items())
+
+    rows = []
+    ml_missed, fx_missed = [d for d in dd if d["detected_by"] == fx], [d for d in dd if d["detected_by"] == ml]
+    for d in ml_missed + fx_missed:
+        who = d["detected_by"]
+        other = ml if who == fx else fx
+        det = "%s only (%s)" % ("FoldX 5.1" if who == fx else "MIT ML", "localized" if d["localized_2_5"][who] else "not localized")
+        if d["missed_engine_first_recovery_cutoff"] is None:
+            rec = "%s: not detected at ≥ 1.0 (largest %s)" % ("MIT ML" if other == ml else "FoldX 5.1",
+                                                               f2(d["missed_engine_max_abs_ddg"]))
+        else:
+            rec = "%s at %.1f: %s" % ("MIT ML" if other == ml else "FoldX 5.1", d["missed_engine_first_recovery_cutoff"],
+                                       calls(d["missed_engine_calls_at_recovery"]))
+        rows.append([lab(d), curated(d), trio(d["ddg_kcal_mol"][fx]), trio(d["ddg_kcal_mol"][ml]), det, rec])
+    assert (len(ml_missed), len(fx_missed)) == (6, 2) and len(rows) == 8
+    tC = ("Table C. Structurally disruptive variants on which FoldX 5.1 and the MIT machine-learning predictors (2× "
+          "scaled) disagree at 2.5 kcal/mol, with the cutoff at which the missing method first detects each variant.",
+          ["Variant", "Curated disrupted term(s)", "FoldX 5.1 ΔΔG (isolated / assembled / binding)",
+           "MIT ML (2×) ΔΔG (isolated / assembled / binding)", "Detected at 2.5 kcal/mol",
+           "Missing method: first cutoff (2.0, 1.5, 1.0) and call"],
+          [1250, 1700, 1600, 1600, 1460, 1750], rows)
+    mx = [d["missed_engine_max_abs_ddg"] for d in ml_missed]
+    rc = sorted({d["missed_engine_first_recovery_cutoff"] for d in ml_missed})
+    assert all(c is not None for c in rc) and max(mx) < 2.5
+    r755 = next(d for d in ml_missed if d["gene"] == "mlh1" and d["variant"] == "R755W")
+    w37 = next(d for d in ml_missed if d["gene"] == "hbb" and d["variant"] == "W37Y")
+    assert r755["calls_2_5"][fx] == {"binding": "stab"} and not r755["localized_2_5"][fx]
+    assert w37["missed_engine_calls_at_recovery"] == {"binding": "stab"}
+    assert r755["missed_engine_calls_at_recovery"] == {"binding": "destab"}
+    p6 = [
+        "Variant-level disagreements. At 2.5 kcal/mol the two methods disagree on detection for %d of the 29 "
+        "disruptive variants (Table C). The machine-learning predictors uniquely detect %s. The %d variants detected "
+        "only by FoldX 5.1 all have largest scaled machine-learning energies just below the cutoff (|ΔΔG| %s to %s "
+        "kcal/mol), and every one is detected at %s to %s kcal/mol. Two of these recoveries do not match the curated "
+        "mechanism: for HBB W37Y the call at %.1f kcal/mol is a predicted stabilization of partner binding, and for "
+        "MLH1 R755W the call at %.1f kcal/mol is on partner binding, which the curation does not implicate. FoldX 5.1 "
+        "also detects MLH1 R755W only through a strongly stabilizing binding energy (%s kcal/mol), so it detects but "
+        "does not localize this variant; FoldX 5.1 localizes %s of its %s detections and the machine-learning "
+        "predictors %s of %s." % (
+            len(dd), " and ".join(lab(d) for d in fx_missed), len(ml_missed), f2(min(mx)), f2(max(mx)),
+            "%.1f" % min(rc), "%.1f" % max(rc), w37["missed_engine_first_recovery_cutoff"],
+            r755["missed_engine_first_recovery_cutoff"], neg("%+.2f" % big(r755["ddg_kcal_mol"][fx]["binding"])),
+            n(fx, al, "localized_n29"), n(fx, al, "detected_n29"), n(ml, al, "localized_n29"), n(ml, al, "detected_n29")),
+    ]
+    return p5, tC, p6
 
 
 def section2():
@@ -412,7 +522,7 @@ def section2():
         "(1YCS) appears in the SKEMPI binding data but p53 has no homolog in MegaScale, so the 2OCJ folding comparison "
         "(Section 3) is out of sample for ThermoMPNN. To test whether the calmodulin and troponin overlaps inflate "
         "machine-learning performance, every benchmark metric was recomputed with CALM1 removed and with both CALM1 "
-        "and TNNI3 removed (Table C). Performance remained comparable between methods in both cases (all p ≥ %s)." % (
+        "and TNNI3 removed (Table D). Performance remained comparable between methods in both cases (all p ≥ %s)." % (
             pfmt(min(h[s][m]["paired_permutation_p"] for s in ("excl_CALM1", "excl_CALM1_TNNI3")
                      for m in ("MC", "SA_foldx_matched", "SA_all_raw_sign", "nondisruptive_specificity",
                                "AM39_max_abs_ddg_auroc", "P46_priority_auroc")))),
@@ -448,7 +558,7 @@ def section2():
     assert (h["excl_CALM1"]["MC"]["n"], h["excl_CALM1"]["P46_priority_auroc"]["n"], h["excl_CALM1"]["AM39_max_abs_ddg_auroc"]["n"]) == (53, 43, 36)
     assert (h["excl_CALM1_TNNI3"]["MC"]["n"], h["excl_CALM1_TNNI3"]["P46_priority_auroc"]["n"],
             h["excl_CALM1_TNNI3"]["AM39_max_abs_ddg_auroc"]["n"]) == (50, 40, 33)
-    tC = ("Table C. Benchmark metrics recomputed without benchmark targets that have close homologs in the "
+    tC = ("Table D. Benchmark metrics recomputed without benchmark targets that have close homologs in the "
           "machine-learning training data.",
           ["Metric", "Population", "FoldX 5.1", "MIT ML (2×)", "Paired p"], [2900, 1800, 1500, 1500, 1660], rows)
     p2 = ["Reproducibility. StaB-ddG estimates each energy from Monte Carlo dropout samples, so repeated runs of the "
@@ -481,14 +591,14 @@ def section2_pins():
               "accessions with checksums", "DOI " + DATASET_DOI],
              ["COMAVI software", "Release %s (https://github.com/la424/comavi)" % RELEASE_TAG, "DOI " + SOFTWARE_DOI]]
     assert sum(1 for x in rows if isinstance(x, list)) == 7
-    tD = ("Table D. Pinned upstream commits and checkpoint checksums of the machine-learning predictors, and archived "
+    tD = ("Table E. Pinned upstream commits and checkpoint checksums of the machine-learning predictors, and archived "
           "data and software.",
           ["Item", "Source or file", "Pinned commit, SHA-256 checksum or DOI"], [2500, 2700, 4160], rows)
     p3 = ["Pinned model checkpoints. Every ThermoMPNN and StaB-ddG value in this supplement and in the main text was "
-          "produced with the upstream commits and checkpoint files listed in Table D. The public web workbench checks "
+          "produced with the upstream commits and checkpoint files listed in Table E. The public web workbench checks "
           "each checkpoint against its SHA-256 checksum before scoring and refuses mismatched files, and the same "
           "check is available to command-line users (verify_pinned_checkpoints in src/comavi/backends/stab_ddg.py). "
-          "The benchmark structures and the released software are archived at Zenodo (Table D)."]
+          "The benchmark structures and the released software are archived at Zenodo (Table E)."]
     return p3, tD
 
 
@@ -518,20 +628,20 @@ def section3():
         ["High-score band (≥ 0.60): disruptive / all", "%d/%d" % h1, "%d/%d" % h2, ""],
         ["Rank correlation with ISDS-v1", "—", "ρ = %s" % f3(v2["p46"]["spearman_rho_vs_foldx"]), ""],
         ("sub", "Pathogenicity and benign controls"),
-        ["Pathogenicity ROC AUC (AM39: 28 P, 11 B)", f3(v1["am39"]["auroc"]), f3(v2["am39"]["auroc"]), "p = %s" % f3(v2["am39"]["perm_p_vs_foldx"])],
+        ["Pathogenicity ROC AUC (39 classified variants: 28 P, 11 B)", f3(v1["am39"]["auroc"]), f3(v2["am39"]["auroc"]), "p = %s" % f3(v2["am39"]["perm_p_vs_foldx"])],
         ["Benign complex controls ≥ 0.65 / ≥ 0.70", "%d/12 / %d/12" % (v1["benign"]["count_ge_0p65"], v1["benign"]["count_ge_0p70"]),
          "%d/12 / %d/12" % (v2["benign"]["count_ge_0p65"], v2["benign"]["count_ge_0p70"]), ""],
         ["Highest benign control", "%s (%s %s)" % (f3(v1["benign"]["max_score"]), v1["benign"]["top3_benign"][0]["gene"].upper(),
                                                    v1["benign"]["top3_benign"][0]["variant"]),
          "%s (%s %s)" % (f3(v2["benign"]["max_score"]), v2["benign"]["top3_benign"][0]["gene"].upper(), v2["benign"]["top3_benign"][0]["variant"]), ""],
-        ("sub", "Independent p53 2OCJ set, monomer only (≥ 2.0 kcal/mol destabilizing)"),
+        ("sub", "Independent p53 2OCJ set, single chain (≥ 2.0 kcal/mol destabilizing)"),
         ["ISDS-v2 ROC AUC: all 28 / 27 non-metal", "—", "%s / %s" % (f3(a28["isds_v2_auroc_ge2"]), f3(n27["isds_v2_auroc_ge2"])), ""],
         ["ISDS-v2 Spearman ρ: all 28 / 27 non-metal", "—", "%s / %s" % (f3(a28["isds_v2_spearman_rho"]), f3(n27["isds_v2_spearman_rho"])), ""],
         ["ThermoMPNN signed ΔΔG ρ: all 28 / 27 non-metal", "—", "%s / %s" % (f3(a28["thermompnn_signed_spearman_rho"]), f3(n27["thermompnn_signed_spearman_rho"])), ""],
         ["ThermoMPNN unsigned |ΔΔG| ρ: all 28 / 27 non-metal", "—", "%s / %s" % (f3(a28["thermompnn_abs_spearman_rho"]), f3(n27["thermompnn_abs_spearman_rho"])), ""],
     ]
     assert (v2["p46"]["top10"]["hits"], v2["p46"]["top20"]["hits"], h1, h2) == (8, 15, (14, 16), (15, 18))
-    tE = ("Table E. Priority-score diagnostics for ISDS-v1 (FoldX 5.1) and ISDS-v2 (machine-learning predictors, 2× scaled).",
+    tE = ("Table F. Priority-score diagnostics for ISDS-v1 (FoldX 5.1) and ISDS-v2 (machine-learning predictors, 2× scaled).",
           ["Metric", "ISDS-v1 (FoldX 5.1)", "ISDS-v2 (MIT ML)", "Comparison / note"], [3300, 1900, 1900, 2260], rows)
     by = {r["mutation"]: r for r in OCJ}
     fold = []
@@ -542,7 +652,7 @@ def section3():
             m, sg(float(r["exp_destabilization"])), sg(float(r["thermompnn_cal_2x_ddg"])), f3(float(r["isds_v2"]))))
     p = [
         "ISDS-v2 applies the ISDS-v1 formula to the 2×-scaled machine-learning energies with a single reference "
-        "constant of 2.5 kcal/mol for all 3 energy terms (main text Methods). Table E compares the two scores on the "
+        "constant of 2.5 kcal/mol for all 3 energy terms (main text Methods). Table F compares the two scores on the "
         "46 complex variants and on the independent p53 2OCJ set. Within the ranking, the 2 scores agree closely "
         "(ρ = %s); ISDS-v2 places 1 fewer disruptive variant in the top 10 and 2 fewer in the top 20, and its "
         "high-score band (≥ 0.60) is slightly larger but equally enriched (%d of %d disruptive vs. %d of %d)." % (
@@ -550,7 +660,7 @@ def section3():
         "Unsigned energies on 2OCJ. The energy component of both priority scores uses the magnitude |ΔΔG| because "
         "strongly stabilizing predictions at interfaces can also indicate disruption. On a folding-only dataset this "
         "folds predicted stabilization onto the destabilizing side: %s. These 3 variants are experimentally neutral "
-        "or stabilizing yet receive moderate scores, which is why the monomer-only ISDS-v2 ROC AUC (%s; %s excluding "
+        "or stabilizing yet receive moderate scores, which is why the single-chain ISDS-v2 ROC AUC (%s; %s excluding "
         "C242S) is lower than that of the signed ThermoMPNN energy itself (%s; %s). Spearman correlation of ISDS-v2 "
         "with measured destabilization is correspondingly moderate (ρ = %s and %s), whereas signed ThermoMPNN energies "
         "correlate strongly (ρ = %s and %s). The single zinc ligand, C242S (measured %s kcal/mol), is predicted as "
@@ -694,11 +804,11 @@ def section5():
                      "%s → %s" % (f3(m["auc_apo"]), f3(m["auc_holo"])), "%s%s" % (pfmt(p), "*") if p is not None else "—"])
     rows.append(["Pooled Δρ (4-target cluster bootstrap 95% CI)", "%d (%d / %d)" % (P["n"], P["npos"], P["nlig"]), "%s %s" % (sg(z3["delta_rho"], 3), ci(z3["delta_rho_ci95"])),
                  sg(pi["pooled_all_n58"]["delta_auroc"], 3), "%s*" % pfmt(pi["pooled_all_n58"]["delta_rho_perm_p_two_sided"])])
-    tF = ("Table F. FoldX 5.1 with zinc removed versus zinc retained (Zn²⁺) across 4 experimental zinc-binding cohorts.",
+    tF = ("Table G. FoldX 5.1 with zinc removed versus zinc retained (Zn²⁺) across 4 experimental zinc-binding cohorts.",
           ["Cohort", "n (destabilizing / Zn ligands)", "Spearman ρ (Zn removed → retained)",
            "ROC AUC (Zn removed → retained)", "Paired p (Δ)*"], [2700, 1600, 1900, 1700, 1460], rows)
     tD_note = ("Destabilizing: measured abundance or unfolding effect classified as destabilizing in the source "
-               "dataset. *Two-sided variant-level paired permutation p for ΔAUROC (Δρ in the last row), computed post hoc and "
+               "dataset. *Two-sided variant-level paired permutation p for ΔROC AUC (Δρ in the last row), computed post hoc and "
                "reported separately from the prespecified analysis; — , not computed for single targets.")
 
     a1 = {r["mutation"]: r for r in ARM1}
@@ -715,10 +825,10 @@ def section5():
         "ions retained and once with them removed. Four experimental cohorts were used: 3 C2H2 zinc-finger domains "
         "from Human Domainome 1.0 abundance data [7] (ZNF292, ZNF711 and FEZF1, 10 variants each, on AlphaFold 3 "
         "models with zinc) and urea denaturation of the p53 DNA-binding domain [8] on the crystal structure 2OCJ [9]. "
-        "Table F gives per-cohort results. Retaining zinc improved ROC AUC in every cohort. The prespecified pooled "
+        "Table G gives per-cohort results. Retaining zinc improved ROC AUC in every cohort. The prespecified pooled "
         "test on rank correlation, which resampled the 4 targets, gave Δρ = %s with a wide interval (95%% CI %s) "
         "because only 4 clusters were available; variant-level paired permutation tests, computed post hoc, supported "
-        "the improvement in discrimination (pooled ΔAUROC %s, p = %s; Domainome C2H2 %s, p = %s)." % (
+        "the improvement in discrimination (pooled ΔROC AUC %s, p = %s; Domainome C2H2 %s, p = %s)." % (
             sg(z3["delta_rho"], 3), ci(z3["delta_rho_ci95"]), sg(pi["pooled_all_n58"]["delta_auroc"], 3),
             f3(pi["pooled_all_n58"]["delta_auroc_perm_p_two_sided"]), sg(pi["arm2a_c2h2_n30"]["delta_auroc"], 3),
             f3(pi["arm2a_c2h2_n30"]["delta_auroc_perm_p_two_sided"])),
@@ -754,11 +864,11 @@ def section5():
             f2(rz["K405E"]["gli3_wt_vdw_clash_holo"]), sg(rz["K405E"]["ddg_bind_holo"]), f2(rz["K405E"]["ddg_bind_holo_sd"]),
             sg(rz["K405E"]["ddg_bind_af3_apo"], 3)),
         "Records. The prespecified analysis plans, decisions and full results are in the COMAVI repository "
-        "(https://github.com/la424/comavi, branch comavi-v9): ADR 0021 (protein–DNA binding; "
+        "(https://github.com/la424/comavi, main branch, release %s): ADR 0021 (protein–DNA binding; "
         "validation/dna_axis_beta1/), ADR 0022 (zinc-binding proteins; validation/zn_pilot/), ADR 0023 "
         "(machine-learning predictors and 2× scale; validation/open_backend_benchmark/) and ADR 0024 (ISDS-v2; "
         "validation/isds_v2/). The governance records are docs/v8/adr/0021-dna-axis-beta1-adjudication-D2b.md and "
-        "docs/v9/ADR_0022–0024.",
+        "docs/v9/ADR_0022–0024." % RELEASE_TAG,
     ]
     return p, tF, tD_note
 
@@ -776,7 +886,7 @@ REFS = [
 ]
 
 SECTIONS = [
-    "Open-source machine-learning predictor diagnostics and energy cutoff sweep",
+    "Open-source machine-learning predictor diagnostics, assembled-complex ablation and energy cutoff sweep",
     "Training-set overlap audit, homology-excluded sensitivity analyses and pinned checkpoints",
     "Open priority score (ISDS-v2) diagnostics and score separation",
     "Protein–DNA binding evaluation",
@@ -830,9 +940,10 @@ def main(argv=None):
             out.append(like(body_t, note))
         out.append(spacer)
 
-    p, tA, p2, p3, tB, p4 = section1()
+    p, tA, p2, p3, tB, p4, p5, tC1, p6 = section1()
     sec(1); out += [like(body_t, s) for s in p]; tbl(tA); out += [like(body_t, s) for s in p2]
     out += [like(body_t, s) for s in p3]; tbl(tB); out += [like(body_t, s) for s in p4]
+    out += [like(body_t, s) for s in p5]; tbl(tC1); out += [like(body_t, s) for s in p6]
     p, tC, p2, p3, tD = section2()
     sec(2); out += [like(body_t, s) for s in p]; tbl(tC); out += [like(body_t, s) for s in p2]
     out += [like(body_t, s) for s in p3]; tbl(tD)
@@ -841,9 +952,9 @@ def main(argv=None):
     sec(4); out += [like(body_t, s) for s in section4()]
     p, tF, note = section5()
     sec(5); out += [like(body_t, s) for s in p[:1]]; tbl(tF, note); out += [like(body_t, s) for s in p[1:]]
-    # tables are lettered A-F in order of appearance, each captioned exactly once
+    # tables are lettered A-G in order of appearance, each captioned exactly once
     caps = [ptext(x)[:8] for x in out if ptext(x).startswith("Table ")]
-    assert caps == ["Table %s." % c for c in "ABCDEF"], caps
+    assert caps == ["Table %s." % c for c in "ABCDEFG"], caps
     out.append(refs_head)
     out += [like(ref_t, "%d. %s" % (i + 1, r)) for i, r in enumerate(REFS)]
 
