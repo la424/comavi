@@ -521,7 +521,9 @@
           "benign14_false_positives": 6,
           "measured_destab_recovery_n42": 27,
           "measured_destab_recovery_non1BRS": "18/23",
-          "measured_destab_recovery_non1BRS_value": 0.782609
+          "measured_destab_recovery_non1BRS_value": 0.782609,
+          "sensitivity_TP_n29": "24/29",
+          "attribution_n29": "20/29"
         },
         "mit_uniform2x": {
           "MC_n56": 0.642857,
@@ -533,7 +535,9 @@
           "benign14_false_positives": 4,
           "measured_destab_recovery_n42": 32,
           "measured_destab_recovery_non1BRS": "20/23",
-          "measured_destab_recovery_non1BRS_value": 0.869565
+          "measured_destab_recovery_non1BRS_value": 0.869565,
+          "sensitivity_TP_n29": "25/29",
+          "attribution_n29": "25/29"
         }
       },
       "1.5": {
@@ -552,7 +556,9 @@
           "benign14_false_positives": 3,
           "measured_destab_recovery_n42": 23,
           "measured_destab_recovery_non1BRS": "17/23",
-          "measured_destab_recovery_non1BRS_value": 0.73913
+          "measured_destab_recovery_non1BRS_value": 0.73913,
+          "sensitivity_TP_n29": "21/29",
+          "attribution_n29": "18/29"
         },
         "mit_uniform2x": {
           "MC_n56": 0.696429,
@@ -564,7 +570,9 @@
           "benign14_false_positives": 2,
           "measured_destab_recovery_n42": 29,
           "measured_destab_recovery_non1BRS": "19/23",
-          "measured_destab_recovery_non1BRS_value": 0.826087
+          "measured_destab_recovery_non1BRS_value": 0.826087,
+          "sensitivity_TP_n29": "25/29",
+          "attribution_n29": "23/29"
         }
       },
       "2.0": {
@@ -583,7 +591,9 @@
           "benign14_false_positives": 1,
           "measured_destab_recovery_n42": 18,
           "measured_destab_recovery_non1BRS": "13/23",
-          "measured_destab_recovery_non1BRS_value": 0.565217
+          "measured_destab_recovery_non1BRS_value": 0.565217,
+          "sensitivity_TP_n29": "21/29",
+          "attribution_n29": "18/29"
         },
         "mit_uniform2x": {
           "MC_n56": 0.6875,
@@ -595,7 +605,9 @@
           "benign14_false_positives": 1,
           "measured_destab_recovery_n42": 25,
           "measured_destab_recovery_non1BRS": "16/23",
-          "measured_destab_recovery_non1BRS_value": 0.695652
+          "measured_destab_recovery_non1BRS_value": 0.695652,
+          "sensitivity_TP_n29": "22/29",
+          "attribution_n29": "20/29"
         }
       },
       "2.5": {
@@ -614,7 +626,9 @@
           "benign14_false_positives": 0,
           "measured_destab_recovery_n42": 12,
           "measured_destab_recovery_non1BRS": "10/23",
-          "measured_destab_recovery_non1BRS_value": 0.434783
+          "measured_destab_recovery_non1BRS_value": 0.434783,
+          "sensitivity_TP_n29": "20/29",
+          "attribution_n29": "18/29"
         },
         "mit_uniform2x": {
           "MC_n56": 0.651786,
@@ -626,7 +640,9 @@
           "benign14_false_positives": 0,
           "measured_destab_recovery_n42": 22,
           "measured_destab_recovery_non1BRS": "14/23",
-          "measured_destab_recovery_non1BRS_value": 0.608696
+          "measured_destab_recovery_non1BRS_value": 0.608696,
+          "sensitivity_TP_n29": "16/29",
+          "attribution_n29": "15/29"
         }
       },
       "3.0": {
@@ -645,7 +661,9 @@
           "benign14_false_positives": 0,
           "measured_destab_recovery_n42": 10,
           "measured_destab_recovery_non1BRS": "8/23",
-          "measured_destab_recovery_non1BRS_value": 0.347826
+          "measured_destab_recovery_non1BRS_value": 0.347826,
+          "sensitivity_TP_n29": "16/29",
+          "attribution_n29": "14/29"
         },
         "mit_uniform2x": {
           "MC_n56": 0.616071,
@@ -657,7 +675,9 @@
           "benign14_false_positives": 0,
           "measured_destab_recovery_n42": 21,
           "measured_destab_recovery_non1BRS": "14/23",
-          "measured_destab_recovery_non1BRS_value": 0.608696
+          "measured_destab_recovery_non1BRS_value": 0.608696,
+          "sensitivity_TP_n29": "15/29",
+          "attribution_n29": "14/29"
         }
       },
       "3.5": {
@@ -676,7 +696,9 @@
           "benign14_false_positives": 0,
           "measured_destab_recovery_n42": 6,
           "measured_destab_recovery_non1BRS": "6/23",
-          "measured_destab_recovery_non1BRS_value": 0.26087
+          "measured_destab_recovery_non1BRS_value": 0.26087,
+          "sensitivity_TP_n29": "13/29",
+          "attribution_n29": "12/29"
         },
         "mit_uniform2x": {
           "MC_n56": 0.625,
@@ -688,7 +710,9 @@
           "benign14_false_positives": 0,
           "measured_destab_recovery_n42": 19,
           "measured_destab_recovery_non1BRS": "13/23",
-          "measured_destab_recovery_non1BRS_value": 0.565217
+          "measured_destab_recovery_non1BRS_value": 0.565217,
+          "sensitivity_TP_n29": "13/29",
+          "attribution_n29": "13/29"
         }
       },
       "foldx_pi_2.9_2.9_3.5": {
@@ -707,7 +731,9 @@
           "benign14_false_positives": 0,
           "measured_destab_recovery_n42": 8,
           "measured_destab_recovery_non1BRS": "8/23",
-          "measured_destab_recovery_non1BRS_value": 0.347826
+          "measured_destab_recovery_non1BRS_value": 0.347826,
+          "sensitivity_TP_n29": "18/29",
+          "attribution_n29": "16/29"
         },
         "mit_uniform2x": {
           "MC_n56": 0.607143,
@@ -719,7 +745,9 @@
           "benign14_false_positives": 0,
           "measured_destab_recovery_n42": 19,
           "measured_destab_recovery_non1BRS": "13/23",
-          "measured_destab_recovery_non1BRS_value": 0.565217
+          "measured_destab_recovery_non1BRS_value": 0.565217,
+          "sensitivity_TP_n29": "14/29",
+          "attribution_n29": "13/29"
         }
       }
     },

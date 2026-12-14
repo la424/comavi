@@ -413,6 +413,8 @@ FOLDX_PI = (2.9, 2.9, 3.5)   # Sapozhnikov et al. upper 95% PI: monomer, assembl
 _FOLDX_MANUSCRIPT_MC = {1.0: 0.536, 1.5: 0.571, 2.0: 0.634, 2.5: 0.661, "pi": 0.643}
 _FOLDX_MANUSCRIPT_TN = {1.0: 12, "pi": 23}
 _FOLDX_MANUSCRIPT_RECOVERY_N42 = {1.0: 27, 2.5: 12, "pi": 8}
+# Abstract: all 3 energy terms detect 20 of 29 disruptive variants and localize 18 of them (FoldX 5.1, 2.5 kcal/mol).
+_FOLDX_MANUSCRIPT_TP_ATTR_N29 = {2.5: ("20/29", "18/29")}
 
 
 def threshold_sweep(NS, bench, engines, sil, cal, o2):
@@ -455,6 +457,9 @@ def threshold_sweep(NS, bench, engines, sil, cal, o2):
                 "measured_destab_recovery_n42": int(hit.sum()),
                 "measured_destab_recovery_non1BRS": f"{int(hit[keep].sum())}/{int(keep.sum())}",
                 "measured_destab_recovery_non1BRS_value": r6(hit[keep].mean()),
+                # appended (v13.2 S4 Table B): structurally disruptive variants detected / correctly localized
+                "sensitivity_TP_n29": e["detection"],
+                "attribution_n29": e["attribution"],
             }
         rows[label] = blk
     sec["points"] = rows
@@ -466,6 +471,10 @@ def threshold_sweep(NS, bench, engines, sil, cal, o2):
     for t, v in _FOLDX_MANUSCRIPT_TN.items():
         lab = "foldx_pi_2.9_2.9_3.5" if t == "pi" else f"{t:.1f}"
         assert fx[lab]["nondisruptive_TN_n27"] == v, f"FoldX TN at {lab} does not reproduce the manuscript"
+    for t, (tp, att) in _FOLDX_MANUSCRIPT_TP_ATTR_N29.items():
+        lab = f"{t:.1f}"
+        assert (fx[lab]["sensitivity_TP_n29"], fx[lab]["attribution_n29"]) == (tp, att), \
+            f"FoldX TP / attribution at {lab} does not reproduce the manuscript"
     for t, v in _FOLDX_MANUSCRIPT_RECOVERY_N42.items():
         lab = "foldx_pi_2.9_2.9_3.5" if t == "pi" else f"{t:.1f}"
         assert fx[lab]["measured_destab_recovery_n42"] == v, f"FoldX recovery at {lab} does not reproduce the manuscript"

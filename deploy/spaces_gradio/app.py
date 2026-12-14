@@ -398,14 +398,41 @@ def wrap_3dmol_iframe(html_doc: str, *, height: int = 520) -> str:
     )
 
 
+PLDDT_CRYSTAL_NOTE = (
+    "pLDDT coloring applies only to AlphaFold models; experimental crystal structures store crystallographic "
+    "B-factors in that column, so Chain coloring is shown."
+)
+
+
+def run_supports_plddt_coloring(run_result: dict[str, Any] | None) -> bool:
+    """True only for AlphaFold models with at least one pLDDT value.
+
+    Experimental structures (``is_alphafold`` False, or every per-variant pLDDT null, as for the bundled
+    1BRS and 2OCJ crystal examples) keep crystallographic B-factors in the pLDDT column, which must never be
+    drawn on the pLDDT confidence scale.
+    """
+
+    if not run_result or run_result.get("is_alphafold") is False:
+        return False
+    records = run_result.get("records") or []
+    return any(r.get("plddt", r.get("best_plddt")) is not None for r in records)
+
+
+def resolve_viewer_color(run_result: dict[str, Any] | None, color_choice: str | None) -> tuple[str, str | None]:
+    """Map the requested viewer coloring to the one actually drawn: ('plddt' | 'chain', note or None)."""
+
+    wants_plddt = str(color_choice or "").strip().lower() == "plddt"
+    if wants_plddt and not run_supports_plddt_coloring(run_result):
+        return "chain", PLDDT_CRYSTAL_NOTE
+    return ("plddt" if wants_plddt else "chain"), None
+
+
 def default_viewer_color_mode(run_result: dict[str, Any]) -> str:
-    """Default to 'Chain' for crystal PDBs (all-null pLDDT) or complexes; 'pLDDT' for AlphaFold monomers."""
+    """Default to 'Chain' for crystal structures (no pLDDT) or complexes; 'pLDDT' for AlphaFold monomers."""
 
     if str(run_result.get("evaluation_scope", "")) == "multimer_complex":
         return "Chain"
-    records = run_result.get("records") or []
-    plddts = [r.get("plddt") for r in records if r.get("plddt") is not None]
-    return "pLDDT" if plddts else "Chain"
+    return "pLDDT" if run_supports_plddt_coloring(run_result) else "Chain"
 
 
 def render_run_3dmol_iframe(
@@ -414,12 +441,16 @@ def render_run_3dmol_iframe(
     color_choice: str = "Chain",
     height: int = 520,
 ) -> str:
-    """Build and iframe-wrap the 3Dmol.js viewer for a completed run payload."""
+    """Build and iframe-wrap the 3Dmol.js viewer for a completed run payload.
+
+    A pLDDT request on a structure without pLDDT (experimental crystal structures) falls back to Chain
+    coloring, with a one-line note above the viewer.
+    """
 
     if not run_result or not run_result.get("structure_text"):
         return wrap_3dmol_iframe("", height=height)
 
-    color_by = "plddt" if str(color_choice).strip().lower() == "plddt" else "chain"
+    color_by, note = resolve_viewer_color(run_result, color_choice)
     chain_id = str(run_result.get("target_chain") or run_result.get("chain_id") or "A")
     html_doc = build_3dmol_html(
         run_result["structure_text"],
@@ -430,7 +461,10 @@ def render_run_3dmol_iframe(
         color_by=color_by,
         height=max(360, int(height) - 24),
     )
-    return wrap_3dmol_iframe(html_doc, height=height)
+    frame = wrap_3dmol_iframe(html_doc, height=height)
+    if note:
+        frame = f'<p class="comavi-viewer-note" style="margin:0 0 6px;font-size:0.9em;color:#57606a;">{html.escape(note)}</p>' + frame
+    return frame
 
 
 def inspect_structure_for_gradio(structure_path: str | Path | None) -> dict[str, Any]:
@@ -644,6 +678,7 @@ def execute_tab1_run(
         raw_df["model_provenance"] = MODEL_PROVENANCE
     csv_text = raw_df.to_csv(index=False)
 
+    res["is_alphafold"] = bool(is_alphafold)
     color_default = default_viewer_color_mode(res)
     viewer_iframe = render_run_3dmol_iframe(res, color_choice=color_default)
     csv_file = _write_temp_download(csv_text, prefix="comavi_results_", suffix=".csv")
@@ -1013,7 +1048,10 @@ def build_demo():
                     ws_badge_md = gr.Markdown("**0** run(s) saved for combining.")
 
                 with gr.Row():
-                    viewer_color_radio = gr.Radio(choices=["Chain", "pLDDT"], value="Chain", label="Color the 3D structure by")
+                    viewer_color_radio = gr.Radio(
+                        choices=["Chain", "pLDDT"], value="Chain", label="Color the 3D structure by",
+                        info="pLDDT coloring is available only for AlphaFold models.",
+                    )
                 viewer_html = gr.HTML(value=wrap_3dmol_iframe(""))
 
             # ---------------- Combine ----------------
@@ -1134,8 +1172,11 @@ def build_demo():
         run_cpu_btn.click(fn=_run_tab1_cpu_handler, inputs=tab1_inputs, outputs=tab1_outputs)
         run_gpu_btn.click(fn=_run_tab1_zerogpu_handler, inputs=tab1_inputs, outputs=tab1_outputs)
 
+        def _on_color_change(run_res, col):
+            return render_run_3dmol_iframe(run_res, color_choice=col)
+
         viewer_color_radio.change(
-            fn=lambda run_res, col: render_run_3dmol_iframe(run_res, color_choice=col),
+            fn=_on_color_change,
             inputs=[latest_tab1_state, viewer_color_radio],
             outputs=[viewer_html],
         )

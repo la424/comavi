@@ -37,6 +37,8 @@ README = REPO / "README.md"
 LEDGER = REPO / "reference_outputs" / "COMAVI_numbers_ledger.json"
 CANONICAL = REPO / "reference_outputs" / "scored_61var_canonical.csv"
 ISDS_SUMMARY = REPO / "reference_outputs" / "isds_v1" / "ISDS_v1_summary.json"
+MIT_SUMMARY = REPO / "validation" / "open_backend_benchmark" / "results" / "ADR0023_uniform2x_summary.json"
+ISDS_V2_SUMMARY = REPO / "validation" / "isds_v2" / "results" / "ADR0024_evaluation_summary.json"
 
 
 def results_block(text: str) -> str:
@@ -291,6 +293,28 @@ def main() -> int:
         (f"Tier 4 {grad['Tier 4'][2] * 100:.0f}%", "tier 4 pathogenic rate"),
         (f"\u03c1 = \u2212{abs(rho):.2f}", "tier gradient rank correlation"),
         (f"p = {p}", "tier gradient p-value"),
+    ]
+
+    # --- MIT ML predictors (2x scaled) vs. FoldX 5.1: read from the ADR 0023 / 0024 summaries ---
+    u = json.loads(MIT_SUMMARY.read_text())
+    v2p46 = json.loads(ISDS_V2_SUMMARY.read_text())["methods"]["V2-Primary"]["p46"]
+    mc, sa, sp = u["MC_n56"], u["SA_foldx_matched_n79"], u["nondisruptive_specificity_n27"]
+    ocj = u["out_of_sample_2ocj_thermompnn"]
+    fx_fp, ml_fp = (u["benign_specificity"]["n14_ledger"][m]["false_positives"] for m in ("foldx51", "mit_uniform2x"))
+    assert fx_fp == ml_fp  # the README states one count "for both"
+    required += [
+        (f"Mechanism-pattern score:** {mc['mit_uniform2x']['value']:.3f} ({mc['mit_uniform2x']['points']:.1f}/{mc['n']}) "
+         f"vs. FoldX {mc['foldx51']['value']:.3f} (p = {mc['paired_permutation_p']:.2f})", "MIT ML mechanism-pattern score"),
+        (f"{sa['mit_uniform2x']['k']}/{sa['n_axes']} vs. {sa['foldx51']['k']}/{sa['n_axes']} "
+         f"(p = {sa['paired_permutation_p']:.2f})", "MIT ML directional agreement"),
+        (f"{sp['mit_uniform2x']['correct_rejections']}/{u['nondisruptive_specificity_n27']['n']} "
+         f"({sp['mit_uniform2x']['value'] * 100:.1f}%) vs. {sp['foldx51']['correct_rejections']}/"
+         f"{u['nondisruptive_specificity_n27']['n']} ({sp['foldx51']['value'] * 100:.1f}%)", "MIT ML non-disruptive specificity"),
+        (f"benign false positives:** {ml_fp}/{u['benign_specificity']['n14_ledger']['n']} for both", "MIT ML benign FP"),
+        (f"ISDS-v2 ROC AUC {v2p46['auroc']:.3f} vs. ISDS-v1 {observed['isds_roc_auc']:.3f} "
+         f"(\u03c1 = {v2p46['spearman_rho_vs_foldx']:.3f}, p = {v2p46['perm_p_vs_foldx']:.3f})", "ISDS-v2 vs. ISDS-v1"),
+        (f"n = {ocj['all_n28']['n']}): \u03c1 = {ocj['all_n28']['spearman_rho']:.3f}; "
+         f"{ocj['non_zn_n27']['spearman_rho']:.3f} for the {ocj['non_zn_n27']['n']} non-Zn variants", "2OCJ ThermoMPNN rho"),
     ]
 
     # The superseded 44-variant gradient must never reappear. The ledger itself

@@ -260,6 +260,63 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class SpaceViewerColorTests(unittest.TestCase):
+    """pLDDT coloring is never applied to crystallographic B-factors."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        warnings.filterwarnings("ignore")
+        cls.app = _load_app()
+
+    @staticmethod
+    def _drawn_mode(iframe_html: str) -> str:
+        import html as _html
+        import re as _re
+        m = _re.search(r"var colorBy = (\S+?);", _html.unescape(iframe_html))
+        assert m, "colorBy not found in viewer HTML"
+        return m.group(1).strip("\"'")
+
+    def test_plddt_request_on_crystal_structure_falls_back_to_chain(self) -> None:
+        app = self.app
+        for key in ("p53_2ocj_monomer", "barnase_barstar_1brs_multimer"):
+            d = app.load_gradio_demo(key)
+            self.assertFalse(d["is_alphafold"], key)
+            out = app.execute_tab1_run(
+                mode=d["mode"], structure_path=d["structure_path"], uniprot_id="", gene_name=d["gene"],
+                variants_text=d["variants_text"], target_chain=d["target_chain"], partner_chains=d["partner_chains"],
+                is_alphafold=d["is_alphafold"], backend_name="geometry_only", offline=True,
+            )
+            Path(out["csv_file"]).unlink(missing_ok=True)
+            run = out["run_result"]
+            self.assertIs(run["is_alphafold"], False, key)
+            self.assertEqual(out["color_default"], "Chain", key)
+            self.assertFalse(app.run_supports_plddt_coloring(run), key)
+            self.assertEqual(app.resolve_viewer_color(run, "pLDDT"), ("chain", app.PLDDT_CRYSTAL_NOTE), key)
+            frame = app.render_run_3dmol_iframe(run, color_choice="pLDDT")
+            self.assertEqual(self._drawn_mode(frame), "chain", key)
+            self.assertIn("pLDDT coloring applies only to AlphaFold models", frame)
+            # an explicit Chain request draws chains without the note
+            plain = app.render_run_3dmol_iframe(run, color_choice="Chain")
+            self.assertEqual(self._drawn_mode(plain), "chain", key)
+            self.assertNotIn("comavi-viewer-note", plain)
+
+    def test_plddt_coloring_is_kept_for_alphafold_models(self) -> None:
+        app = self.app
+        af = {"is_alphafold": True, "records": [{"plddt": 91.2}, {"plddt": None}]}
+        self.assertTrue(app.run_supports_plddt_coloring(af))
+        self.assertEqual(app.resolve_viewer_color(af, "pLDDT"), ("plddt", None))
+        # flagged AlphaFold but every pLDDT null -> treated as experimental
+        self.assertFalse(app.run_supports_plddt_coloring({"is_alphafold": True, "records": [{"plddt": None}]}))
+        # is_alphafold False wins even if a B-factor-derived value is present
+        self.assertFalse(app.run_supports_plddt_coloring({"is_alphafold": False, "records": [{"plddt": 35.0}]}))
+        self.assertEqual(app.resolve_viewer_color(None, "pLDDT"), ("chain", app.PLDDT_CRYSTAL_NOTE))
+
+    def test_viewer_note_is_plain_language(self) -> None:
+        hits = [t for t in self.app.JARGON_TERMS if t in self.app.PLDDT_CRYSTAL_NOTE]
+        self.assertEqual(hits, [])
+        self.assertEqual(self.app.PLDDT_CRYSTAL_NOTE.count("."), 1, "note should be one sentence")
+
+
 class PinnedModelCheckoutTests(unittest.TestCase):
     def test_checkout_uses_the_pinned_commit_not_upstream_head(self) -> None:
         import shutil

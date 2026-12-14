@@ -303,6 +303,8 @@ def section1_sweep(mc, sa, sa97, sp, bs):
         assert q["MC_n56"] == mc[m]["value"] and q["SA_foldx_matched"] == "%d/%d" % (sa[m]["k"], sa["n_axes"])
         assert q["SA_all_raw_sign"] == "%d/%d" % (sa97[m]["k"], sa97["n_axes"])
         assert q["nondisruptive_TN_n27"] == sp[m]["correct_rejections"] and q["benign14_false_positives"] == bs["n14_ledger"][m]["false_positives"]
+    assert all(pts[k_][m]["sensitivity_TP_n29"].endswith("/29") and pts[k_][m]["attribution_n29"].endswith("/29")
+               for k_ in pts for m in ("foldx51", "mit_uniform2x"))
     name = {v: k.replace("_", "-") for k, v in presets.items()}
     labels = []
     for key, blk in pts.items():
@@ -321,17 +323,18 @@ def section1_sweep(mc, sa, sa97, sp, bs):
         for m, mn in (("foldx51", "FoldX 5.1"), ("mit_uniform2x", "MIT ML (2×)")):
             q = pts[key][m]
             rows.append([mn, "%s (%.1f)" % (f3(q["MC_n56"]), q["MC_points"]),
+                         "%s; %s" % (q["sensitivity_TP_n29"], q["attribution_n29"]),
                          "%s; %s" % (q["SA_foldx_matched"], q["SA_all_raw_sign"]),
                          "%s%% (%d/27)" % (r(100 * q["nondisruptive_TN_n27"] / 27, 1), q["nondisruptive_TN_n27"]),
                          "%d/14" % q["benign14_false_positives"],
                          "%s; %d/%d" % (q["measured_destab_recovery_non1BRS"], q["measured_destab_recovery_n42"], n42)])
     tB = ("Table B. Operating-point energy cutoff sweep for FoldX 5.1 versus the MIT machine-learning predictors "
           "(2× scaled).",
-          ["Method", "Mechanism-pattern score (n = 56; points)", "Directional agreement (79 matched; 97 all)",
-           "Non-disruptive specificity (n = 27)", "Benign false positives (n = 14)",
-           "Measured-destabilization recovery (%d non-1BRS; all %d)" % (n23, n42)],
-          [1460, 1560, 1700, 1600, 1340, 1700], rows)
-    lo, hc = "%.1f" % min(presets.values()), "%.1f" % presets["high_confidence"]
+          ["Method", "Mechanism-pattern score (n = 56; points)", "Disruptive variants detected; localized (n = 29)",
+           "Directional agreement (79 matched; 97 all)", "Non-disruptive specificity (n = 27)",
+           "Benign false positives (n = 14)", "Measured-destabilization recovery (%d non-1BRS; all %d)" % (n23, n42)],
+          [1260, 1320, 1360, 1400, 1380, 1120, 1520], rows)
+    lo, hc, ref = "%.1f" % min(presets.values()), "%.1f" % presets["high_confidence"], "%.1f" % default
     hi_pts = [k_ for k_, b in pts.items() if min(b["cutoffs_kcal_mol"].values()) >= default]
     assert all(pts[k_][m]["benign14_false_positives"] == 0 for k_ in hi_pts for m in ("foldx51", "mit_uniform2x"))
     p3 = [
@@ -343,12 +346,21 @@ def section1_sweep(mc, sa, sa97, sp, bs):
         "kcal/mol (n = %d) whose prediction reaches the cutoff for that energy term; the %d measurements outside "
         "barnase–barstar (1BRS), which is in the StaB-ddG training split, form the held-out subset. Both methods "
         "trace the same sensitivity-versus-specificity trade-off. At %s kcal/mol, the machine-learning predictors "
-        "gave a mechanism-pattern score of %s vs. %s for FoldX 5.1, with %d vs. %d benign false positives; at "
-        "%.1f kcal/mol and above, neither method produced a benign false positive, and at %s kcal/mol the "
-        "machine-learning predictors recovered %s held-out measured destabilizations vs. %s for FoldX 5.1." % (
+        "detected %s structurally disruptive variants vs. %s for FoldX 5.1 and gave a mechanism-pattern score of "
+        "%s vs. %s, with %d vs. %d benign false positives. At the %.1f kcal/mol reference they detected fewer "
+        "disruptive variants (%s vs. %s) but matched the mechanism-pattern score (%s vs. %s) and rejected %d vs. %d "
+        "of 27 non-disruptive controls. At %.1f kcal/mol and above, neither method produced a benign false positive, "
+        "and at %s kcal/mol the machine-learning predictors recovered %s held-out measured destabilizations vs. %s "
+        "for FoldX 5.1." % (
             lo, "%.1f" % max(b["cutoffs_kcal_mol"]["monomer"] for b in pts.values()), n42, n23, lo,
+            pts[lo]["mit_uniform2x"]["sensitivity_TP_n29"].replace("/", " of "),
+            pts[lo]["foldx51"]["sensitivity_TP_n29"].split("/")[0],
             f3(pts[lo]["mit_uniform2x"]["MC_n56"]), f3(pts[lo]["foldx51"]["MC_n56"]),
             pts[lo]["mit_uniform2x"]["benign14_false_positives"], pts[lo]["foldx51"]["benign14_false_positives"],
+            default, pts[ref]["mit_uniform2x"]["sensitivity_TP_n29"].split("/")[0],
+            pts[ref]["foldx51"]["sensitivity_TP_n29"].replace("/", " of "),
+            f3(pts[ref]["mit_uniform2x"]["MC_n56"]), f3(pts[ref]["foldx51"]["MC_n56"]),
+            pts[ref]["mit_uniform2x"]["nondisruptive_TN_n27"], pts[ref]["foldx51"]["nondisruptive_TN_n27"],
             default, hc, pts[hc]["mit_uniform2x"]["measured_destab_recovery_non1BRS"].replace("/", " of "),
             pts[hc]["foldx51"]["measured_destab_recovery_non1BRS"].replace("/", " of ")),
     ]

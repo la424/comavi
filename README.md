@@ -122,6 +122,13 @@ FoldX 5.1 on the literature-curated benchmark (61 variants, 14 protein systems; 
 - **Structural-context tier** (no energy term; 42 clinically classified variants): pathogenic fractions
   Tier 1 100%, Tier 2 71%, Tier 3 70%, Tier 4 50% (Spearman ρ = −0.31, p = 0.0444).
 
+#### Open-source MIT ML predictors (ThermoMPNN + StaB-ddG, 2× scaled)
+
+- **Mechanism-pattern score:** 0.652 (36.5/56) vs. FoldX 0.661 (p = 1.00); **directional agreement:** 58/79 vs. 59/79 (p = 1.00).
+- **Non-disruptive specificity:** 23/27 (85.2%) vs. 22/27 (81.5%); **benign false positives:** 0/14 for both.
+- **Prioritization:** ISDS-v2 ROC AUC 0.806 vs. ISDS-v1 0.834 (ρ = 0.939, p = 0.253).
+- **Independent p53 2OCJ folding** (ThermoMPNN, n = 28): ρ = 0.781; 0.852 for the 27 non-Zn variants.
+
 These are internal, system-aware benchmark results. They do not establish external generalization or a
 validated decision cutoff. Results for every cutoff and for the MIT ML engines are in the JSON above.
 
