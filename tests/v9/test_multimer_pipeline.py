@@ -221,7 +221,7 @@ class TestMultimerInspectAndPipeline(unittest.TestCase):
                         "raw_ddg_monomer": 0.15,
                         "raw_ddg_complex_folding": 0.40,
                         "raw_ddg_complex_folding_sd": 0.05,
-                        "raw_ddg_binding": 1.35,  # calibrated = 2.70 >= 2.0 -> monomer_silent_ppi_disruption
+                        "raw_ddg_binding": 1.35,  # calibrated = 2.70 >= 2.5 -> monomer_silent_ppi_disruption
                         "raw_ddg_binding_sd": 0.08,
                     },
                     "zic3_C253S": {

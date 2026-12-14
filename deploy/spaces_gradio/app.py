@@ -1,12 +1,15 @@
-"""COMAVI v9.1 Free Hugging Face Spaces Gradio + ZeroGPU Workbench.
+"""COMAVI web workbench (Hugging Face Spaces, Gradio + ZeroGPU).
 
 ZeroGPU startup contract:
   - `import spaces` MUST execute at the very top before any `torch` or CUDA-touching import.
   - Never invoke `torch.cuda.*` at module import time.
-  - Only the MIT ThermoMPNN + StaB-ddG neural run button is decorated with `@spaces.GPU(...)`;
-    instant geometry triage runs strictly on CPU (0 seconds of GPU quota).
+  - Only the MIT ML energy run (ThermoMPNN + StaB-ddG) is decorated with `@spaces.GPU(...)`;
+    the structural-context check runs strictly on CPU (0 seconds of GPU quota).
   - All pure-Python helpers are importable without `gradio` or `spaces` installed so offline CI
     can test every workflow cleanly.
+
+User-facing text uses plain scientific English that matches the manuscript. Technical provenance
+(engine keys, calibration mode, energy cutoff, pinned model commits) stays in the exported CSV.
 """
 
 from __future__ import annotations
@@ -27,7 +30,10 @@ except ImportError:  # pragma: no cover - local CPU/offline fallback when `space
 
 import html
 import importlib.util
+import io
+import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -44,15 +50,21 @@ if importlib.util.find_spec("comavi") is None:
         sys.path.insert(0, str(_repo_src))
 
 from comavi.backends import list_backends
-from comavi.backends.stab_ddg import resolve_models_dir
-from comavi.multimer import inspect_complex_structure
+from comavi.backends.stab_ddg import (
+    STABDDG_COMMIT,
+    STABDDG_REPO_URL,
+    THERMOMPNN_COMMIT,
+    THERMOMPNN_REPO_URL,
+    resolve_models_dir,
+    verify_pinned_checkpoints,
+)
+from comavi.multimer import DEFAULT_ENERGY_CUTOFF_KCAL, inspect_complex_structure, validate_energy_cutoff
 from comavi.summarize import MixedBackendError, collapse_variant_results
 from comavi.ui.app import (
     _dataframe_to_markdown_report,
     build_backend_registry_table,
     build_qc_and_feature_inspector_rows,
     combine_summary_frames,
-    format_tab1_multimer_preview_dataframe,
     format_tab1_preview_dataframe,
     run_monomer_triage_for_ui,
     run_multimer_triage_for_ui,
@@ -61,65 +73,304 @@ from comavi.ui.demos import load_demo_preset
 from comavi.ui.viewer3d import build_3dmol_html
 from comavi.version import ENGINE_VERSION
 
-MODE_MONOMER = "Monomer (Single Chain / AFDB)"
-MODE_MULTIMER = "Multimer / PPI Complex"
+# ---------------------------------------------------------------------------
+# User-facing text (plain scientific English, matching the manuscript)
+# ---------------------------------------------------------------------------
+APP_TITLE = "COMAVI — Structural Variant Workbench"
+MODE_MONOMER = "Single protein chain"
+MODE_MULTIMER = "Protein complex (two or more chains)"
 
-THERMOMPNN_REPO_URL = "https://github.com/Kuhlman-Lab/ThermoMPNN.git"
-STABDDG_REPO_URL = "https://github.com/LDeng0205/StaB-ddG.git"
+BTN_DEMO_P53 = "Load example: p53 DNA-binding domain (2OCJ, single chain with Zn²⁺)"
+BTN_DEMO_1BRS = "Load example: Barnase–Barstar (1BRS, two-chain complex)"
+BTN_CONTEXT = "Check structural context & metal sites (instant, CPU)"
+BTN_ENERGY = "Predict stability & binding energies (MIT ML models, GPU)"
 
+AXIS_ISOLATED = "Isolated-subunit stability"
+AXIS_ASSEMBLED = "Assembled-complex stability"
+AXIS_BINDING = "Partner binding"
+
+CUTOFF_PRESETS: tuple[tuple[str, float], ...] = (
+    ("1.0 kcal/mol — Exploratory", 1.0),
+    ("2.5 kcal/mol — Balanced (recommended)", 2.5),
+    ("3.0 kcal/mol — High confidence", 3.0),
+)
+CUTOFF_DEFAULT_LABEL = CUTOFF_PRESETS[1][0]
+CUTOFF_HELP = (
+    "The energy cutoff sets how large a predicted change in stability or binding (|ΔΔG|) must be before "
+    "it is called a disruption; priority scores do not depend on it."
+)
+PRIORITY_HELP = (
+    "**Priority score (0–1, ISDS-v2):** Ranks overall likelihood of structural disruption; "
+    "not a pathogenicity probability."
+)
+METAL_HELP = (
+    "**Metal-binding site warning:** This residue coordinates a bound metal ion (e.g., Zn²⁺). "
+    "Machine-learning models omit metal atoms and may underestimate disruption here."
+)
+
+SOURCE_SESSION = "Runs from this session"
+SOURCE_UPLOAD = "Upload result CSV files"
+INSPECT_LATEST_RUN = "Latest analysis"
+INSPECT_LATEST_SUMMARY = "Latest combined summary"
+
+ENGINE_LABELS = {
+    "geometry_only": "Structural context only (no energies)",
+    "stab_ddg": "MIT ML models (ThermoMPNN + StaB-ddG)",
+    "foldx51": "FoldX 5.1",
+    "legacy_unspecified": "Unspecified engine",
+}
+SCOPE_LABELS = {"monomer_only": "single chain", "multimer_complex": "protein complex"}
+
+CALL_LABELS = {
+    "fold_and_ppi_destabilization": "Destabilizes fold and partner binding",
+    "monomer_silent_ppi_disruption": "Disrupts partner binding (fold intact)",
+    "folding_destabilization": "Destabilizes fold",
+    "ppi_stabilization": "Strengthens partner binding",
+    "folding_stabilization": "Stabilizes fold",
+    "interface_variant_ddg_neutral": "Interface site; below cutoff",
+    "no_structural_effect_detected": "Below cutoff",
+    "geometry_triage_only": "Energies not predicted",
+    "geometry_triage_low_confidence": "Low-confidence region; energies not predicted",
+    "structure_low_confidence_or_blocked": "Low-confidence region or failed check",
+}
+
+# On-screen column names. Only these columns are displayed; the CSV keeps every technical column.
+DISPLAY_COLUMNS: dict[str, str] = {
+    "variant_id": "Variant",
+    "plddt": "Model confidence (pLDDT)",
+    "is_interface": "At partner interface",
+    "inter_contacts": "Partner contacts",
+    "min_partner_dist_A": "Distance to partner (Å)",
+    "comavi_tier": "Structural context tier",
+    "burial": "Burial",
+    "ddg_monomer": f"{AXIS_ISOLATED} ΔΔG (kcal/mol)",
+    "ddg_complex_folding": f"{AXIS_ASSEMBLED} ΔΔG (kcal/mol)",
+    "ddg_binding": f"{AXIS_BINDING} ΔΔG (kcal/mol)",
+    "mechanism_call": "Disruption call",
+    "isds_v2": "Priority score (0–1, ISDS-v2)",
+    "metal_coordinating": "Metal-binding site",
+    "idr_functional_motifs": "Disordered-region motifs",
+}
+QC_DISPLAY_COLUMNS: dict[str, str] = {
+    "gene": "Gene",
+    "variant": "Variant",
+    "overall_qc": "Overall quality",
+    "construct_wt_gate": "Sequence matches structure",
+    "bfactor_plddt_gate": "Model confidence check",
+    "replicate_ci_gate": "Replicate agreement",
+    "plddt": "Model confidence (pLDDT)",
+    "metal_coordinating": "Metal-binding site",
+    "disordered_idr_motif_flag": "Motif in disordered region",
+    "idr_functional_motifs": "Disordered-region motifs",
+    "isds_v2": "Priority score (0–1, ISDS-v2)",
+    "isds_v2_metal_caveat": "Metal-site caveat on priority score",
+    "advisories": "Notes",
+}
+
+# Internal terms that must never reach the screen (checked by tests/v9/test_spaces_gradio.py).
+JARGON_TERMS: tuple[str, ...] = (
+    "ADR 00", "ADR-00", "ADR00", "Phase 1", "uniform_2x_adr0023", "O3-Scoped", "I3-Scoped", "Z2-Scoped",
+    "epistemic firewall", "Epistemic Firewall", "MixedBackendError", "geometry_only", "stab_ddg", "foldx51",
+    "ZeroGPU", "Tab 1", "Tab 2", "comavi summarize", "qc_strict", "metal_coordinating",
+)
+
+_PLAIN_SUBS: tuple[tuple[str, str], ...] = (
+    (r"\s*\((?:[^()]*?\b(?:ADR[ -]?\d{4}|[OIZ]\d-Scoped)\b[^()]*?)\)", ""),
+    (r"\bADR[ -]?\d{4}\b(?:\s*[,;:]\s*)?", ""),
+    (r"\b[OIZ]\d-Scoped\b", ""),
+    (r"`?uniform_2x_adr0023`?", "uniform 2× calibration"),
+    (r"\bPhase 1\s+", ""),
+    (r"`?metal_coordinating`?(?: flag)?", "metal-binding flag"),
+    (r"`?geometry_only`?", ENGINE_LABELS["geometry_only"]),
+    (r"`?stab_ddg`?", ENGINE_LABELS["stab_ddg"]),
+    (r"`?foldx51`?", ENGINE_LABELS["foldx51"]),
+    (r"[Ee]pistemic firewall", "separation of the two priority scores"),
+    (r"\s{2,}", " "),
+    (r"\s+([.,;:])", r"\1"),
+)
+
+
+def plain_text(text: Any) -> str:
+    """Strip internal decision-record ids and engine keys from a dynamic message for display."""
+
+    out = str(text or "")
+    for pat, repl in _PLAIN_SUBS:
+        out = re.sub(pat, repl, out)
+    return out.strip()
+
+
+def cutoff_from_label(label: str | float | None) -> float:
+    """Map a preset label (or a number) to a validated cutoff in kcal/mol."""
+
+    if label is None or (isinstance(label, str) and not label.strip()):
+        return DEFAULT_ENERGY_CUTOFF_KCAL
+    if isinstance(label, str):
+        for text, value in CUTOFF_PRESETS:
+            if label == text:
+                return value
+        match = re.match(r"\s*([0-9]*\.?[0-9]+)", label)
+        if not match:
+            raise ValueError(f"Unrecognized energy cutoff: {label!r}")
+        label = match.group(1)
+    return validate_energy_cutoff(label)
+
+
+def stability_call(ddg: Any, cutoff: float) -> str:
+    """Single-chain call from the isolated-subunit ΔΔG, using the same rule as complex mode."""
+
+    try:
+        val = float(ddg)
+    except (TypeError, ValueError):
+        return "Energies not predicted"
+    if not math.isfinite(val):
+        return "Energies not predicted"
+    if val >= cutoff:
+        return "Destabilizes fold"
+    if val <= -cutoff:
+        return "Stabilizes fold"
+    return "Below cutoff"
+
+
+def to_display_table(preview_df: pd.DataFrame, *, cutoff: float | None = None) -> pd.DataFrame:
+    """Rename and filter a results preview for the screen; values for calls become plain phrases."""
+
+    if preview_df is None or len(preview_df) == 0:
+        return pd.DataFrame()
+    df = preview_df.copy()
+    if "mechanism_call" not in df.columns and cutoff is not None and "ddg_monomer" in df.columns:
+        if pd.to_numeric(df["ddg_monomer"], errors="coerce").notna().any():
+            df["mechanism_call"] = [stability_call(v, cutoff) for v in df["ddg_monomer"]]
+    if "mechanism_call" in df.columns:
+        df["mechanism_call"] = [CALL_LABELS.get(str(v), str(v)) for v in df["mechanism_call"]]
+    if "metal_coordinating" in df.columns:
+        df["metal_coordinating"] = ["⚠ yes" if bool(v) else "" for v in df["metal_coordinating"]]
+    if "idr_functional_motifs" in df.columns:
+        df["idr_functional_motifs"] = [
+            "; ".join(str(m.get("description") or m.get("type")) if isinstance(m, dict) else str(m) for m in v)
+            if isinstance(v, (list, tuple))
+            else ("" if v is None or (isinstance(v, float) and math.isnan(v)) else str(v))
+            for v in df["idr_functional_motifs"]
+        ]
+    if "burial" in df.columns:
+        df["burial"] = [str(v).replace("_", " ") if isinstance(v, str) else v for v in df["burial"]]
+    keep = [c for c in DISPLAY_COLUMNS if c in df.columns and df[c].notna().any()]
+    return df[keep].rename(columns=DISPLAY_COLUMNS)
+
+
+SUMMARY_DISPLAY_COLUMNS: dict[str, str] = {
+    "gene": "Gene",
+    "variant": "Variant",
+    "n_systems_evaluated": "Structures analyzed",
+    "best_tier": "Best structural context tier",
+    "best_plddt": "Best model confidence (pLDDT)",
+    "clean_max_isds_v1": "Priority score (0–1, ISDS-v1)",
+    "clean_max_isds_v2": "Priority score (0–1, ISDS-v2)",
+    "dominant_axis": "Largest energy change",
+    "dominant_ddg": "Largest ΔΔG (kcal/mol)",
+    "dominant_system": "In structure",
+    "metal_coordinating": "Metal-binding site",
+    "idr_functional_motifs": "Disordered-region motifs",
+}
+_AXIS_DISPLAY = {
+    "monomer": AXIS_ISOLATED, "monomer_folding": AXIS_ISOLATED,
+    "complex_context": AXIS_ASSEMBLED, "fold_complex": AXIS_ASSEMBLED, "complex_folding": AXIS_ASSEMBLED,
+    "binding": AXIS_BINDING, "protein_protein_binding": AXIS_BINDING, "none": "",
+}
+
+
+def to_summary_display_table(collapsed: pd.DataFrame) -> pd.DataFrame:
+    """Screen version of the one-row-per-variant table (the CSV download keeps every column)."""
+
+    if collapsed is None or len(collapsed) == 0:
+        return pd.DataFrame()
+    df = collapsed.copy()
+    if "dominant_axis" in df.columns:
+        df["dominant_axis"] = [
+            _AXIS_DISPLAY.get(str(v).split(":")[0], "" if v is None or str(v) in ("nan", "None") else str(v))
+            for v in df["dominant_axis"]
+        ]
+    if "metal_coordinating" in df.columns:
+        df["metal_coordinating"] = ["⚠ yes" if bool(v) and str(v) != "nan" else "" for v in df["metal_coordinating"]]
+    keep = [c for c in SUMMARY_DISPLAY_COLUMNS if c in df.columns and df[c].notna().any()]
+    return df[keep].rename(columns=SUMMARY_DISPLAY_COLUMNS)
+
+
+def to_qc_display_table(rows: list[dict[str, Any]] | pd.DataFrame | None) -> pd.DataFrame:
+    df = pd.DataFrame(rows) if not isinstance(rows, pd.DataFrame) else rows.copy()
+    if df.empty:
+        return df
+    if "advisories" in df.columns:
+        df["advisories"] = [plain_text(v) for v in df["advisories"]]
+    if "metal_coordinating" in df.columns:
+        df["metal_coordinating"] = ["⚠ yes" if bool(v) else "" for v in df["metal_coordinating"]]
+    keep = [c for c in QC_DISPLAY_COLUMNS if c in df.columns]
+    return df[keep].rename(columns=QC_DISPLAY_COLUMNS)
+
+
+# ---------------------------------------------------------------------------
+# Pinned MIT ML models
+# ---------------------------------------------------------------------------
 REQUIRED_CHECKPOINT_RELPATHS: tuple[str, ...] = (
     "ThermoMPNN/models/thermoMPNN_default.pt",
     "ThermoMPNN/vanilla_model_weights/v_48_020.pt",
     "StaB-ddG/model_ckpts/stability_finetuned.pt",
     "StaB-ddG/model_ckpts/stabddg.pt",
 )
+_PINNED_REPOS = (
+    ("ThermoMPNN", THERMOMPNN_REPO_URL, THERMOMPNN_COMMIT),
+    ("StaB-ddG", STABDDG_REPO_URL, STABDDG_COMMIT),
+)
+MODEL_PROVENANCE = f"ThermoMPNN@{THERMOMPNN_COMMIT[:7]};StaB-ddG@{STABDDG_COMMIT[:7]}"
+_MODELS_READY: set[str] = set()
 
 
 def _missing_checkpoints(models_dir: Path) -> list[str]:
     return [rel for rel in REQUIRED_CHECKPOINT_RELPATHS if not (models_dir / rel).is_file()]
 
 
+def _checkout_pinned(url: str, commit: str, dest: Path) -> None:
+    """Fetch exactly one pinned commit (shallow) into ``dest``."""
+
+    if dest.exists():
+        shutil.rmtree(dest, ignore_errors=True)
+    dest.mkdir(parents=True)
+    for cmd in (
+        ["git", "init", "-q"],
+        ["git", "remote", "add", "origin", url],
+        ["git", "fetch", "-q", "--depth", "1", "origin", commit],
+        ["git", "checkout", "-q", "FETCH_HEAD"],
+    ):
+        subprocess.run(cmd, cwd=dest, check=True)
+
+
+def _head_commit(repo_dir: Path) -> str | None:
+    proc = subprocess.run(
+        ["git", "-C", str(repo_dir), "rev-parse", "HEAD"], capture_output=True, text=True, check=False
+    )
+    return proc.stdout.strip() if proc.returncode == 0 else None
+
+
 def ensure_open_models(models_dir: str | Path | None = None) -> Path:
-    """Shallow-clone MIT ThermoMPNN and StaB-ddG checkpoints once and enable in-process dispatch."""
+    """Check out the pinned ThermoMPNN / StaB-ddG commits once, verify checkpoint SHA-256s, enable dispatch."""
 
     resolved = resolve_models_dir(models_dir)
-    resolved.mkdir(parents=True, exist_ok=True)
+    if str(resolved) not in _MODELS_READY:
+        resolved.mkdir(parents=True, exist_ok=True)
+        for name, url, commit in _PINNED_REPOS:
+            repo_dir = resolved / name
+            files_missing = any(
+                not (resolved / rel).is_file() for rel in REQUIRED_CHECKPOINT_RELPATHS if rel.startswith(f"{name}/")
+            )
+            if files_missing or _head_commit(repo_dir) != commit:
+                _checkout_pinned(url, commit, repo_dir)
 
-    t_dir = resolved / "ThermoMPNN"
-    s_dir = resolved / "StaB-ddG"
-
-    need_thermo = any(
-        not (resolved / rel).is_file()
-        for rel in REQUIRED_CHECKPOINT_RELPATHS
-        if rel.startswith("ThermoMPNN/")
-    )
-    need_stab = any(
-        not (resolved / rel).is_file()
-        for rel in REQUIRED_CHECKPOINT_RELPATHS
-        if rel.startswith("StaB-ddG/")
-    )
-
-    if need_thermo:
-        if t_dir.exists():
-            shutil.rmtree(t_dir, ignore_errors=True)
-        subprocess.run(
-            ["git", "clone", "--depth", "1", THERMOMPNN_REPO_URL, str(t_dir)],
-            check=True,
-        )
-
-    if need_stab:
-        if s_dir.exists():
-            shutil.rmtree(s_dir, ignore_errors=True)
-        subprocess.run(
-            ["git", "clone", "--depth", "1", STABDDG_REPO_URL, str(s_dir)],
-            check=True,
-        )
-
-    missing = _missing_checkpoints(resolved)
-    if missing:
-        raise FileNotFoundError(
-            f"Required MIT checkpoints missing under {resolved}: {', '.join(missing)}"
-        )
+        missing = _missing_checkpoints(resolved)
+        if missing:
+            raise FileNotFoundError(f"Required MIT checkpoints missing under {resolved}: {', '.join(missing)}")
+        bad = {rel: st for rel, st in verify_pinned_checkpoints(resolved).items() if st != "ok"}
+        if bad:
+            raise RuntimeError(f"MIT checkpoints do not match their pinned SHA-256: {bad}")
+        _MODELS_READY.add(str(resolved))
 
     os.environ["COMAVI_MODELS_DIR"] = str(resolved)
     os.environ["COMAVI_OPEN_DDG_IN_PROCESS"] = "1"
@@ -127,13 +378,16 @@ def ensure_open_models(models_dir: str | Path | None = None) -> Path:
     return resolved
 
 
+# ---------------------------------------------------------------------------
+# 3D viewer and structure inspection
+# ---------------------------------------------------------------------------
 def wrap_3dmol_iframe(html_doc: str, *, height: int = 520) -> str:
     """Wrap self-contained 3Dmol.js HTML inside a responsive iframe srcdoc for Gradio."""
 
     if not html_doc or not str(html_doc).strip():
         return (
             "<div style='padding:14px;border:1px solid #d0d7de;border-radius:10px;color:#57606a;'>"
-            "Run a monomer or multimer analysis to render the interactive 3D structure viewer."
+            "Run an analysis to show the interactive 3D structure."
             "</div>"
         )
     escaped = html.escape(str(html_doc), quote=True)
@@ -145,7 +399,7 @@ def wrap_3dmol_iframe(html_doc: str, *, height: int = 520) -> str:
 
 
 def default_viewer_color_mode(run_result: dict[str, Any]) -> str:
-    """Default to 'Chain' for crystal PDBs (all-null pLDDT) or multimer complexes; 'pLDDT' for AF monomers."""
+    """Default to 'Chain' for crystal PDBs (all-null pLDDT) or complexes; 'pLDDT' for AlphaFold monomers."""
 
     if str(run_result.get("evaluation_scope", "")) == "multimer_complex":
         return "Chain"
@@ -160,7 +414,7 @@ def render_run_3dmol_iframe(
     color_choice: str = "Chain",
     height: int = 520,
 ) -> str:
-    """Build and iframe-wrap the 3Dmol.js viewer for a completed Tab 1 run payload."""
+    """Build and iframe-wrap the 3Dmol.js viewer for a completed run payload."""
 
     if not run_result or not run_result.get("structure_text"):
         return wrap_3dmol_iframe("", height=height)
@@ -182,26 +436,25 @@ def render_run_3dmol_iframe(
 def inspect_structure_for_gradio(structure_path: str | Path | None) -> dict[str, Any]:
     """Inspect a local .cif/.pdb file and return chain table, metal summary, and chain choices."""
 
+    empty_cols = ["Chain", "Type", "Residues", "Numbering", "Mean pLDDT"]
     if not structure_path:
         return {
-            "chains_df": pd.DataFrame(
-                columns=["chain_id", "polymer_type", "residue_count", "resseq_range", "mean_plddt"]
-            ),
+            "chains_df": pd.DataFrame(columns=empty_cols),
             "protein_chains": [],
             "default_target": "A",
             "default_partners": [],
-            "summary_md": "_Upload a `.cif`/`.pdb` file or click a demo preset to inspect chains and metal ions._",
+            "summary_md": "_Upload a `.cif` or `.pdb` file, or load an example, to list its chains and metal ions._",
         }
 
     path = Path(structure_path)
     insp = inspect_complex_structure(path)
     chain_rows = [
         {
-            "chain_id": c.chain_id,
-            "polymer_type": c.polymer_type,
-            "residue_count": c.residue_count,
-            "resseq_range": f"{c.resseq_min}..{c.resseq_max}" if c.resseq_min is not None else "n/a",
-            "mean_plddt": round(c.mean_plddt, 1) if c.mean_plddt is not None else None,
+            "Chain": c.chain_id,
+            "Type": c.polymer_type,
+            "Residues": c.residue_count,
+            "Numbering": f"{c.resseq_min}..{c.resseq_max}" if c.resseq_min is not None else "n/a",
+            "Mean pLDDT": round(c.mean_plddt, 1) if c.mean_plddt is not None else None,
         }
         for c in insp.chains
     ]
@@ -212,19 +465,19 @@ def inspect_structure_for_gradio(structure_path: str | Path | None) -> dict[str,
     metal_desc = (
         ", ".join(f"{m.resname} ({m.chain_id}:{m.resseq})" for m in insp.metal_ions)
         if insp.metal_ions
-        else "None detected"
+        else "none detected"
     )
     na_note = (
-        f" | **Nucleic acid chains (excluded per ADR 0021):** {', '.join(insp.nucleic_acid_chains)}"
+        f" · **DNA/RNA chains (not scored as protein partners):** {', '.join(insp.nucleic_acid_chains)}"
         if insp.nucleic_acid_chains
         else ""
     )
     summary_md = (
-        f"**Inspected:** `{path.name}` · **Protein chains:** {', '.join(protein_chains) or 'none'} "
-        f"· **HETATM metals:** {metal_desc}{na_note}"
+        f"**Structure:** `{path.name}` · **Protein chains:** {', '.join(protein_chains) or 'none'} "
+        f"· **Bound metal ions:** {metal_desc}{na_note}"
     )
     return {
-        "chains_df": pd.DataFrame(chain_rows),
+        "chains_df": pd.DataFrame(chain_rows, columns=empty_cols),
         "protein_chains": protein_chains,
         "default_target": default_target,
         "default_partners": default_partners,
@@ -233,7 +486,7 @@ def inspect_structure_for_gradio(structure_path: str | Path | None) -> dict[str,
 
 
 def load_gradio_demo(preset_key: str) -> dict[str, Any]:
-    """Load one of the bundled zero-upload COMAVI demos (`p53_2ocj_monomer` or `barnase_barstar_1brs_multimer`)."""
+    """Load one of the bundled examples (`p53_2ocj_monomer` or `barnase_barstar_1brs_multimer`)."""
 
     preset = load_demo_preset(preset_key)
     insp = inspect_structure_for_gradio(preset.structure_path)
@@ -252,7 +505,7 @@ def load_gradio_demo(preset_key: str) -> dict[str, Any]:
         "description": preset.description,
         "chains_df": insp["chains_df"],
         "protein_chains": insp["protein_chains"],
-        "summary_md": f"**Loaded Demo:** {preset.title} — {preset.description}\n\n{insp['summary_md']}",
+        "summary_md": f"**Example loaded:** {plain_text(preset.title)}\n\n{insp['summary_md']}",
     }
 
 
@@ -263,6 +516,9 @@ def _write_temp_download(content: str, *, prefix: str, suffix: str) -> str:
     return path
 
 
+# ---------------------------------------------------------------------------
+# Analysis tab
+# ---------------------------------------------------------------------------
 def _format_tab1_summary_md(run_res: dict[str, Any]) -> str:
     records = run_res.get("records") or []
     scope = str(run_res.get("evaluation_scope", "monomer_only"))
@@ -270,38 +526,45 @@ def _format_tab1_summary_md(run_res: dict[str, Any]) -> str:
     n_var = len(records)
     n_metal = sum(1 for r in records if bool(r.get("metal_coordinating")))
     n_tier12 = sum(1 for r in records if r.get("comavi_tier") in ("Tier 1", "Tier 2"))
+    cutoff = run_res.get("energy_cutoff_kcal")
 
     lines = [
-        f"### Run Complete — `{backend}` ({scope})",
-        f"- **Variants evaluated:** `{n_var}` · **Tier 1–2 (buried/interface):** `{n_tier12}` · **Metal-coordinating:** `{n_metal}`",
+        f"### Analysis complete — {ENGINE_LABELS.get(backend, 'energy engine')} ({SCOPE_LABELS.get(scope, 'structure')})",
+        f"- **Variants analyzed:** {n_var} · **Tier 1–2 structural context (buried or at an interface):** {n_tier12} "
+        f"· **Metal-binding sites:** {n_metal}",
     ]
     if scope == "multimer_complex":
         n_if = sum(1 for r in records if bool(r.get("is_interface")))
         partners = ", ".join(run_res.get("partner_chains") or [])
         lines.append(
-            f"- **Complex:** `{run_res.get('system', '')}` (Target `{run_res.get('target_chain', 'A')}` vs. Partner(s) `{partners}`) · **PPI Interface hits:** `{n_if}`"
+            f"- **Complex:** chain {run_res.get('target_chain', 'A')} with partner chain(s) {partners} "
+            f"· **Variants at the partner interface:** {n_if}"
         )
     if run_res.get("fetch_note"):
-        lines.append(f"- **Structure source:** {run_res['fetch_note']}")
+        lines.append(f"- **Structure source:** {plain_text(run_res['fetch_note'])}")
+
+    if backend != "geometry_only" and cutoff is not None:
+        lines.append(f"- **Energy cutoff for disruption calls:** {float(cutoff):g} kcal/mol")
 
     if run_res.get("isds_v2_eligible"):
         max_v2 = run_res.get("max_isds_v2")
         n_cav = int(run_res.get("n_isds_v2_metal_caveat") or 0)
-        v2_str = f"{max_v2:.4f}" if max_v2 is not None else "N/A"
-        lines.append(
-            f"- **ISDS-v2 (ADR 0024, MIT `uniform_2x_adr0023`):** Max `ISDS-v2 = {v2_str}` · Metal-caveat rows: `{n_cav}` · *(Excluded from frozen FoldX `ISDS-v1`)*"
-        )
+        v2_str = f"{max_v2:.3f}" if max_v2 is not None else "not available"
+        lines.append(f"- **Highest priority score (0–1, ISDS-v2):** {v2_str} · **Scores with a metal-site caveat:** {n_cav}")
+        lines.append(f"\n{PRIORITY_HELP}")
     else:
         lines.append(
-            "- **Scoring scope:** Geometry/QC triage only (`ISDS-v1` and `ISDS-v2` withheld until an energetic backend runs)."
+            "- Energies and priority scores are not computed in this step. "
+            f"Use **{BTN_ENERGY}** to predict them."
         )
 
-    if run_res.get("scope_banner"):
-        lines.append(f"\n> **Scope:** {run_res['scope_banner']}")
+    if n_metal:
+        lines.append(f"\n> {METAL_HELP}")
 
-    advisories = run_res.get("advisories") or []
+    advisories = [plain_text(a) for a in (run_res.get("advisories") or [])]
+    advisories = [a for a in dict.fromkeys(advisories) if a]
     if advisories:
-        lines.append("\n**Advisories:**")
+        lines.append("\n**Notes:**")
         for adv in advisories[:6]:
             lines.append(f"- {adv}")
 
@@ -320,10 +583,12 @@ def execute_tab1_run(
     is_alphafold: bool,
     backend_name: str,
     offline: bool = False,
+    energy_cutoff_kcal: float | str | None = DEFAULT_ENERGY_CUTOFF_KCAL,
 ) -> dict[str, Any]:
-    """Run Tab 1 Monomer or Multimer analysis using core COMAVI APIs (returns plain Python objects)."""
+    """Run a single-chain or complex analysis using core COMAVI APIs (returns plain Python objects)."""
 
     bname = (backend_name or "geometry_only").strip().lower().replace("-", "_")
+    cutoff = cutoff_from_label(energy_cutoff_kcal)
     gene_clean = (gene_name or "UNKNOWN").strip().upper()
     t_chain = (target_chain or "A").strip() or "A"
     p_chains = [str(c).strip() for c in (partner_chains or []) if str(c).strip() and str(c).strip() != t_chain]
@@ -332,15 +597,13 @@ def execute_tab1_run(
     if mode == MODE_MULTIMER:
         if resolved_path is None or not resolved_path.is_file():
             raise ValueError(
-                "Multimer / PPI Complex mode requires an uploaded `.cif`/`.pdb` structure or the Barnase–Barstar (1BRS) demo."
+                "Protein complex mode needs an uploaded `.cif`/`.pdb` structure or the Barnase–Barstar (1BRS) example."
             )
         if not p_chains:
             insp = inspect_complex_structure(resolved_path)
             p_chains = [c for c in insp.protein_chains if c != t_chain]
         if not p_chains:
-            raise ValueError(
-                f"Select at least one partner protein chain different from target chain {t_chain!r}."
-            )
+            raise ValueError(f"Select at least one partner protein chain different from chain {t_chain!r}.")
         res = run_multimer_triage_for_ui(
             structure_path=resolved_path,
             target_chain=t_chain,
@@ -351,10 +614,10 @@ def execute_tab1_run(
             backend_name=bname,
             is_alphafold=bool(is_alphafold),
             offline=offline,
+            energy_cutoff_kcal=cutoff,
         )
         preview_df = res["preview_df"]
-        raw_df = pd.DataFrame(res["records"])
-        csv_text = res["csv_text"]
+        raw_df = pd.read_csv(io.StringIO(res["csv_text"]))
         run_label = f"{res['system']} [{res['backend_name']}]"
     else:
         res = run_monomer_triage_for_ui(
@@ -367,26 +630,35 @@ def execute_tab1_run(
             is_alphafold=bool(is_alphafold),
             offline=offline,
         )
+        res["energy_cutoff_kcal"] = cutoff
         preview_df = format_tab1_preview_dataframe(res["records"], backend_name=res["backend_name"])
         raw_df = pd.DataFrame(res["records"])
-        csv_text = raw_df.to_csv(index=False)
+        if "ddg_monomer" in raw_df.columns:
+            raw_df["stability_call"] = [stability_call(v, cutoff) for v in raw_df["ddg_monomer"]]
+        raw_df["energy_cutoff_kcal"] = cutoff
         run_label = f"{gene_clean}_monomer [{res['backend_name']}]"
+
+    # Technical provenance lives in the CSV only.
+    raw_df["comavi_version"] = ENGINE_VERSION
+    if bname == "stab_ddg":
+        raw_df["model_provenance"] = MODEL_PROVENANCE
+    csv_text = raw_df.to_csv(index=False)
 
     color_default = default_viewer_color_mode(res)
     viewer_iframe = render_run_3dmol_iframe(res, color_choice=color_default)
-    csv_file = _write_temp_download(csv_text, prefix="comavi_tab1_", suffix=".csv")
+    csv_file = _write_temp_download(csv_text, prefix="comavi_results_", suffix=".csv")
     state_payload = {k: v for k, v in res.items() if k != "preview_df"}
 
     return {
         "run_result": state_payload,
         "run_label": run_label,
         "summary_md": _format_tab1_summary_md(res),
-        "preview_df": preview_df,
+        "preview_df": to_display_table(preview_df, cutoff=cutoff),
         "raw_df": raw_df,
         "csv_file": csv_file,
         "color_default": color_default,
         "viewer_iframe": viewer_iframe,
-        "qc_inspector_df": pd.DataFrame(res.get("qc_inspector_rows") or []),
+        "qc_inspector_df": to_qc_display_table(res.get("qc_inspector_rows") or []),
     }
 
 
@@ -394,33 +666,30 @@ def add_run_to_workspace(
     workspace: list[dict[str, Any]] | None,
     latest_run: dict[str, Any] | None,
 ) -> tuple[list[dict[str, Any]], str, list[str]]:
-    """Append the latest completed Tab 1 run to the per-session Tab 2 workspace (`gr.State`)."""
+    """Append the latest completed analysis to this session's list of runs to combine (`gr.State`)."""
 
     ws = list(workspace or [])
     if not latest_run or not latest_run.get("records"):
         labels = [item["label"] for item in ws]
-        return ws, f"Workspace currently holds **{len(ws)}** run(s). Complete a Tab 1 run first.", labels
+        return ws, f"**{len(ws)}** run(s) saved for combining. Run an analysis first.", labels
 
     records = list(latest_run["records"])
     scope = str(latest_run.get("evaluation_scope", "monomer_only"))
     backend = str(latest_run.get("backend_name", "geometry_only"))
+    system = str(latest_run.get("system", "")) or "single chain"
     base_label = (
-        f"{latest_run.get('system', 'monomer')} · {scope} · {backend} ({len(records)} vars)"
+        f"{system} · {SCOPE_LABELS.get(scope, scope)} · {ENGINE_LABELS.get(backend, 'energy engine')} "
+        f"({len(records)} variant{'s' if len(records) != 1 else ''})"
     )
     label = f"#{len(ws) + 1}: {base_label}"
-    ws.append(
-        {
-            "label": label,
-            "scope": scope,
-            "backend": backend,
-            "n_rows": len(records),
-            "records": records,
-        }
-    )
+    ws.append({"label": label, "scope": scope, "backend": backend, "n_rows": len(records), "records": records})
     labels = [item["label"] for item in ws]
-    return ws, f"Added **{label}** to Tab 2 workspace (**{len(ws)}** queued run(s)).", labels
+    return ws, f"Saved **{label}** for combining (**{len(ws)}** run(s) saved).", labels
 
 
+# ---------------------------------------------------------------------------
+# Combine tab
+# ---------------------------------------------------------------------------
 def execute_tab2_summarize(
     *,
     source_mode: str,
@@ -430,10 +699,10 @@ def execute_tab2_summarize(
     qc_strict: bool = True,
     allow_mixed_backends: bool = False,
 ) -> dict[str, Any]:
-    """Collapse multi-system COMAVI outputs via `collapse_variant_results` with dual ISDS-v1/v2 firewall."""
+    """Combine runs into one row per variant; ISDS-v1 and ISDS-v2 are never mixed."""
 
     frames: list[pd.DataFrame] = []
-    if source_mode == "In-Session Tab 1 Workspace":
+    if source_mode == SOURCE_SESSION:
         ws = list(workspace or [])
         chosen = set(selected_workspace_labels or [item["label"] for item in ws])
         for item in ws:
@@ -441,13 +710,13 @@ def execute_tab2_summarize(
                 frames.append(pd.DataFrame(item["records"]))
         if not frames:
             raise ValueError(
-                "No queued runs in the Tab 1 workspace. Run Tab 1 and click 'Add Run to Tab 2 Workspace', "
-                "or switch to 'Upload COMAVI CSV(s)'."
+                "No saved runs yet. Run an analysis and click 'Save this run for combining', "
+                f"or choose '{SOURCE_UPLOAD}'."
             )
     else:
         paths = [p for p in (uploaded_csv_paths or []) if p]
         if not paths:
-            raise ValueError("Upload one or more COMAVI CSV files to summarize.")
+            raise ValueError("Upload one or more COMAVI result CSV files to combine.")
         for p in paths:
             frames.append(pd.read_csv(p))
 
@@ -464,10 +733,11 @@ def execute_tab2_summarize(
         return {
             "ok": False,
             "error_md": (
-                "### Mixed-Backend Firewall Blocked Collapse (`MixedBackendError`)\n\n"
-                f"{exc}\n\n"
-                "_Summarize each backend separately, or check **Override: allow mixed backends** "
-                "(which suppresses `ISDS-v1` and `ISDS-v2`)._"
+                "### These runs used different energy engines\n\n"
+                "Priority scores from different engines are not comparable, so they are not combined by default. "
+                "Combine runs from one engine at a time, or tick **Allow mixing energy engines** "
+                "(priority scores are then hidden).\n\n"
+                f"_Details: {plain_text(exc)}_"
             ),
             "collapsed_df": pd.DataFrame(),
             "csv_file": None,
@@ -486,44 +756,110 @@ def execute_tab2_summarize(
     metal_display = (
         str(int(collapsed["metal_coordinating"].fillna(False).astype(bool).sum()))
         if (has_metal_col and "metal_coordinating" in collapsed.columns)
-        else "N/A (not in CSV)"
+        else "not recorded in these files"
     )
+    if v1_elig:
+        score_line = "Priority scores shown: FoldX 5.1 (ISDS-v1)."
+    elif v2_elig:
+        score_line = "Priority scores shown: MIT ML models (ISDS-v2)."
+    else:
+        score_line = "No priority scores (no energies predicted, or engines mixed)."
 
     banner_lines = [
-        f"### Collapsed `{len(collapsed)}` Unique Variant(s) from `{len(combined_df)}` Input Row(s)",
-        f"- **Detected backend(s):** `{', '.join(backends_detected)}` · **Metal-coordinating:** `{metal_display}`",
-        f"- **Epistemic Firewall:** `ISDS-v1 eligible = {v1_elig}` (FoldX 5.1 apo canonical) · `ISDS-v2 eligible = {v2_elig}` (MIT `stab_ddg` `uniform_2x_adr0023`)",
+        f"### Combined {len(combined_df)} result row(s) into {len(collapsed)} variant(s)",
+        f"- **Energy engine(s):** {', '.join(ENGINE_LABELS.get(b, b) for b in backends_detected)} "
+        f"· **Metal-binding sites:** {metal_display}",
+        f"- {score_line}",
     ]
     if v2_elig and "clean_max_isds_v2" in collapsed.columns:
         v2_series = pd.to_numeric(collapsed["clean_max_isds_v2"], errors="coerce").dropna()
         if len(v2_series) > 0:
-            banner_lines.append(f"- **Max `clean_max_isds_v2`:** `{v2_series.max():.4f}`")
+            banner_lines.append(f"- **Highest priority score (0–1, ISDS-v2):** {v2_series.max():.3f}")
     if v1_elig and "clean_max_isds_v1" in collapsed.columns:
         v1_series = pd.to_numeric(collapsed["clean_max_isds_v1"], errors="coerce").dropna()
         if len(v1_series) > 0:
-            banner_lines.append(f"- **Max `clean_max_isds_v1`:** `{v1_series.max():.4f}`")
+            banner_lines.append(f"- **Highest priority score (0–1, ISDS-v1):** {v1_series.max():.3f}")
 
-    csv_file = _write_temp_download(collapsed.to_csv(index=False), prefix="comavi_summary_", suffix=".csv")
-    md_file = _write_temp_download(
-        _dataframe_to_markdown_report(collapsed), prefix="comavi_summary_", suffix=".md"
-    )
-    qc_df = pd.DataFrame(build_qc_and_feature_inspector_rows(collapsed.to_dict(orient="records")))
+    csv_file = _write_temp_download(collapsed.to_csv(index=False), prefix="comavi_combined_", suffix=".csv")
+    md_file = _write_temp_download(_dataframe_to_markdown_report(collapsed), prefix="comavi_combined_", suffix=".md")
+    qc_df = to_qc_display_table(build_qc_and_feature_inspector_rows(collapsed.to_dict(orient="records")))
 
     return {
         "ok": True,
         "status_md": "\n".join(banner_lines),
         "collapsed_df": collapsed,
+        "display_df": to_summary_display_table(collapsed),
         "csv_file": csv_file,
         "md_file": md_file,
         "qc_inspector_df": qc_df,
     }
 
 
+# ---------------------------------------------------------------------------
+# About tab
+# ---------------------------------------------------------------------------
 def get_tab4_registry_df() -> pd.DataFrame:
-    """Return live backend registry table for Tab 4."""
+    """Raw backend registry (technical; used by tests and the CLI, not rendered on screen)."""
 
     _ = list_backends()
     return pd.DataFrame(build_backend_registry_table())
+
+
+def get_engine_overview_df() -> pd.DataFrame:
+    """Plain-language comparison of the energy engines, rendered in the About tab."""
+
+    return pd.DataFrame(
+        [
+            {
+                "Engine": "Structural context only",
+                "Runs here": "Yes (CPU, instant)",
+                "What it reports": "Burial, partner-interface contacts, bound metal ions, disordered-region motifs",
+                "Priority score": "—",
+            },
+            {
+                "Engine": "MIT ML models (ThermoMPNN + StaB-ddG)",
+                "Runs here": "Yes (GPU)",
+                "What it reports": f"{AXIS_ISOLATED}, {AXIS_ASSEMBLED.lower()}, {AXIS_BINDING.lower()} (ΔΔG, kcal/mol)",
+                "Priority score": "ISDS-v2 (0–1)",
+            },
+            {
+                "Engine": "FoldX 5.1",
+                "Runs here": "No (requires a local FoldX licence)",
+                "What it reports": "The same three energies; the reference engine of the Paper 1 benchmark",
+                "Priority score": "ISDS-v1 (0–1)",
+            },
+        ]
+    )
+
+
+ABOUT_MD = (
+    "### How COMAVI scores a variant\n"
+    "COMAVI predicts three energy changes (ΔΔG, kcal/mol; positive = destabilizing): "
+    f"**{AXIS_ISOLATED}** of the mutated protein on its own, **{AXIS_ASSEMBLED}** of the whole complex, and "
+    f"**{AXIS_BINDING}** between the mutated protein and each partner. A change at or above the energy cutoff "
+    "is called a disruption. "
+    f"{PRIORITY_HELP}\n\n"
+    "**Choosing an energy cutoff:** 1.0 kcal/mol flags more variants for exploratory screens; 2.5 kcal/mol is the "
+    "balanced reference used in the benchmark; 3.0 kcal/mol keeps only stronger, higher-confidence calls.\n\n"
+    f"{METAL_HELP} For protein–DNA complexes, DNA chains are shown but not scored as protein partners.\n\n"
+    f"**Pinned models:** ThermoMPNN commit `{THERMOMPNN_COMMIT[:12]}`, StaB-ddG commit `{STABDDG_COMMIT[:12]}`; "
+    "checkpoint SHA-256 checksums are verified before every run."
+)
+
+
+# ---------------------------------------------------------------------------
+# Gradio handlers
+# ---------------------------------------------------------------------------
+def _tab1_outputs(out: dict[str, Any]):
+    return (
+        out["summary_md"],
+        out["preview_df"],
+        out["csv_file"],
+        out["color_default"],
+        out["viewer_iframe"],
+        out["run_result"],
+        out["qc_inspector_df"],
+    )
 
 
 def _run_tab1_cpu_handler(
@@ -536,27 +872,22 @@ def _run_tab1_cpu_handler(
     target_chain: str,
     partner_chains: list[str],
     is_alphafold: bool,
+    cutoff_label: str = CUTOFF_DEFAULT_LABEL,
 ):
     struct_path = uploaded_file or active_struct_path or None
-    out = execute_tab1_run(
-        mode=mode,
-        structure_path=struct_path,
-        uniprot_id=uniprot_id,
-        gene_name=gene_name,
-        variants_text=variants_text,
-        target_chain=target_chain,
-        partner_chains=partner_chains,
-        is_alphafold=is_alphafold,
-        backend_name="geometry_only",
-    )
-    return (
-        out["summary_md"],
-        out["preview_df"],
-        out["csv_file"],
-        out["color_default"],
-        out["viewer_iframe"],
-        out["run_result"],
-        out["qc_inspector_df"],
+    return _tab1_outputs(
+        execute_tab1_run(
+            mode=mode,
+            structure_path=struct_path,
+            uniprot_id=uniprot_id,
+            gene_name=gene_name,
+            variants_text=variants_text,
+            target_chain=target_chain,
+            partner_chains=partner_chains,
+            is_alphafold=is_alphafold,
+            backend_name="geometry_only",
+            energy_cutoff_kcal=cutoff_label,
+        )
     )
 
 
@@ -571,201 +902,165 @@ def _run_tab1_zerogpu_handler(
     target_chain: str,
     partner_chains: list[str],
     is_alphafold: bool,
+    cutoff_label: str = CUTOFF_DEFAULT_LABEL,
 ):
     ensure_open_models()
     struct_path = uploaded_file or active_struct_path or None
-    out = execute_tab1_run(
-        mode=mode,
-        structure_path=struct_path,
-        uniprot_id=uniprot_id,
-        gene_name=gene_name,
-        variants_text=variants_text,
-        target_chain=target_chain,
-        partner_chains=partner_chains,
-        is_alphafold=is_alphafold,
-        backend_name="stab_ddg",
-    )
-    return (
-        out["summary_md"],
-        out["preview_df"],
-        out["csv_file"],
-        out["color_default"],
-        out["viewer_iframe"],
-        out["run_result"],
-        out["qc_inspector_df"],
+    return _tab1_outputs(
+        execute_tab1_run(
+            mode=mode,
+            structure_path=struct_path,
+            uniprot_id=uniprot_id,
+            gene_name=gene_name,
+            variants_text=variants_text,
+            target_chain=target_chain,
+            partner_chains=partner_chains,
+            is_alphafold=is_alphafold,
+            backend_name="stab_ddg",
+            energy_cutoff_kcal=cutoff_label,
+        )
     )
 
 
 def build_demo():
-    """Construct the 4-tab Gradio 5 COMAVI v9.1 ZeroGPU Workbench."""
+    """Construct the four-tab Gradio workbench."""
 
     import gradio as gr  # Lazy import so offline unit tests run without Gradio installed
 
-    with gr.Blocks(title=f"COMAVI v{ENGINE_VERSION} Structural Variant Workbench") as demo:
+    with gr.Blocks(title=APP_TITLE) as demo:
         gr.Markdown(
-            f"# COMAVI v{ENGINE_VERSION} — Structural Variant & PPI Mechanism Workbench\n"
-            "**Public Open-Source Workbench (Hugging Face Spaces + ZeroGPU):** "
-            "runs instant CPU geometry/QC triage (`geometry_only`) and MIT-licensed "
-            "`ThermoMPNN + StaB-ddG` (ADR 0023, uniform 2× zero-intercept scale) with **`ISDS-v2`** "
-            "(ADR 0024). Proprietary **FoldX 5.1** is excluded from public Spaces and available locally "
-            "via `pip install 'comavi[ui]'`."
+            f"# {APP_TITLE}\n"
+            "Predict how missense variants change protein stability and partner binding, and see where they "
+            "sit in the 3D structure. This free web version runs the open MIT-licensed machine-learning models "
+            "(ThermoMPNN and StaB-ddG). FoldX 5.1 needs its own licence and runs only in a local install "
+            "(`pip install 'comavi[ui]'`). "
+            f"Version {ENGINE_VERSION}."
         )
 
-        # Per-session isolated states (zero shared globals across concurrent users)
         active_struct_state = gr.State("")
         latest_tab1_state = gr.State(None)
         latest_tab2_qc_state = gr.State(None)
         workspace_state = gr.State([])
 
         with gr.Tabs():
-            # ---------------- TAB 1 ----------------
-            with gr.Tab("1. Monomer & Multimer / PPI Run"):
+            # ---------------- Analyze ----------------
+            with gr.Tab("1. Analyze variants"):
                 with gr.Row():
-                    demo_p53_btn = gr.Button("Load Demo: p53 DBD (2OCJ, holo Zn²⁺)", variant="secondary")
-                    demo_1brs_btn = gr.Button("Load Demo: Barnase–Barstar PPI (1BRS)", variant="secondary")
+                    demo_p53_btn = gr.Button(BTN_DEMO_P53, variant="secondary")
+                    demo_1brs_btn = gr.Button(BTN_DEMO_1BRS, variant="secondary")
 
-                mode_radio = gr.Radio(
-                    choices=[MODE_MONOMER, MODE_MULTIMER],
-                    value=MODE_MONOMER,
-                    label="Evaluation Scope",
-                )
+                mode_radio = gr.Radio(choices=[MODE_MONOMER, MODE_MULTIMER], value=MODE_MONOMER, label="What are you analyzing?")
 
                 with gr.Row():
                     with gr.Column(scale=1):
                         uniprot_box = gr.Textbox(
-                            label="UniProt Accession (Monomer AlphaFold DB auto-fetch)",
+                            label="UniProt accession (fetches the AlphaFold model for a single chain)",
                             placeholder="e.g. O60481 (ZIC3)",
                             value="",
                         )
                         struct_upload = gr.File(
-                            label="Or Upload Structure (.cif / .pdb)",
+                            label="Or upload a structure (.cif / .pdb)",
                             file_types=[".cif", ".mmcif", ".pdb"],
                             type="filepath",
                         )
-                        is_af_chk = gr.Checkbox(
-                            label="AlphaFold model (B-factor column = pLDDT)",
-                            value=True,
-                        )
+                        is_af_chk = gr.Checkbox(label="Structure is an AlphaFold model (uses pLDDT confidence)", value=True)
                     with gr.Column(scale=1):
-                        gene_box = gr.Textbox(label="Gene Symbol", value="TP53")
+                        gene_box = gr.Textbox(label="Gene symbol", value="TP53")
                         variants_box = gr.Textbox(
-                            label="Missense Variants (comma or newline separated)",
+                            label="Missense variants (comma- or line-separated)",
                             lines=3,
                             placeholder="e.g. C242S, V157F, R175H, N239Y",
                             value="",
                         )
                         with gr.Row():
                             target_chain_dd = gr.Dropdown(
-                                choices=["A"],
-                                value="A",
-                                allow_custom_value=True,
-                                label="Target Chain",
+                                choices=["A"], value="A", allow_custom_value=True, label="Mutated chain"
                             )
                             partner_chains_dd = gr.Dropdown(
                                 choices=[],
                                 value=[],
                                 multiselect=True,
                                 allow_custom_value=True,
-                                label="Partner Chain(s) (Multimer / PPI)",
+                                label="Partner chain(s) (complexes only)",
                             )
 
+                cutoff_radio = gr.Radio(
+                    choices=[label for label, _ in CUTOFF_PRESETS],
+                    value=CUTOFF_DEFAULT_LABEL,
+                    label="Energy cutoff for disruption calls",
+                    info=CUTOFF_HELP,
+                )
+
                 inspect_md = gr.Markdown(
-                    "_Upload a `.cif`/`.pdb` structure or click a demo button above to auto-inspect chains and metal ions._"
+                    "_Upload a `.cif` or `.pdb` structure, or load an example above, to list its chains and metal ions._"
                 )
                 chains_table = gr.Dataframe(
-                    value=pd.DataFrame(
-                        columns=["chain_id", "polymer_type", "residue_count", "resseq_range", "mean_plddt"]
-                    ),
-                    label="Detected Chains",
+                    value=pd.DataFrame(columns=["Chain", "Type", "Residues", "Numbering", "Mean pLDDT"]),
+                    label="Chains in this structure",
                     interactive=False,
                 )
 
                 with gr.Row():
-                    run_cpu_btn = gr.Button(
-                        "Run Instant Geometry Triage (CPU · 0s GPU)",
-                        variant="secondary",
-                    )
-                    run_gpu_btn = gr.Button(
-                        "Run MIT ThermoMPNN + StaB-ddG + ISDS-v2 (ZeroGPU)",
-                        variant="primary",
-                    )
+                    run_cpu_btn = gr.Button(BTN_CONTEXT, variant="secondary")
+                    run_gpu_btn = gr.Button(BTN_ENERGY, variant="primary")
 
                 tab1_summary_md = gr.Markdown("")
-                tab1_results_df = gr.Dataframe(label="Variant Triage & Energetics Results", interactive=False)
+                tab1_results_df = gr.Dataframe(label="Results", interactive=False)
 
                 with gr.Row():
-                    tab1_csv_download = gr.File(label="Download Full Results CSV")
-                    add_ws_btn = gr.Button("Add Run to Tab 2 Workspace", variant="secondary")
-                    ws_badge_md = gr.Markdown("Workspace: **0** queued run(s).")
+                    tab1_csv_download = gr.File(label="Download all results (CSV)")
+                    add_ws_btn = gr.Button("Save this run for combining", variant="secondary")
+                    ws_badge_md = gr.Markdown("**0** run(s) saved for combining.")
 
                 with gr.Row():
-                    viewer_color_radio = gr.Radio(
-                        choices=["Chain", "pLDDT"],
-                        value="Chain",
-                        label="3D Viewer Coloring",
-                    )
+                    viewer_color_radio = gr.Radio(choices=["Chain", "pLDDT"], value="Chain", label="Color the 3D structure by")
                 viewer_html = gr.HTML(value=wrap_3dmol_iframe(""))
 
-            # ---------------- TAB 2 ----------------
-            with gr.Tab("2. Multi-System Summary (comavi summarize)"):
-                tab2_source_radio = gr.Radio(
-                    choices=["In-Session Tab 1 Workspace", "Upload COMAVI CSV(s)"],
-                    value="In-Session Tab 1 Workspace",
-                    label="Input Source",
+            # ---------------- Combine ----------------
+            with gr.Tab("2. Combine runs"):
+                gr.Markdown(
+                    "Merge several analyses into one row per variant. Runs from different energy engines "
+                    "are kept apart because their priority scores are not comparable."
                 )
-                tab2_ws_select = gr.CheckboxGroup(
-                    choices=[],
-                    value=[],
-                    label="Queued Tab 1 Workspace Runs",
-                )
+                tab2_source_radio = gr.Radio(choices=[SOURCE_SESSION, SOURCE_UPLOAD], value=SOURCE_SESSION, label="Combine")
+                tab2_ws_select = gr.CheckboxGroup(choices=[], value=[], label="Saved runs")
                 with gr.Row():
-                    clear_ws_btn = gr.Button("Clear Workspace", variant="secondary")
+                    clear_ws_btn = gr.Button("Clear saved runs", variant="secondary")
                 tab2_csv_upload = gr.File(
-                    label="Upload 1 or More COMAVI CSV Files",
+                    label="Upload one or more COMAVI result CSV files",
                     file_count="multiple",
                     file_types=[".csv"],
                     type="filepath",
                 )
                 with gr.Row():
-                    tab2_qc_strict_chk = gr.Checkbox(label="Strict QC gating (qc_strict)", value=True)
+                    tab2_qc_strict_chk = gr.Checkbox(label="Use only results that pass every quality check", value=True)
                     tab2_allow_mixed_chk = gr.Checkbox(
-                        label="Override: allow mixed backends (suppresses ISDS-v1 and ISDS-v2)",
-                        value=False,
+                        label="Allow mixing energy engines (priority scores are then hidden)", value=False
                     )
-                run_tab2_btn = gr.Button("Run Collapse Summary", variant="primary")
+                run_tab2_btn = gr.Button("Combine", variant="primary")
                 tab2_status_md = gr.Markdown("")
-                tab2_collapsed_df = gr.Dataframe(label="Collapsed 1-Row-Per-Variant Summary", interactive=False)
+                tab2_collapsed_df = gr.Dataframe(label="One row per variant", interactive=False)
                 with gr.Row():
-                    tab2_csv_out = gr.File(label="Download Collapsed CSV")
-                    tab2_md_out = gr.File(label="Download Markdown Report")
+                    tab2_csv_out = gr.File(label="Download combined table (CSV)")
+                    tab2_md_out = gr.File(label="Download report (Markdown)")
 
-            # ---------------- TAB 3 ----------------
-            with gr.Tab("3. QC & Metal / IDR Inspector"):
+            # ---------------- Quality ----------------
+            with gr.Tab("3. Quality checks & metal-binding sites"):
                 tab3_source_radio = gr.Radio(
-                    choices=["Latest Tab 1 Run", "Latest Tab 2 Collapsed Summary"],
-                    value="Latest Tab 1 Run",
-                    label="Inspect Source",
+                    choices=[INSPECT_LATEST_RUN, INSPECT_LATEST_SUMMARY], value=INSPECT_LATEST_RUN, label="Show checks for"
                 )
-                tab3_refresh_btn = gr.Button("Refresh QC & Metal/IDR Table", variant="secondary")
+                tab3_refresh_btn = gr.Button("Refresh", variant="secondary")
                 tab3_info_md = gr.Markdown(
-                    "Shows pre-flight construct/WT checks, B-factor/pLDDT gates, replicate CI status, "
-                    "`metal_coordinating` + `metal_flag_source` (ADR 0022), IDR motifs, and `ISDS-v2` "
-                    "signed dominant ΔΔG & metal caveat (ADR 0024)."
+                    "Per-variant checks: the sequence matches the structure, model confidence (pLDDT) is high enough, "
+                    "replicate predictions agree, and whether the residue binds a metal ion or lies in a disordered "
+                    f"region.\n\n{METAL_HELP}"
                 )
-                tab3_qc_df = gr.Dataframe(label="Per-Variant QC, Metal/IDR & ISDS-v2 Audit", interactive=False)
+                tab3_qc_df = gr.Dataframe(label="Quality checks per variant", interactive=False)
 
-            # ---------------- TAB 4 ----------------
-            with gr.Tab("4. Backend Registry & Validation"):
-                gr.Markdown(
-                    "### Energy Backend Registry & Epistemic Firewall\n"
-                    "- **`stab_ddg` (Active on ZeroGPU):** MIT-licensed `ThermoMPNN` (Dieckhaus et al., PNAS 2024) + "
-                    "`StaB-ddG` (Deng et al., ICML 2025), adjudicated **`O3-Scoped`** (ADR 0023, uniform 2× scale `k = 0.50`) "
-                    "and **`ISDS-v2`** eligible (`I3-Scoped`, ADR 0024). Omits coordinated metal ions — always check `metal_coordinating`.\n"
-                    "- **`geometry_only` (Active on CPU):** Instant 0s-GPU structure/interface/metal/IDR triage.\n"
-                    "- **`foldx51` (Local Only — Excluded from Public Spaces):** Proprietary academic engine (`ISDS-v1` canonical). "
-                    "Install locally via `pip install 'comavi[ui]'`."
-                )
-                gr.Dataframe(value=get_tab4_registry_df(), label="Registered COMAVI Backends", interactive=False)
+            # ---------------- About ----------------
+            with gr.Tab("4. Energy engines & cutoffs"):
+                gr.Markdown(ABOUT_MD)
+                gr.Dataframe(value=get_engine_overview_df(), label="Energy engines", interactive=False)
 
         # ---- Callbacks ----
         def _on_load_demo(preset_key: str):
@@ -825,6 +1120,7 @@ def build_demo():
             target_chain_dd,
             partner_chains_dd,
             is_af_chk,
+            cutoff_radio,
         ]
         tab1_outputs = [
             tab1_summary_md,
@@ -855,7 +1151,7 @@ def build_demo():
         )
 
         def _on_clear_workspace():
-            return [], "Workspace cleared (**0** queued runs).", gr.update(choices=[], value=[])
+            return [], "Saved runs cleared (**0** saved).", gr.update(choices=[], value=[])
 
         clear_ws_btn.click(fn=_on_clear_workspace, outputs=[workspace_state, ws_badge_md, tab2_ws_select])
 
@@ -872,7 +1168,7 @@ def build_demo():
                 return res["error_md"], res["collapsed_df"], None, None, None
             return (
                 res["status_md"],
-                res["collapsed_df"],
+                res["display_df"],
                 res["csv_file"],
                 res["md_file"],
                 res["qc_inspector_df"],
@@ -888,22 +1184,16 @@ def build_demo():
                 tab2_qc_strict_chk,
                 tab2_allow_mixed_chk,
             ],
-            outputs=[
-                tab2_status_md,
-                tab2_collapsed_df,
-                tab2_csv_out,
-                tab2_md_out,
-                latest_tab2_qc_state,
-            ],
+            outputs=[tab2_status_md, tab2_collapsed_df, tab2_csv_out, tab2_md_out, latest_tab2_qc_state],
         )
 
         def _on_refresh_tab3(src_choice, latest_t1, latest_t2_df):
-            if src_choice == "Latest Tab 2 Collapsed Summary":
+            if src_choice == INSPECT_LATEST_SUMMARY:
                 if isinstance(latest_t2_df, pd.DataFrame) and len(latest_t2_df) > 0:
                     return latest_t2_df
                 return pd.DataFrame()
             if isinstance(latest_t1, dict) and latest_t1.get("qc_inspector_rows"):
-                return pd.DataFrame(latest_t1["qc_inspector_rows"])
+                return to_qc_display_table(latest_t1["qc_inspector_rows"])
             return pd.DataFrame()
 
         tab3_refresh_btn.click(

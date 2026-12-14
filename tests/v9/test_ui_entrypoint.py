@@ -802,7 +802,7 @@ class TestUIHelpersAndCLI(unittest.TestCase):
         self.assertEqual(len(labels2), 2)
 
         t2 = gmod.execute_tab2_summarize(
-            source_mode="In-Session Tab 1 Workspace",
+            source_mode=gmod.SOURCE_SESSION,
             workspace=ws,
             selected_workspace_labels=labels2,
             uploaded_csv_paths=None,
@@ -811,7 +811,7 @@ class TestUIHelpersAndCLI(unittest.TestCase):
         )
         self.assertTrue(t2["ok"])
         self.assertEqual(len(t2["collapsed_df"]), 4)
-        self.assertIn("geometry_only", t2["status_md"])
+        self.assertIn(gmod.ENGINE_LABELS["geometry_only"], t2["status_md"])
         Path(t2["csv_file"]).unlink(missing_ok=True)
         Path(t2["md_file"]).unlink(missing_ok=True)
 
@@ -833,7 +833,7 @@ class TestUIHelpersAndCLI(unittest.TestCase):
             },
         ]
         t2_mixed = gmod.execute_tab2_summarize(
-            source_mode="In-Session Tab 1 Workspace",
+            source_mode=gmod.SOURCE_SESSION,
             workspace=ws_mixed,
             selected_workspace_labels=[item["label"] for item in ws_mixed],
             uploaded_csv_paths=None,
@@ -841,7 +841,7 @@ class TestUIHelpersAndCLI(unittest.TestCase):
             allow_mixed_backends=False,
         )
         self.assertFalse(t2_mixed["ok"])
-        self.assertIn("MixedBackendError", t2_mixed["error_md"])
+        self.assertIn("different energy engines", t2_mixed["error_md"])
 
         # Tab 4 registry table
         reg_df = gmod.get_tab4_registry_df()

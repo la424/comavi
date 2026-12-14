@@ -1224,6 +1224,19 @@ def _build_parser() -> argparse.ArgumentParser:
     mm_cmd.add_argument("--open-ddg-python", dest="open_ddg_python", type=Path, default=None, help="Optional PyTorch sidecar Python for stab_ddg")
     mm_cmd.add_argument("--foldx-binary", dest="foldx_binary", type=Path, default=None, help="Local FoldX 5.1 binary path (for --backend foldx51)")
     mm_cmd.add_argument("--replicates", type=int, default=3, help="FoldX BuildModel replicate count (default: 3)")
+    mm_cmd.add_argument(
+        "--cutoff",
+        dest="energy_cutoff_kcal",
+        type=_energy_cutoff_arg,
+        default=2.5,
+        metavar="KCAL",
+        help=(
+            "Energy cutoff in kcal/mol for disruption calls, applied to |ddG| for isolated-subunit "
+            "stability, assembled-complex stability and partner binding alike. Presets: 1.0 = exploratory "
+            "(more calls, more false positives), 2.5 = balanced default (Paper 1 reference), "
+            "3.0 = high confidence (fewer, stronger calls). Priority scores (ISDS) do not depend on it."
+        ),
+    )
     mm_cmd.add_argument("--out", dest="out_csv", type=Path, default=None, help="Output multimer results CSV path (comavi summarize compatible)")
     mm_cmd.add_argument("--offline", action="store_true", help="Do not query remote UniProt API")
     mm_cmd.add_argument("--json", action="store_true", help="Print full JSON result to stdout")
@@ -2473,6 +2486,15 @@ def _run_v9_ui(args: argparse.Namespace) -> int:
     return int(completed.returncode)
 
 
+def _energy_cutoff_arg(value: str) -> float:
+    from .multimer import validate_energy_cutoff
+
+    try:
+        return validate_energy_cutoff(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+
+
 def _run_v9_multimer(args: argparse.Namespace) -> int:
     from .multimer import MultimerRunConfig, run_multimer_pipeline
     from .ui import detect_sidecar_open_ddg_python
@@ -2498,6 +2520,7 @@ def _run_v9_multimer(args: argparse.Namespace) -> int:
             cofactor_mode=args.cofactor_mode,
             replicates=args.replicates,
             offline=bool(args.offline),
+            energy_cutoff_kcal=args.energy_cutoff_kcal,
         )
         res = run_multimer_pipeline(cfg)
         if args.out_csv is not None:
@@ -2512,7 +2535,8 @@ def _run_v9_multimer(args: argparse.Namespace) -> int:
         print(
             f"COMAVI {ENGINE_VERSION} multimer [{res.energy_backend}] | "
             f"system={res.system} | target={res.target_chain} vs partners={','.join(res.partner_chains)} | "
-            f"variants={len(res.records)} | isds_v1_eligible={res.isds_v1_eligible}"
+            f"variants={len(res.records)} | cutoff={res.energy_cutoff_kcal:g} kcal/mol | "
+            f"isds_v1_eligible={res.isds_v1_eligible}"
         )
         if args.out_csv is not None:
             print(f"Wrote: {args.out_csv}")

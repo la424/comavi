@@ -34,6 +34,7 @@ from comavi.monomer import (
     run_monomer_evaluation,
 )
 from comavi.multimer import (
+    DEFAULT_ENERGY_CUTOFF_KCAL,
     MultimerRunConfig,
     inspect_complex_structure,
     run_multimer_pipeline,
@@ -651,8 +652,12 @@ def run_multimer_triage_for_ui(
     is_alphafold: bool = True,
     offline: bool = False,
     feature_json: dict[str, Any] | Path | str | None = None,
+    energy_cutoff_kcal: float = DEFAULT_ENERGY_CUTOFF_KCAL,
 ) -> dict[str, Any]:
-    """Execute Tab 1 Multimer / PPI Complex pipeline without Streamlit coupling."""
+    """Execute Tab 1 Multimer / PPI Complex pipeline without Streamlit coupling.
+
+    ``energy_cutoff_kcal`` sets the uniform |ddG| cutoff for mechanism calls; ISDS scores ignore it.
+    """
 
     resolved_path = Path(structure_path)
     bname = (backend_name or "geometry_only").strip().lower().replace("-", "_")
@@ -679,6 +684,7 @@ def run_multimer_triage_for_ui(
         is_alphafold=is_alphafold,
         offline=offline,
         feature_json=feature_json,
+        energy_cutoff_kcal=energy_cutoff_kcal,
     )
     res = run_multimer_pipeline(cfg)
     rec_dicts = [r.to_dict() for r in res.records]
@@ -705,6 +711,7 @@ def run_multimer_triage_for_ui(
         "isds_v2_eligible": res.isds_v2_eligible,
         "max_isds_v2": round(max(v2_vals), 4) if v2_vals else None,
         "n_isds_v2_metal_caveat": n_v2_caveat,
+        "energy_cutoff_kcal": res.energy_cutoff_kcal,
         "system": res.system,
         "target_chain": res.target_chain,
         "partner_chains": list(res.partner_chains),

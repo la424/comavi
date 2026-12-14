@@ -4,13 +4,13 @@
 # and without touching an existing .git directory in OUT_DIR.
 #
 # Usage:
-#   bash deploy/spaces_gradio/export_hf_gradio_space.sh [--out /tmp/comavi-hf-gradio-space] [--ref comavi-v9] [--dry-run]
+#   bash deploy/spaces_gradio/export_hf_gradio_space.sh [--out /tmp/comavi-hf-gradio-space] [--ref v1.0.0] [--dry-run]
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT_DIR="/tmp/comavi-hf-gradio-space"
-GIT_REF="comavi-v9"
+GIT_REF="v1.0.0"
 GIT_URL="https://github.com/la424/comavi.git"
 DRY_RUN="0"
 
@@ -58,7 +58,7 @@ cp "${SCRIPT_DIR}/README.md" "${OUT_DIR}/README.md"
 cp "${SCRIPT_DIR}/app.py" "${OUT_DIR}/app.py"
 rm -f "${OUT_DIR}/packages.txt"
 
-sed "s|git+https://github.com/la424/comavi.git@comavi-v9|git+${GIT_URL}@${GIT_REF}|g" \
+sed "s|git+https://github.com/la424/comavi.git@v1.0.0|git+${GIT_URL}@${GIT_REF}|g" \
   "${SCRIPT_DIR}/requirements.txt" > "${OUT_DIR}/requirements.txt"
 
 echo "[export_hf_gradio_space] Exported Gradio + ZeroGPU Space bundle to ${OUT_DIR}"
