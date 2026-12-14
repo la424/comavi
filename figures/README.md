@@ -19,9 +19,12 @@ numbers**:
 |---|---|
 | `submission/` | current — the manuscript's figures |
 | `isds_v1/` | superseded ISDS-v1 development suite |
-| top-level `COMAVI_Figure*.png`, `manifest.json`, `src/` | superseded pre-ISDS suite |
+| `src/` | generator scripts for the superseded pre-ISDS suite; `src/_repro.py` is also imported by `isds_v1/make_figures.py` |
 
-The superseded files are retained as a development record. **They are not the
+The rendered pre-ISDS figures (top-level `COMAVI_Figure*` PDFs/PNGs, with their
+`manifest.json` and `SHA256SUMS.txt`) were removed from `main` after v1.0.2; they
+remain in the history and in tag `v1.0.2`. The remaining superseded files are
+retained as a development record. **They are not the
 manuscript's figures and are deliberately not mapped to its figure numbers**,
 because that mapping was the defect this section replaces: a table here
 assigned "Figure 1" to "Figure 5" to the top-level PNGs and quoted headline
@@ -46,9 +49,10 @@ python scripts/verify_figure_specs.py --render
 python scripts/verify_si_package.py
 ```
 
-The commands below rebuild the **superseded** pre-ISDS suite. They are kept so
-the development record stays reproducible; their output is not the manuscript's
-figures and will not match its numbers.
+The commands below rebuild the **superseded** pre-ISDS suite into this directory
+(the outputs are no longer tracked). They are kept so the development record stays
+reproducible; their output is not the manuscript's figures and will not match its
+numbers.
 
 ```bash
 python figures/src/figure1_pipeline_schematic.py
