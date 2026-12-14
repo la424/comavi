@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Build S4 Text (S4_Text.docx, stdlib only) from committed records in this repository.
 
-Tracked source for the v13.1 submission's S4 Text. The output is cloned from the
+Tracked source for the v13.2 submission's S4 Text. The output is cloned from the
 v12.3 S1 Text template committed at docs/manuscript/si/templates/S1_Text_v12.3_template.docx.
 
 Usage (repo root):
@@ -14,18 +14,23 @@ Every package part except word/document.xml is copied byte for byte from S1_Text
 heading, caption, table and reference reuses the exact pPr/rPr/tblPr XML of S1_Text.docx.
 
 Every number is read from a committed record in the comavi repository (comavi-v9):
-  validation/open_backend_benchmark/results/ADR0023_uniform2x_summary.json     Section 1, 2 (Tables A, B)
-  validation/isds_v2/results/ADR0024_evaluation_summary.json                   Section 3 (Table C)
-  validation/isds_v2/results/2ocj_monomer_isds_v2.csv                          Section 3 (sign-folding cases)
+  validation/open_backend_benchmark/results/ADR0023_uniform2x_summary.json     Section 1, 2 (Tables A, B, C)
+  validation/open_backend_benchmark/results/calibration_63_open_vs_foldx.csv   Section 1 (prediction-interval bound)
+  src/comavi/backends/stab_ddg.py                                              Section 2 (Table D, pinned checkpoints)
+  src/comavi/multimer/pipeline.py                                              Section 1 (cutoff presets)
+  CITATION.cff, README.md                                                      Section 2 (Table D, Zenodo DOIs)
+  validation/isds_v2/results/ADR0024_evaluation_summary.json                   Section 3 (Table E)
+  validation/isds_v2/results/2ocj_monomer_isds_v2.csv                          Sections 1, 3 (PI bound, sign folding)
   validation/dna_axis_beta1/results/dna_axis_validation_metrics.json           Section 4
   validation/dna_axis_beta1/results/DNA_AXIS_BETA1_ADJUDICATION.json           Section 4 (flag scope)
-  validation/zn_pilot/results/ADR0022_adjudication_summary.json                Section 5 (Table D, technical checks)
-  validation/zn_pilot/results/arm2_calibration_apo_vs_holo.csv                 Section 5 (per-system rows, Table D)
+  validation/zn_pilot/results/ADR0022_adjudication_summary.json                Section 5 (Table F, technical checks)
+  validation/zn_pilot/results/arm2_calibration_apo_vs_holo.csv                 Section 5 (per-system rows, Table F)
   validation/zn_pilot/results/arm1_zic3_apo_vs_holo.csv                        Section 5 (ZIC3 rescue)
 Values that exist only in the signed governance records (docs/v9/ADR_0022-0024, docs/v8/adr/0021) are typed in
 DOC_VALUES below with their source line, and each is asserted to appear verbatim in that record.
 """
 import argparse
+import ast
 import csv
 import json
 from decimal import Decimal, ROUND_HALF_UP
@@ -43,7 +48,7 @@ REPO = str(HERE.parents[2])
 SRC = str(HERE / "templates" / "S1_Text_v12.3_template.docx")
 DEFAULT_DST = Path(REPO) / "build" / "si" / "S4_Text.docx"
 
-TITLE = ("S4 Text. Open-source machine-learning predictor diagnostics, training-overlap audit, "
+TITLE = ("S4 Text. Open-source machine-learning predictor diagnostics, cutoff sweep, training-overlap audit, "
          "and protein–DNA and zinc-binding evaluations")
 
 
@@ -63,6 +68,38 @@ ZN = J("validation/zn_pilot/results/ADR0022_adjudication_summary.json")
 OCJ = C("validation/isds_v2/results/2ocj_monomer_isds_v2.csv")
 ARM2 = C("validation/zn_pilot/results/arm2_calibration_apo_vs_holo.csv")
 ARM1 = C("validation/zn_pilot/results/arm1_zic3_apo_vs_holo.csv")
+CAL = C("validation/open_backend_benchmark/results/calibration_63_open_vs_foldx.csv")
+
+
+def py_consts(rel):
+    """Module-level constants of a committed Python source, read with ast (never imported, so no torch needed)."""
+    env = {}
+
+    def val(n):
+        if isinstance(n, ast.Constant):
+            return n.value
+        if isinstance(n, ast.Name):
+            return env[n.id]
+        if isinstance(n, ast.Dict):
+            return {val(k): val(v) for k, v in zip(n.keys, n.values)}
+        raise ValueError(ast.dump(n))
+    for node in ast.parse(open(REPO + "/" + rel, encoding="utf-8").read()).body:
+        tgt = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
+        for t_ in tgt:
+            if isinstance(t_, ast.Name) and node.value is not None:
+                try:
+                    env[t_.id] = val(node.value)
+                except (ValueError, KeyError):
+                    pass
+    return env
+
+
+SDG = py_consts("src/comavi/backends/stab_ddg.py")
+PIPE = py_consts("src/comavi/multimer/pipeline.py")
+SOFTWARE_DOI = re.search(r'^doi:\s*"([^"]+)"', open(REPO + "/CITATION.cff", encoding="utf-8").read(), re.M).group(1)
+DATASET_DOI = re.search(r"\*\*Benchmark structures:\*\*.*?DOI \[(10\.5281/zenodo\.\d+)\]\(https://doi\.org/\1\)",
+                        open(REPO + "/README.md", encoding="utf-8").read(), re.S).group(1)
+RELEASE_TAG = "v1.0.0"  # git tag archived under SOFTWARE_DOI (label only; not a computed value)
 
 # Values recorded only in the signed governance documents (asserted verbatim against the source below).
 DOC_VALUES = [
@@ -142,8 +179,8 @@ def section1():
         "mutational ΔΔG: ThermoMPNN [3] for isolated-subunit stability and StaB-ddG [4] for assembled-complex "
         "stability and partner binding (20 Monte Carlo dropout samples, seed 42). Raw outputs of both predictors are "
         "multiplied by 2 on all 3 energy terms (a uniform zero-intercept scale factor k = 0.50, so 0 maps to 0 and a "
-        "raw shift of 1.25 maps to the 2.5 kcal/mol cutoff); both raw and scaled values are kept in every output. All "
-        "comparisons below use the %.1f kcal/mol cutoff, two-sided paired sign-flip permutation tests (%s draws) and "
+        "raw shift of 1.25 maps to the 2.5 kcal/mol cutoff); both raw and scaled values are kept in every output. Except "
+        "for the cutoff sweep (Table B), all comparisons below use the %.1f kcal/mol cutoff, two-sided paired sign-flip permutation tests (%s draws) and "
         "target-level cluster bootstrap intervals (%s draws), seed %d." % (
             U["threshold_kcal_mol"], "{:,}".format(U["paired_permutations"]),
             "{:,}".format(U["cluster_bootstrap_draws"]), U["seed"]),
@@ -218,7 +255,118 @@ def section1():
             U["out_of_sample_2ocj_thermompnn"]["non_zn_n27"]["zero_intercept_k0"]),
     ]
     assert abs(mc["foldx51"]["value"] - 0.660714) < 1e-6
-    return p, tA, p2
+    p3, tB, p4 = section1_sweep(mc, sa, sa97, sp, bs)
+    return p, tA, p2, p3, tB, p4
+
+
+def pi95_heldout():
+    """Empirical 95% prediction-interval bound of the 2x-scaled predictors on held-out measurements.
+
+    Recomputes the residuals behind ADR0023_uniform2x_summary.json (threshold_sweep.mit_uniform2x_empirical_pi95_heldout)
+    from the committed tables, asserts that the committed 95th percentile and mean are reproduced to 6 decimals, and
+    returns the 95th percentile together with mean + 1.96 SD of the absolute residuals (sample SD).
+    """
+    from statistics import mean, stdev
+    slopes = set(SDG["OPEN_MIT_ZERO_INT_SLOPES"].values())
+    assert len(slopes) == 1  # uniform zero-intercept slope on all 3 energy terms
+    k = 1 / slopes.pop()     # 1 / 0.50 = 2x
+    tem = [r for r in CAL if r["system"] == "TEM1–BLIP" and r["axis"] == "Binding"]
+    res = ([k * float(r["thermompnn_raw_ddg"]) - float(r["exp_destabilization"]) for r in OCJ] +
+           [k * float(r["open_ddg"]) - float(r["measured_kcal"]) for r in tem])
+    a = sorted(abs(x) for x in res)
+
+    def q(v, pct):  # numpy.percentile default (linear interpolation)
+        h = (len(v) - 1) * pct / 100
+        i = int(h)
+        return v[i] + (h - i) * (v[min(i + 1, len(v) - 1)] - v[i])
+    nz = sorted(abs(x) for x, r in zip(res, OCJ + tem) if r.get("is_zn_ligand") != "True")
+    rec = U["threshold_sweep"]["mit_uniform2x_empirical_pi95_heldout"]
+    assert (len(OCJ), len(tem), len(res)) == (rec["2ocj_n28"]["n"], rec["1jtg_n24"]["n"], rec["pooled_n52"]["n"])
+    assert round(q(a, 95), 6) == rec["pooled_n52"]["abs_residual_q95_kcal_mol"]
+    assert round(mean(res), 6) == rec["pooled_n52"]["mean_signed_residual_kcal_mol"]
+    assert round(q(nz, 95), 6) == rec["pooled_non_zn_n51"]["abs_residual_q95_kcal_mol"] and len(nz) == rec["pooled_non_zn_n51"]["n"]
+    return dict(n=len(res), n_ocj=len(OCJ), n_tem=len(tem), q95=q(a, 95), q95_nz=q(nz, 95),
+                mean_sd=mean(a) + 1.96 * stdev(a))
+
+
+def section1_sweep(mc, sa, sa97, sp, bs):
+    sw = U["threshold_sweep"]
+    pts, md = sw["points"], sw["measured_destab_set"]
+    presets = PIPE["ENERGY_CUTOFF_PRESETS"]
+    default = PIPE["DEFAULT_ENERGY_CUTOFF_KCAL"]
+    assert default == U["threshold_kcal_mol"] and presets["balanced"] == default
+    n42, n23 = md["n"], md["non1BRS_n"]
+    assert (n42, n23) == (42, 23)
+    # the 2.5 kcal/mol sweep point must reproduce the headline metrics of Table A and the main text
+    for m in ("foldx51", "mit_uniform2x"):
+        q = pts["%.1f" % default][m]
+        assert q["MC_n56"] == mc[m]["value"] and q["SA_foldx_matched"] == "%d/%d" % (sa[m]["k"], sa["n_axes"])
+        assert q["SA_all_raw_sign"] == "%d/%d" % (sa97[m]["k"], sa97["n_axes"])
+        assert q["nondisruptive_TN_n27"] == sp[m]["correct_rejections"] and q["benign14_false_positives"] == bs["n14_ledger"][m]["false_positives"]
+    name = {v: k.replace("_", "-") for k, v in presets.items()}
+    labels = []
+    for key, blk in pts.items():
+        c = blk["cutoffs_kcal_mol"]
+        if len(set(c.values())) == 1:
+            t_ = c["monomer"]
+            tag = (" (%s preset; default and main-text reference)" % name[t_] if t_ == default else
+                   " (%s preset)" % name[t_] if t_ in name else "")
+            labels.append((key, "%.1f kcal/mol on all 3 energy terms%s" % (t_, tag)))
+        else:
+            labels.append((key, "FoldX 5.1 per-term 95%% prediction-interval limits (%s / %s / %s kcal/mol)" % (
+                c["monomer"], c["fold_complex"], c["binding"])))
+    rows = []
+    for key, lab in labels:
+        rows.append(("sub", lab))
+        for m, mn in (("foldx51", "FoldX 5.1"), ("mit_uniform2x", "MIT ML (2×)")):
+            q = pts[key][m]
+            rows.append([mn, "%s (%.1f)" % (f3(q["MC_n56"]), q["MC_points"]),
+                         "%s; %s" % (q["SA_foldx_matched"], q["SA_all_raw_sign"]),
+                         "%s%% (%d/27)" % (r(100 * q["nondisruptive_TN_n27"] / 27, 1), q["nondisruptive_TN_n27"]),
+                         "%d/14" % q["benign14_false_positives"],
+                         "%s; %d/%d" % (q["measured_destab_recovery_non1BRS"], q["measured_destab_recovery_n42"], n42)])
+    tB = ("Table B. Operating-point energy cutoff sweep for FoldX 5.1 versus the MIT machine-learning predictors "
+          "(2× scaled).",
+          ["Method", "Mechanism-pattern score (n = 56; points)", "Directional agreement (79 matched; 97 all)",
+           "Non-disruptive specificity (n = 27)", "Benign false positives (n = 14)",
+           "Measured-destabilization recovery (%d non-1BRS; all %d)" % (n23, n42)],
+          [1460, 1560, 1700, 1600, 1340, 1700], rows)
+    lo, hc = "%.1f" % min(presets.values()), "%.1f" % presets["high_confidence"]
+    hi_pts = [k_ for k_, b in pts.items() if min(b["cutoffs_kcal_mol"].values()) >= default]
+    assert all(pts[k_][m]["benign14_false_positives"] == 0 for k_ in hi_pts for m in ("foldx51", "mit_uniform2x"))
+    p3 = [
+        "Operating-point cutoff sweep. Mechanism calls depend on the energy cutoff, whereas the 2 priority scores "
+        "do not, because they use energy magnitudes directly. Table B repeats every cutoff-dependent benchmark metric "
+        "at uniform cutoffs from %s to %s kcal/mol applied to all 3 energy terms and at the FoldX 5.1 per-term 95%% "
+        "prediction-interval limits, for FoldX 5.1 and for the 2×-scaled machine-learning predictors. "
+        "Measured-destabilization recovery counts the calibration measurements with a measured ΔΔG of at least 1.0 "
+        "kcal/mol (n = %d) whose prediction reaches the cutoff for that energy term; the %d measurements outside "
+        "barnase–barstar (1BRS), which is in the StaB-ddG training split, form the held-out subset. Both methods "
+        "trace the same sensitivity-versus-specificity trade-off. At %s kcal/mol, the machine-learning predictors "
+        "gave a mechanism-pattern score of %s vs. %s for FoldX 5.1, with %d vs. %d benign false positives; at "
+        "%.1f kcal/mol and above, neither method produced a benign false positive, and at %s kcal/mol the "
+        "machine-learning predictors recovered %s held-out measured destabilizations vs. %s for FoldX 5.1." % (
+            lo, "%.1f" % max(b["cutoffs_kcal_mol"]["monomer"] for b in pts.values()), n42, n23, lo,
+            f3(pts[lo]["mit_uniform2x"]["MC_n56"]), f3(pts[lo]["foldx51"]["MC_n56"]),
+            pts[lo]["mit_uniform2x"]["benign14_false_positives"], pts[lo]["foldx51"]["benign14_false_positives"],
+            default, hc, pts[hc]["mit_uniform2x"]["measured_destab_recovery_non1BRS"].replace("/", " of "),
+            pts[hc]["foldx51"]["measured_destab_recovery_non1BRS"].replace("/", " of ")),
+    ]
+    pi = pi95_heldout()
+    # the high-confidence preset is the half-kcal/mol step at or just below the empirical bound
+    assert float(hc) <= pi["mean_sd"] < float(hc) + 0.5 and float(hc) <= pi["q95"] < float(hc) + 0.5
+    p4 = [
+        "Empirical 95%% prediction-interval bound. On the held-out measurements available for the 2×-scaled "
+        "predictors (p53 2OCJ ThermoMPNN folding, n = %d, and 1JTG StaB-ddG binding, n = %d; n = %d pooled, 1BRS "
+        "excluded for training overlap), the absolute prediction error had a mean plus 1.96 SD of %s kcal/mol and a "
+        "95th percentile of %s kcal/mol (%s kcal/mol without the zinc ligand C242S). This bound motivates the %s "
+        "kcal/mol high-confidence cutoff preset, at which both methods produced 0 benign false positives while the "
+        "machine-learning predictors still recovered %s held-out measured destabilizations (Table B)." % (
+            pi["n_ocj"], pi["n_tem"], pi["n"], f2(pi["mean_sd"]), f2(pi["q95"]), f2(pi["q95_nz"]), hc,
+            pts[hc]["mit_uniform2x"]["measured_destab_recovery_non1BRS"].replace("/", " of ")),
+    ]
+    assert pts[hc]["foldx51"]["benign14_false_positives"] == pts[hc]["mit_uniform2x"]["benign14_false_positives"] == 0
+    return p3, tB, p4
 
 
 def section2():
@@ -252,7 +400,7 @@ def section2():
         "(1YCS) appears in the SKEMPI binding data but p53 has no homolog in MegaScale, so the 2OCJ folding comparison "
         "(Section 3) is out of sample for ThermoMPNN. To test whether the calmodulin and troponin overlaps inflate "
         "machine-learning performance, every benchmark metric was recomputed with CALM1 removed and with both CALM1 "
-        "and TNNI3 removed (Table B). Performance remained comparable between methods in both cases (all p ≥ %s)." % (
+        "and TNNI3 removed (Table C). Performance remained comparable between methods in both cases (all p ≥ %s)." % (
             pfmt(min(h[s][m]["paired_permutation_p"] for s in ("excl_CALM1", "excl_CALM1_TNNI3")
                      for m in ("MC", "SA_foldx_matched", "SA_all_raw_sign", "nondisruptive_specificity",
                                "AM39_max_abs_ddg_auroc", "P46_priority_auroc")))),
@@ -288,7 +436,7 @@ def section2():
     assert (h["excl_CALM1"]["MC"]["n"], h["excl_CALM1"]["P46_priority_auroc"]["n"], h["excl_CALM1"]["AM39_max_abs_ddg_auroc"]["n"]) == (53, 43, 36)
     assert (h["excl_CALM1_TNNI3"]["MC"]["n"], h["excl_CALM1_TNNI3"]["P46_priority_auroc"]["n"],
             h["excl_CALM1_TNNI3"]["AM39_max_abs_ddg_auroc"]["n"]) == (50, 40, 33)
-    tB = ("Table B. Benchmark metrics recomputed without benchmark targets that have close homologs in the "
+    tC = ("Table C. Benchmark metrics recomputed without benchmark targets that have close homologs in the "
           "machine-learning training data.",
           ["Metric", "Population", "FoldX 5.1", "MIT ML (2×)", "Paired p"], [2900, 1800, 1500, 1500, 1660], rows)
     p2 = ["Reproducibility. StaB-ddG estimates each energy from Monte Carlo dropout samples, so repeated runs of the "
@@ -296,7 +444,40 @@ def section2():
           "fixed seed. To keep every reported value exactly reproducible, all benchmark metrics were computed from the "
           "committed prediction tables rather than from fresh runs, and the independent p53 2OCJ validation (Section 3) "
           "used ThermoMPNN alone, which is deterministic; the StaB-ddG folding model was not used for 2OCJ."]
-    return p, tB, p2
+    p3, tD = section2_pins()
+    return p, tC, p2, p3, tD
+
+
+def section2_pins():
+    pins = SDG["PINNED_UPSTREAM_COMMITS"]
+    ck = SDG["PINNED_CHECKPOINT_SHA256"]
+    assert set(pins) == {"ThermoMPNN", "StaB-ddG"} and len(ck) == 3
+    assert all(re.fullmatch(r"[0-9a-f]{40}", c) for c in pins.values())
+    assert all(re.fullmatch(r"[0-9a-f]{64}", h) for h in ck.values())
+    assert DATASET_DOI != SOFTWARE_DOI and all(re.fullmatch(r"10\.5281/zenodo\.\d+", d) for d in (DATASET_DOI, SOFTWARE_DOI))
+    repo = {"ThermoMPNN": SDG["THERMOMPNN_REPO_URL"], "StaB-ddG": SDG["STABDDG_REPO_URL"]}
+    role = {SDG["THERMOMPNN_DEFAULT_CKPT"]: "ThermoMPNN checkpoint (isolated-subunit stability)",
+            SDG["STABDDG_STABILITY_CKPT"]: "StaB-ddG stability checkpoint (assembled-complex stability)",
+            SDG["STABDDG_BINDING_CKPT"]: "StaB-ddG binding checkpoint (partner binding)"}
+    assert set(role) == set(ck)
+    rows = [("sub", "Upstream source code (MIT license) and checkpoint files")]
+    for name in ("ThermoMPNN", "StaB-ddG"):
+        rows.append(["%s source" % name, repo[name].replace("https://", "").removesuffix(".git"), "commit " + pins[name]])
+        rows += [[role[rel], rel, "SHA-256 " + h] for rel, h in ck.items() if rel.startswith(name + "/")]
+    rows += [("sub", "Archived data and software (Zenodo)"),
+             ["Benchmark structures", "AlphaFold 3 benchmark and zinc-binding models; list of experimental RCSB PDB "
+              "accessions with checksums", "DOI " + DATASET_DOI],
+             ["COMAVI software", "Release %s (https://github.com/la424/comavi)" % RELEASE_TAG, "DOI " + SOFTWARE_DOI]]
+    assert sum(1 for x in rows if isinstance(x, list)) == 7
+    tD = ("Table D. Pinned upstream commits and checkpoint checksums of the machine-learning predictors, and archived "
+          "data and software.",
+          ["Item", "Source or file", "Pinned commit, SHA-256 checksum or DOI"], [2500, 2700, 4160], rows)
+    p3 = ["Pinned model checkpoints. Every ThermoMPNN and StaB-ddG value in this supplement and in the main text was "
+          "produced with the upstream commits and checkpoint files listed in Table D. The public web workbench checks "
+          "each checkpoint against its SHA-256 checksum before scoring and refuses mismatched files, and the same "
+          "check is available to command-line users (verify_pinned_checkpoints in src/comavi/backends/stab_ddg.py). "
+          "The benchmark structures and the released software are archived at Zenodo (Table D)."]
+    return p3, tD
 
 
 def section3():
@@ -338,7 +519,7 @@ def section3():
         ["ThermoMPNN unsigned |ΔΔG| ρ: all 28 / 27 non-metal", "—", "%s / %s" % (f3(a28["thermompnn_abs_spearman_rho"]), f3(n27["thermompnn_abs_spearman_rho"])), ""],
     ]
     assert (v2["p46"]["top10"]["hits"], v2["p46"]["top20"]["hits"], h1, h2) == (8, 15, (14, 16), (15, 18))
-    tC = ("Table C. Priority-score diagnostics for ISDS-v1 (FoldX 5.1) and ISDS-v2 (machine-learning predictors, 2× scaled).",
+    tE = ("Table E. Priority-score diagnostics for ISDS-v1 (FoldX 5.1) and ISDS-v2 (machine-learning predictors, 2× scaled).",
           ["Metric", "ISDS-v1 (FoldX 5.1)", "ISDS-v2 (MIT ML)", "Comparison / note"], [3300, 1900, 1900, 2260], rows)
     by = {r["mutation"]: r for r in OCJ}
     fold = []
@@ -349,7 +530,7 @@ def section3():
             m, sg(float(r["exp_destabilization"])), sg(float(r["thermompnn_cal_2x_ddg"])), f3(float(r["isds_v2"]))))
     p = [
         "ISDS-v2 applies the ISDS-v1 formula to the 2×-scaled machine-learning energies with a single reference "
-        "constant of 2.5 kcal/mol for all 3 energy terms (main text Methods). Table C compares the two scores on the "
+        "constant of 2.5 kcal/mol for all 3 energy terms (main text Methods). Table E compares the two scores on the "
         "46 complex variants and on the independent p53 2OCJ set. Within the ranking, the 2 scores agree closely "
         "(ρ = %s); ISDS-v2 places 1 fewer disruptive variant in the top 10 and 2 fewer in the top 20, and its "
         "high-score band (≥ 0.60) is slightly larger but equally enriched (%d of %d disruptive vs. %d of %d)." % (
@@ -379,7 +560,7 @@ def section3():
         "computed with zinc retained (Section 5)—produce no priority score.",
     ]
     assert c242["metal_coordinating"] is True and "2.40 Å" in c242["metal_advisory"]
-    return p, tC
+    return p, tE
 
 
 def section4():
@@ -501,7 +682,7 @@ def section5():
                      "%s → %s" % (f3(m["auc_apo"]), f3(m["auc_holo"])), "%s%s" % (pfmt(p), "*") if p is not None else "—"])
     rows.append(["Pooled Δρ (4-target cluster bootstrap 95% CI)", "%d (%d / %d)" % (P["n"], P["npos"], P["nlig"]), "%s %s" % (sg(z3["delta_rho"], 3), ci(z3["delta_rho_ci95"])),
                  sg(pi["pooled_all_n58"]["delta_auroc"], 3), "%s*" % pfmt(pi["pooled_all_n58"]["delta_rho_perm_p_two_sided"])])
-    tD = ("Table D. FoldX 5.1 with zinc removed versus zinc retained (Zn²⁺) across 4 experimental zinc-binding cohorts.",
+    tF = ("Table F. FoldX 5.1 with zinc removed versus zinc retained (Zn²⁺) across 4 experimental zinc-binding cohorts.",
           ["Cohort", "n (destabilizing / Zn ligands)", "Spearman ρ (Zn removed → retained)",
            "ROC AUC (Zn removed → retained)", "Paired p (Δ)*"], [2700, 1600, 1900, 1700, 1460], rows)
     tD_note = ("Destabilizing: measured abundance or unfolding effect classified as destabilizing in the source "
@@ -522,7 +703,7 @@ def section5():
         "ions retained and once with them removed. Four experimental cohorts were used: 3 C2H2 zinc-finger domains "
         "from Human Domainome 1.0 abundance data [7] (ZNF292, ZNF711 and FEZF1, 10 variants each, on AlphaFold 3 "
         "models with zinc) and urea denaturation of the p53 DNA-binding domain [8] on the crystal structure 2OCJ [9]. "
-        "Table D gives per-cohort results. Retaining zinc improved ROC AUC in every cohort. The prespecified pooled "
+        "Table F gives per-cohort results. Retaining zinc improved ROC AUC in every cohort. The prespecified pooled "
         "test on rank correlation, which resampled the 4 targets, gave Δρ = %s with a wide interval (95%% CI %s) "
         "because only 4 clusters were available; variant-level paired permutation tests, computed post hoc, supported "
         "the improvement in discrimination (pooled ΔAUROC %s, p = %s; Domainome C2H2 %s, p = %s)." % (
@@ -567,7 +748,7 @@ def section5():
         "validation/isds_v2/). The governance records are docs/v8/adr/0021-dna-axis-beta1-adjudication-D2b.md and "
         "docs/v9/ADR_0022–0024.",
     ]
-    return p, tD, tD_note
+    return p, tF, tD_note
 
 
 REFS = [
@@ -583,8 +764,8 @@ REFS = [
 ]
 
 SECTIONS = [
-    "Open-source machine-learning predictor diagnostics",
-    "Training-set overlap audit and homology-excluded sensitivity analyses",
+    "Open-source machine-learning predictor diagnostics and energy cutoff sweep",
+    "Training-set overlap audit, homology-excluded sensitivity analyses and pinned checkpoints",
     "Open priority score (ISDS-v2) diagnostics and score separation",
     "Protein–DNA binding evaluation",
     "Zinc-binding protein (holo-Zn²⁺) evaluation",
@@ -637,15 +818,20 @@ def main(argv=None):
             out.append(like(body_t, note))
         out.append(spacer)
 
-    p, tA, p2 = section1()
+    p, tA, p2, p3, tB, p4 = section1()
     sec(1); out += [like(body_t, s) for s in p]; tbl(tA); out += [like(body_t, s) for s in p2]
-    p, tB, p2 = section2()
-    sec(2); out += [like(body_t, s) for s in p]; tbl(tB); out += [like(body_t, s) for s in p2]
-    p, tC = section3()
-    sec(3); out += [like(body_t, s) for s in p[:1]]; tbl(tC); out += [like(body_t, s) for s in p[1:]]
+    out += [like(body_t, s) for s in p3]; tbl(tB); out += [like(body_t, s) for s in p4]
+    p, tC, p2, p3, tD = section2()
+    sec(2); out += [like(body_t, s) for s in p]; tbl(tC); out += [like(body_t, s) for s in p2]
+    out += [like(body_t, s) for s in p3]; tbl(tD)
+    p, tE = section3()
+    sec(3); out += [like(body_t, s) for s in p[:1]]; tbl(tE); out += [like(body_t, s) for s in p[1:]]
     sec(4); out += [like(body_t, s) for s in section4()]
-    p, tD, note = section5()
-    sec(5); out += [like(body_t, s) for s in p[:1]]; tbl(tD, note); out += [like(body_t, s) for s in p[1:]]
+    p, tF, note = section5()
+    sec(5); out += [like(body_t, s) for s in p[:1]]; tbl(tF, note); out += [like(body_t, s) for s in p[1:]]
+    # tables are lettered A-F in order of appearance, each captioned exactly once
+    caps = [ptext(x)[:8] for x in out if ptext(x).startswith("Table ")]
+    assert caps == ["Table %s." % c for c in "ABCDEF"], caps
     out.append(refs_head)
     out += [like(ref_t, "%d. %s" % (i + 1, r)) for i, r in enumerate(REFS)]
 

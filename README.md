@@ -97,8 +97,8 @@ byte for byte. CI runs the same command plus the unit tests ([`verify.yml`](.git
 `figures/submission/SHA256SUMS.txt`. **S1–S4 Text** are built from `docs/manuscript/si/`.
 
 **Benchmark structures:** the 27 Table 1 and 20 Zn-pilot AlphaFold 3 models, with the list of all
-experimental PDB IDs, are archived at Zenodo `[ZENODO_DOI_TO_BE_SUPPLIED]`. Extract it to `structures/`
-or point `COMAVI_STRUCTURES_DIR` / `--structures-dir` at it.
+experimental PDB IDs, are archived at Zenodo, DOI [10.5281/zenodo.25200570](https://doi.org/10.5281/zenodo.25200570).
+Extract it to `structures/` or point `COMAVI_STRUCTURES_DIR` / `--structures-dir` at it.
 
 <a id="pinned-models"></a>**Pinned models:**
 

@@ -28,7 +28,8 @@ MIT ML models (ISDS-v2) and cutoffs
 Figures and supporting text
   fig8_determinism        make_fig8_generalizability_boundaries.py --check: Fig 8 rebuilds byte for byte
   submission_figures      figures/submission/SHA256SUMS.txt matches every Fig 1-8 / S1-S4 file
-  s4_text_builds          docs/manuscript/si/S4_Text_builder.py builds S4 Text from committed records
+  s4_text_builds          docs/manuscript/si/S4_Text_builder.py builds S4 Text (Tables A-F, cutoff sweep,
+                          pinned checkpoints, Zenodo DOIs) from committed records
 
 Exit status is 0 only when every selected check passes.
 """
@@ -36,10 +37,12 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import re
 import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -112,7 +115,21 @@ def _s4_builds() -> tuple[bool, str]:
         )
         if proc.returncode != 0 or not out.is_file():
             return False, (proc.stderr.strip().splitlines() or ["builder failed"])[-1][:160]
-        return True, f"built S4_Text.docx ({out.stat().st_size} bytes, sha256 {hashlib.sha256(out.read_bytes()).hexdigest()[:12]})"
+        # the built document must carry Tables A-F in order and every pinned value it is built from
+        paras = [re.sub(r"<[^>]+>", "", x) for x in
+                 zipfile.ZipFile(out).read("word/document.xml").decode("utf-8").split("</w:p>")]
+        text = "\n".join(paras)
+        sdg = (REPO / "src/comavi/backends/stab_ddg.py").read_text(encoding="utf-8")
+        pins = re.findall(r'^(?:THERMOMPNN|STABDDG)_\w*(?:COMMIT|SHA256) = "([0-9a-f]+)"', sdg, re.M)
+        dois = re.findall(r"10\.5281/zenodo\.\d+", (REPO / "README.md").read_text(encoding="utf-8"))
+        caps = [m.group(1) for m in (re.match(r"Table ([A-Z])\. ", x) for x in paras) if m]
+        missing = [v for v in pins + sorted(set(dois)) + ["Operating-point cutoff sweep", "Pinned model checkpoints"]
+                   if v not in text]
+        if caps != list("ABCDEF") or len(pins) != 5 or len(set(dois)) < 2 or missing:
+            return False, f"S4_Text.docx content check failed: tables {caps}, {len(pins)} pins, missing {missing[:3]}"
+        return True, (f"built S4_Text.docx ({out.stat().st_size} bytes, sha256 "
+                      f"{hashlib.sha256(out.read_bytes()).hexdigest()[:12]}; Tables A-F, {len(pins)} pins, "
+                      f"{len(set(dois))} DOIs)")
 
 
 CHECKS: list[Check] = [
