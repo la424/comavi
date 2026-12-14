@@ -1,508 +1,165 @@
 # COMAVI — Complex-Aware Variant Impact Scoring
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21284083.svg)](https://doi.org/10.5281/zenodo.21284083)
-[![verify](https://github.com/la424/comavi/actions/workflows/verify.yml/badge.svg)](https://github.com/la424/comavi/actions/workflows/verify.yml)
-[![Open in Spaces](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-md.svg)](https://huggingface.co/spaces/la424/comavi-workbench)
+[![Live Web Workbench](https://img.shields.io/badge/Live_Web_Workbench-Hugging_Face_Space-ffcc4d)](https://huggingface.co/spaces/la424/comavi-workbench)
+[![MIT License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Paper 1 Reproducibility](https://img.shields.io/github/actions/workflow/status/la424/comavi/verify.yml?branch=main&label=Paper%201%20reproducibility)](https://github.com/la424/comavi/actions/workflows/verify.yml)
+[![v7.7 Archive](https://img.shields.io/badge/archive-v7.7--finalize-lightgrey)](https://github.com/la424/comavi/tree/v7.7-finalize)
 
-> **COMAVI v9.1 Beta (Zero-Install Open-Source Workbench):** Launch the live [Hugging Face ZeroGPU Space](https://huggingface.co/spaces/la424/comavi-workbench) for instant CPU geometry/QC triage plus MIT-licensed `ThermoMPNN + StaB-ddG` (`ISDS-v2`) monomer & multimer PPI evaluation with zero FoldX setup — see [v9.1 Release Notes](docs/v9/COMAVI_V9_1_RELEASE_NOTES.md).
+COMAVI predicts how a missense variant disrupts a protein **in the complex it actually works in**: it
+scores isolated-subunit stability, assembled-complex stability and partner binding separately, and
+ranks variants with a cutoff-free **priority score (0–1)**. It runs with FoldX 5.1 or fully open MIT-licensed
+machine-learning models (ThermoMPNN + StaB-ddG), in the browser or from the command line.
 
-COMAVI is a FoldX-based structural variant-interpretation pipeline. Most structural
-variant-effect tools score a mutation against a single protein in isolation. But
-disease genes act in **protein complexes**, and a variant's real structural
-consequence often only appears in that multimeric context — at an interface, or in
-the fold of a subunit as it sits within its complex. COMAVI's central premise is that
-variant disruptiveness should be evaluated **in the appropriate multimer**, and that
-doing so resolves the **specific mechanism** of disruption rather than emitting a
-single undifferentiated score.
+**[Quick start](#quick-start) · [Energy engines & cutoffs](#energy-engines-priority-scores--cutoff-presets) · [Web workbench](#web-workbench) · [CLI](#cli) · [Paper reproducibility](#paper-1-reproducibility) · [Repository map](#repository-map) · [Archives](#historical-archives--companion-studies)**
 
-**Try it in your browser (no install):** the guided Colab notebook helps retrieve,
-upload, or optionally predict the required structures, runs COMAVI, and shows
-per-variant mechanism cards.
+## Quick start
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/la424/comavi/blob/main/notebooks/COMAVI_colab.ipynb)
+**In the browser (no install):** open the
+[COMAVI web workbench](https://huggingface.co/spaces/la424/comavi-workbench), click
+*Load example: Barnase–Barstar (1BRS, two-chain complex)*, then
+*Predict stability & binding energies (MIT ML models, GPU)*.
 
-
-<!-- COLAB_PUBLIC_CLOSEOUT_V1 -->
-### Public Colab workflow
-
-The browser notebook runs the generic `run.py` path for user-supplied genes and
-missense variants. It reports both the ISDS-v1 priority score and the signed
-mechanism profile, validates residue identity before FoldX scoring, supports
-explicit per-gene monomer and multimer numbering offsets, and produces a
-verified downloadable report bundle. A factory-fresh two-variant HBB smoke test
-and its limitations are recorded in
-[`docs/COLAB_PUBLIC_WORKFLOW_VALIDATION.md`](docs/COLAB_PUBLIC_WORKFLOW_VALIDATION.md).
-
-## Start here
-
-Choose the path that matches what you want to do:
-
-1. **Run your variants in a browser** — open the Colab notebook above. It is the
-   recommended first-run path and requires no local Python installation.
-2. **Check a local installation** — follow the [copy-and-paste installation and
-   dry-run](#installation). The HBB–HBA1 example validates configuration,
-   structures, and variant expansion without invoking FoldX.
-3. **Configure your own genes or reuse a prepared system** — use the
-   [setup wizard](docs/COMAVI_SYSTEM_SETUP_WIZARD.md) in Colab, or follow
-   [Run it on your own genes](#run-it-on-your-own-genes) for the command line.
-4. **Browse the published results** — open
-   [`reference_outputs/COMAVI_results_summary.xlsx`](reference_outputs/COMAVI_results_summary.xlsx)
-   for the per-variant calls and benchmark metrics, or see the indexed
-   [`figures/`](figures/README.md) and
-   [`reference_outputs/scored_61var_canonical.csv`](reference_outputs/scored_61var_canonical.csv).
-5. **Reproduce or audit the study** — start with the
-   [documentation index](docs/README.md), the
-   [canonical benchmark ledger](docs/COMAVI_v7_canonical_benchmark_ledger.md),
-   and the [no-FoldX self-test](#quick-self-test-no-foldx-required).
-
-<!-- COMAVI_SETUP_WIZARD_V1 -->
-### Plug-and-play system setup
-
-The Colab notebook includes a sequence-aware setup wizard. It ranks chain
-assignments, infers uniform numbering offsets, checks every submitted residue,
-and presents a traffic-light preflight before FoldX. A reviewed system can be
-saved as `COMAVI_system_setup_bundle.zip`; collaborators can upload one or more
-bundles and score new variants without editing Python or YAML. Prepared bundles
-are revalidated against each new variant batch and their offsets are rebuilt for
-the current numbering convention. See the
-[system-setup guide](docs/COMAVI_SYSTEM_SETUP_WIZARD.md) for supported cases and
-explicit limits.
-
-## What it does
-
-For each missense variant, COMAVI computes a **three-axis ΔΔG** profile against
-supplied monomer and complex structures using FoldX. Complexes may be experimental
-structures or predicted models; COMAVI decomposes their structural effect by mechanism:
-
-- `ddg_monomer` — destabilization of the isolated subunit's fold
-- `ddg_fold_{partner}` — destabilization of that subunit's fold *within the complex*
-- `ddg_binding_{partner}` — disruption of the protein–protein interface itself
-
-This decomposition is what monomer-based tools miss: a variant that looks innocuous
-on the lone subunit can be a clear interface disruptor in the assembled complex, and
-COMAVI tells you which axis is hit. ΔΔG concordance is **pLDDT-gated** (≥70 strict, ≥50
-relaxed) to suppress FoldX artifacts at low-confidence positions, and interface calls
-are gated by interface-position pLDDT rather than raw contact count. A **four-way
-concordance framework** then integrates the structural tier, FoldX ΔΔG, AlphaMissense,
-and Franklin/ClinVar annotations.
-
-**Scope (important, but not the headline):** COMAVI predicts *structural disruption and
-its mechanism* — not pathogenicity. Structural disruption overlaps with, but is not
-identical to, pathogenicity, so COMAVI reports mechanism and evidence strength
-**separately** from phenotype, and "no structural effect detected" is never silently
-read as "benign." The benchmark below measures how well its structural calls agree
-with literature-grounded structural expectations.
-
-## Repository layout
-
-```
-run.py                   generic runner — score ANY genes from a YAML config (main entry point)
-scripts/                 core engine + drivers
-  comavi_v7/              the COMAVI package (config, foldx_runner, mechanism,
-                          evaluation, metrics, concordance, pipeline, ...)
-  run_live.py            benchmark driver (live FoldX run)
-  apply_concordance_v5.py   four-way concordance (external tools)
-  build_report.py        spreadsheet report
-  comavi_v7_baseline_correct.py   baseline-correction step (see docs/)
-  new_system.py          scaffold a YAML systems block for new genes
-  run_chd.py             CHD pipeline driver (Paper 2)
-  prepare_chd_input.py   builds CHD variant input (Paper 2)
-configs/                 YAML systems configs (chd + benchmark worked examples)
-examples/                runnable worked example + its frozen expected output
-  hemoglobin_dimer/        config, variants, structure-fetch script, reference_output.csv,
-                           compare_to_reference.py (see examples/README.md)
-figures/                 the five manuscript figures + figures/README.md index
-inputs/
-  raw/                   benchmark variant inputs:
-                           benchmark_variants_v5.csv  (44-variant PPI set; run_live.py)
-                           benchmark_variants_v6.csv  (56-variant set = 44 PPI + 12 BRCA1-BRCT)
-  intermediate/          cached intermediates for the no-FoldX self-test
-  chd/                   CHD variant inputs (Paper 2)
-reference_outputs/       canonical result files:
-                           scored_61var_canonical.csv  (61-variant canonical benchmark =
-                             v6's 56 + VWF A1-GPIbα and CFH FH1-4-C3b fold-neutral
-                             interface disruptors; see ledger §12)
-                           COMAVI_results_summary.xlsx  (11-sheet overview) + .docx narrative
-                           concordance CSVs, collapsed CHD outputs
-data/                    reference inputs (UniProt domain ranges, variant–domain map)
-docs/                    user, methods, validation, and maintainer documentation;
-                          start with docs/README.md
-supplement/              BRCA1-BRCT monomer-fold supplement (measured ΔG data + scoring)
-verification/            self-test that reproduces the headline metrics
-archive/                 development history — one-off derivation/grading scripts
-                          and superseded data; NOT part of the operating pipeline
-```
-
-**Not in this repository:** the manuscript sources and the lab-meeting slides are
-withheld until preprint/submission. Nothing needed to reproduce the numbers depends
-on them — every value they report is regenerated from `reference_outputs/` by the
-scripts in `scripts/` and checked by `verification/`. Two audit scripts
-(`audit_evidence_claims.py`, `audit_tier_energy_claims.py`) exist to verify that the
-manuscript's literals match generated data; without the manuscript present they
-report `[SKIP]` and exit cleanly. The claims themselves are documented in
-`docs/COMAVI_v7_canonical_benchmark_ledger.md`.
-
-## Installation
-
-COMAVI is developed and verified on Python 3.11. This local smoke test installs
-the dependencies, fetches the worked-example structures, and validates the full
-configuration path without calling FoldX:
+**Locally (Python ≥ 3.10):**
 
 ```bash
-git clone https://github.com/la424/comavi.git
-cd comavi
-
-python3.11 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-
-python examples/hemoglobin_dimer/fetch_structures.py \
-  --out examples/hemoglobin_dimer/structures
-python run.py \
-  --config examples/hemoglobin_dimer/systems.yaml \
-  --variants examples/hemoglobin_dimer/variants.csv \
-  --structures examples/hemoglobin_dimer/structures \
-  --out results/hbb_dry_run \
-  --dry-run
+git clone https://github.com/la424/comavi.git && cd comavi
+pip install -e .                       # core: structural context, FoldX 5.1 driver, CLI
+pip install -e '.[ui]'                 # optional local workbench (`comavi ui`)
 ```
 
-On Windows PowerShell, activate the environment with
-`.venv\Scripts\Activate.ps1` instead of `source .venv/bin/activate`.
+The MIT ML engines run in an optional PyTorch sidecar environment. Put the
+[ThermoMPNN](https://github.com/Kuhlman-Lab/ThermoMPNN) and [StaB-ddG](https://github.com/LDeng0205/StaB-ddG)
+checkouts under `~/.comavi/models` (or set `COMAVI_MODELS_DIR`); COMAVI checks every checkpoint against the
+SHA-256 values listed [below](#pinned-models). FoldX 5.1 needs its own academic licence and is never bundled.
 
-The dry run checks dependency installation, configuration parsing, structure
-resolution, residue identity, and variant expansion. Full energetic scoring also
-requires the following external inputs:
+## Energy engines, priority scores & cutoff presets
 
-1. **FoldX 5.x** — proprietary, free for academics from https://foldxsuite.crg.eu/.
-   Download your own copy and point COMAVI at it:
-   ```bash
-   export FOLDX_BINARY=/path/to/foldx
-   ```
-2. **Protein structures** — the command-line runner consumes supplied monomer and
-   complex structures. The Colab workflow can retrieve monomers and experimental
-   complexes, accept AlphaFold Server uploads, or use optional ColabFold.
+| Engine | Energies (ΔΔG, kcal/mol) | Priority score | Where it runs |
+| --- | --- | --- | --- |
+| **FoldX 5.1** (Paper 1 reference) | isolated-subunit stability, assembled-complex stability, partner binding | **ISDS-v1** | local, with a FoldX licence |
+| **MIT ML: ThermoMPNN + StaB-ddG** | the same three (uniform 2× calibration) | **ISDS-v2** | web workbench (GPU) or local sidecar |
+| **Structural context only** | none — burial, interface contacts, metal sites, disordered motifs | — | anywhere, instant (CPU) |
 
-For the complete worked example, including full FoldX scoring and comparison with
-the frozen reference result, see [`examples/README.md`](examples/README.md).
+The **priority score (0–1)** ranks the overall likelihood of structural disruption; it is not a
+pathogenicity probability. ISDS-v1 and ISDS-v2 are never mixed in one ranking.
 
-## The three pipelines
+The **energy cutoff** only decides which |ΔΔG| values are called a disruption. It is applied uniformly to all three energies,
+and priority scores do not depend on it:
 
-These are the study-reproduction routes. New users scoring their own variants
-should normally use the Colab notebook or the
-[generic `run.py` route](#run-it-on-your-own-genes) instead. All three study routes
-share one engine; they differ only in input and in whether external tools are
-layered on.
+| Preset | Cutoff | Use when |
+| --- | --- | --- |
+| Exploratory | 1.0 kcal/mol | screening; more calls, more false positives |
+| **Balanced (default)** | **2.5 kcal/mol** | the benchmark reference; best mechanism-pattern agreement |
+| High confidence | 3.0 kcal/mol | follow-up is costly; fewer, stronger calls |
 
-**1. Benchmark** (61 scored variants: 49 in 13 complexes and 12 in the BRCA1 BRCT domain; the 56 with a committed expectation form the graded benchmark)
-```bash
-export FOLDX_BINARY=/path/to/foldx
-python scripts/run_live.py          # -> results/comavi_v7_results.csv (PPI systems)
-# BRCT supplement + VWF/CFH fold-neutral interface additions: see ledger §10, §12
-# then concordance + evaluation (see scripts/apply_concordance_v5.py --help and docs/)
-```
+**Protein–DNA complexes:** DNA/RNA chains are shown but not scored as protein partners; protein–DNA
+binding is reported only as a directional flag (S4 Text). **Zn²⁺ sites:** the ML engines omit metal atoms
+and may underestimate disruption at metal-coordinating residues, which are always flagged; FoldX can
+score these sites with the Zn²⁺ retained.
 
-**2. CHD — full (with external concordance)**
-```bash
-export FOLDX_BINARY=/path/to/foldx
-python scripts/run_chd.py                            # structural results
-python scripts/apply_concordance_v5.py --help       # then fold in AlphaMissense + Franklin
-```
+## Web workbench
 
-**3. CHD — structural only (multimer structural results, no external tools)**
+The [Hugging Face Space](https://huggingface.co/spaces/la424/comavi-workbench) has four tabs:
+*Analyze variants* (single chain or complex, 3D viewer, cutoff preset), *Combine runs* (one row per
+variant across structures), *Quality checks & metal-binding sites*, and *Energy engines & cutoffs*.
+Every CSV download records the engine, calibration, cutoff and model versions. Source:
+[`deploy/spaces_gradio/`](deploy/spaces_gradio/); `comavi ui` starts the local workbench, which also drives FoldX.
 
-This is simply the structural stage on its own — run `scripts/run_chd.py` and stop. The
-output `results/chd_rerun/chd_structural_results.csv` contains the three ΔΔG axes,
-the structural tier, and pLDDT gating, with **no** AlphaMissense / Franklin / ClinVar
-columns. Do not run `apply_concordance_v5.py`.
-```bash
-export FOLDX_BINARY=/path/to/foldx
-python scripts/run_chd.py
-```
-
-## Run it on your own genes
-
-COMAVI isn't limited to the genes above — it's config-driven. To score variants in your own
-proteins, describe your complexes in a YAML file and supply structures; no Python
-editing required.
-
-**Check the PDB before you predict.** Where an experimental multimer of your hub and
-partner exists it is the better input: the interface is measured rather than predicted,
-so no pLDDT confidence gating applies to the binding axis. Several benchmark systems
-run on experimental structures for exactly this reason (2HHB, 6XI7, 1JM7, 1SQ0). The
-Colab notebook's *Step 2b-0* searches RCSB for you and verifies that candidate entries
-actually contain both genes as polymer entities; the same logic is importable as
-`notebooks/comavi_helpers.rcsb_find_and_rank(["HUB", "PARTNER"])`. If nothing is
-deposited — common for transcription-factor complexes — predict one with AlphaFold.
+## CLI
 
 ```bash
-# scaffold a config block (prints the YAML + the structure files you need)
-python scripts/new_system.py --hub MYGENE --partner PARTNERA --partner PARTNERB
+# Complex: mutated chain A, partner chain D, MIT ML engines, balanced cutoff
+comavi multimer --structure src/comavi/ui/demo_data/1BRS_barnase_barstar.pdb \
+  --target-chain A --partner-chains D --variants H102L,K27A,D54A \
+  --backend stab_ddg --cutoff 2.5 --out results/1brs.csv
 
-# then run — auto-expands a simple gene,ref_aa,position,alt_aa CSV across systems
-export FOLDX_BINARY=/path/to/foldx
-python run.py --config my_systems.yaml --variants my_variants.csv \
-              --structures ./structures --out results/my_run --dry-run
+# Same run, structural context only (no energies, instant)
+comavi multimer --structure src/comavi/ui/demo_data/1BRS_barnase_barstar.pdb \
+  --target-chain A --partner-chains D --variants H102L,K27A --backend geometry_only
+
+# Collapse several result CSVs to one row per variant (QC-gated priority scores)
+comavi summarize --input results/1brs.csv --out results/1brs_summary.csv --md-out results/1brs_summary.md
+
+comavi ui        # local workbench
+comavi doctor    # which optional engines are available
 ```
-
-`configs/chd_systems.yaml` is a worked example; `configs/benchmark_systems.yaml` covers the
-harder cases (x-ray/NMR, position offsets, non-standard chains, multi-chain complexes). See
-the full [adding-your-own-genes walkthrough](docs/adding_your_own_genes.md).
-
 
 <!-- ISDS_PUBLIC_WORKFLOW_V1 -->
-## Verify and report a completed variant run
+## Paper 1 reproducibility
 
-New benchmark, CHD, live, and generic runs use the same shared engine and
-therefore emit the nine versioned ISDS-v1 fields. For a new CHD-focused batch,
-use the public wrapper around the generic runner:
+Every Paper 1 number, table and figure is verified offline (no FoldX, GPU or network) by one command:
 
 ```bash
-export FOLDX_BINARY=/path/to/foldx
-python scripts/run_chd_variants.py \
-  --variants INPUT.csv \
-  --structures structures \
-  --out results/my_chd_batch
+pip install -r requirements.txt && pip install -e .     # pandas>=2.0,<3
+python scripts/verify_paper1_reproducibility.py          # 11 checks, ~2 min
 ```
 
-The wrapper writes `structural_results.csv`, independently verifies the ISDS-v1
-fields, and creates a complete augmented table, prioritized table, JSON audit,
-and Markdown report under `results/my_chd_batch/isds_v1_report/`.
+It re-derives the FoldX benchmark from the shipped scorer, re-derives 35 manuscript headlines, checks the
+frozen v7 boundary, rebuilds the MIT ML head-to-head and the energy-cutoff sweep
+(`validation/open_backend_benchmark/results/ADR0023_uniform2x_summary.json`), and confirms that Fig 8 rebuilds
+byte for byte. CI runs the same command plus the unit tests ([`verify.yml`](.github/workflows/verify.yml)).
 
-For arbitrary genes, run `run.py` with a custom YAML config, then apply the same
-verification and report tools:
+**Figures:** `python figures/submission/make_submission_figures.py` (Fig 1–7, S1–S4 Fig) and
+`python figures/submission/make_fig8_generalizability_boundaries.py` (Fig 8); checksums in
+`figures/submission/SHA256SUMS.txt`. **S1–S4 Text** are built from `docs/manuscript/si/`.
 
-```bash
-python verification/verify_isds_output_surfaces.py --require-available \
-  results/my_run/structural_results.csv
-python scripts/build_isds_variant_report.py \
-  results/my_run/structural_results.csv \
-  --out-dir results/my_run/isds_v1_report
+**Benchmark structures:** the 27 Table 1 and 20 Zn-pilot AlphaFold 3 models, with the list of all
+experimental PDB IDs, are archived at Zenodo `[ZENODO_DOI_TO_BE_SUPPLIED]`. Extract it to `structures/`
+or point `COMAVI_STRUCTURES_DIR` / `--structures-dir` at it.
+
+<a id="pinned-models"></a>**Pinned models:**
+
+| Model | Upstream commit | Checkpoint | SHA-256 |
+| --- | --- | --- | --- |
+| ThermoMPNN | `370f76ec62bd929f7425e311d8df04a0d094990f` | `thermoMPNN_default.pt` | `af449118ccfb4e34971d802321907ed82a8a035ae80f055bf8fc56009a4a838a` |
+| StaB-ddG | `b19a5d72637a6b581b16f38af39383658e5ae1a5` | `stability_finetuned.pt` | `dc645acee165a7d6072699e9ff6278f695fa5f88a0f85cfb42c28cd2380a32eb` |
+| StaB-ddG | same | `stabddg.pt` | `51a0feb6f9e4f296dbd31db2470c2b8d917d10f64f1302ae63650f43095e348f` |
+
+### Benchmark results
+
+FoldX 5.1 on the literature-curated benchmark (61 variants, 14 protein systems; 56 gradeable), at the
+2.5 kcal/mol reference cutoff:
+
+- **Mechanism-pattern agreement:** 0.66 (0.6607, graded n=56).
+- **Direction-aware structural agreement:** 89/125 on the graded population; 89/126 = 0.706 with all rows
+  (tier 30/46, monomer-fold ΔΔG 19/27, complex-fold ΔΔG 17/22, binding ΔΔG 19/25,
+  either assembled axis 4/6; denominators sum to 126).
+- **Prioritization** (46 variants, 21 committed structural mechanisms): ISDS-v1 ROC AUC 0.834,
+  average precision 0.779. Top 10: 9 structural-mechanism variants; Top 20: 17/21; Top 25: 17/21.
+- **Structural-context tier** (no energy term; 42 clinically classified variants): pathogenic fractions
+  Tier 1 100%, Tier 2 71%, Tier 3 70%, Tier 4 50% (Spearman ρ = −0.31, p = 0.0444).
+
+These are internal, system-aware benchmark results. They do not establish external generalization or a
+validated decision cutoff. Results for every cutoff and for the MIT ML engines are in the JSON above.
+
+## Repository map
+
+```text
+src/comavi/            installable package: CLI, structure inspection, multimer pipeline, engines, ISDS-v2
+scripts/comavi_v7/     frozen FoldX 5.1 scorer behind every Paper 1 number (guarded against change)
+scripts/               generators, audits and verify_paper1_reproducibility.py
+reference_outputs/     committed canonical outputs (scored_61var_canonical.csv, isds_v1/, ledgers)
+inputs/                benchmark variants, calibration measurements, stored FoldX intermediates
+validation/            MIT ML benchmark, Zn²⁺ pilot, DNA-axis validation, ISDS-v2 evaluation
+verification/          re-deriving verification track and output-contract checks
+figures/submission/    Fig 1–8 and S1–S4 Fig with generators and checksums
+docs/                  manuscript sources (docs/manuscript/), decision records (docs/v8, docs/v9), archives
+deploy/spaces_gradio/  web workbench (Hugging Face Space)
+tests/                 unit tests (tests/v8, tests/v9)
 ```
 
-ISDS-v1 is a unitless structural-disruption prioritization index, not a
-pathogenicity probability or a validated binary decision rule. Retain its
-components, signed mechanism profile, operating point, and model-scope fields.
+## Historical archives & companion studies
 
-## Quick self-test (no FoldX required)
+- **`v7.7-finalize` (`7f60a4e`)** — the original frozen FoldX 5.1 baseline. It is immutable;
+  `scripts/verify_frozen_v7_boundary.py` proves the release's scorer, inputs and reference outputs still match it.
+- **`research/chd-study`** (tag `chd-study-archive`) — the congenital heart disease application study
+  (Paper 2): CHD inputs, runners, reference outputs and tests, removed from this release.
 
-The framework's headline metrics can be reproduced from cached intermediates
-without running FoldX, AlphaFold structures, or network access. From the
-repository root:
+See [`docs/ARCHIVES.md`](docs/ARCHIVES.md) for what each ref contains and how to restore it.
 
-```bash
-python verification/verify_stage6.py \
-  --intermediate inputs/intermediate/comavi_v7_results_with_nbhd.csv \
-  --am inputs/AM_variants_comavi_mechanism_test.xlsx \
-  --scripts-dir scripts
-```
+## License & citation
 
-All three arguments are required. Expected result: `11/11` checks `[ OK ]`.
-See **`verification/README.md`** for what each check covers.
-
-### The re-deriving track, and why it is the one that matters
-
-Add `--canonical` to re-derive the scored table from the shipped scorer and compare
-it against the committed copy, rather than checking the committed copy against
-hardcoded expectations:
-
-```bash
-python verification/verify_stage6.py \
-  --intermediate inputs/intermediate/comavi_v7_results_with_nbhd.csv \
-  --am inputs/AM_variants_comavi_mechanism_test.xlsx \
-  --scripts-dir scripts \
-  --canonical reference_outputs/scored_61var_canonical.csv
-```
-
-Expected result: `41/41` checks `[ OK ]`.
-
-The 11-check track is a smoke test. Because it compares stored columns against
-expectations written by hand, it passes even when the shipped code can no longer
-regenerate the stored table — which is not hypothetical: a gating bug in the tier
-axis (a missing-value truthiness error that admitted single-chain BRCT rows into
-tier grading) once persisted here while every check reported success. Only the
-re-deriving track can detect a scorer/table divergence, so it runs on every push
-via `.github/workflows/verify.yml`, together with `verify_denominators.py`,
-`verify_tier_construction.py` and `verify_v30_reconciliation.py`.
-
-Run the re-deriving track after any change to the canonical table, the scorer,
-the tier formula, or the concordance logic.
-
-## Benchmark results
-
-COMAVI exposes two complementary outputs:
-
-1. **ISDS-v1** ranks variants by the combined strength of continuous energetic
-   and structural-context evidence for a modeled structural disruption.
-2. The **mechanism profile** preserves the separate monomer-fold,
-   complex-context, and binding predictions needed to interpret the proposed
-   disruption and choose a follow-up experiment.
-
-ISDS-v1 is a unitless prioritization index. It is not a pathogenicity
-probability, a calibrated probability of structural disruption, or an
-externally validated classifier. This release does not establish a binary
-ISDS cutoff.
-
-The literature-curated resource contains 61 variants across 14 protein
-systems. Fifty-six variants are gradeable for whole-variant mechanism
-localization. The 46 tier-carrying interaction variants form the primary
-structural-prioritization population.
-
-### Mechanism localization
-
-At the 2.5 kcal/mol reproducibility reference, whole-variant
-mechanism-pattern agreement was 0.66 (0.6607, graded n=56), with a weighted total of 37.0/56.
-
-Direction-aware agreement across energetic axes in the primary 56-variant
-population was 59/79 = 0.747:
-
-- monomer-fold: 19/26;
-- complex-context: 17/22;
-- binding: 19/25;
-- either assembled axis: 4/6.
-
-The last row holds the six expectations whose only evidence is an amount of
-complex (co-immunoprecipitation, pull-down or two-hybrid). Such a measurement
-cannot separate weaker binding from a less stable assembled complex, so these
-expectations are scored jointly on either assembled axis and are counted on
-neither axis's own row (`scripts/apply_evidence_resolution_v11.py`).
-
-The historical four-output `structural_agreement` aggregate is retained as a
-continuity and denominator audit rather than as the primary mechanism result.
-On the same 56-variant population it is 89/125 = 0.712. With all 61 resource
-rows retained, it is 89/126 = 0.706.
-
-The all-row decomposition is tier 30/46, monomer-fold ΔΔG 19/27,
-complex-fold ΔΔG 17/22, binding ΔΔG 19/25, and either assembled axis 4/6;
-denominators sum to 126.
-The one additional all-row axis is the monomer-fold axis of BRCA1 R1699Q,
-which is retained in the resource but excluded from whole-variant grading by
-its curated role.
-
-### Structural-disruption prioritization
-
-On the 46-variant prioritization population, comprising 21 committed modeled
-structural mechanisms and 25 variants curated to lack a committed disruption on
-the modeled axes:
-
-- ISDS-v1 ROC AUC 0.834;
-- average precision 0.779;
-- energetic component ROC AUC 0.779;
-- structural-context component ROC AUC 0.785;
-- system-cluster ROC AUC 95% interval 0.699–0.944.
-
-The ranking reflects the intended limited-budget use case:
-
-- Top 10: 9 structural-mechanism variants;
-- Top 20: 17/21;
-- Top 25: 17/21.
-
-These are internal, system-aware benchmark results. They do not establish
-external generalization or a validated decision cutoff.
-
-### Structural-context tier
-
-The structural-context tier contains no ΔΔG term. In the 42 tier-carrying
-interaction variants with a pathogenic or benign clinical classification (a
-ClinVar expert-panel classification where one exists, otherwise Franklin),
-the observed pathogenic fractions were Tier 1 100%, Tier 2 71%, Tier 3 70%,
-and Tier 4 50% (Spearman ρ = −0.31, p = 0.0444).
-
-The tier is reported with its components because interface membership
-materially contributes to its performance. ISDS-v1, the tier components, the
-signed energetic axes, the thresholded mechanism calls, and the complete
-mechanism profile should therefore remain visible together.
-
-## Inputs
-
-**Variant CSV** (one row per variant). The first four fields are required for
-structural scoring; `system` is optional:
-
-| column | meaning |
-|---|---|
-| `gene` | gene symbol (matches the system config) |
-| `ref_aa`, `position`, `alt_aa` | reference AA, 1-based residue, alternate AA |
-| `system` *(optional)* | target a specific configured PPI system; if omitted, the generic runner expands the variant across matching systems |
-
-The full concordance step additionally uses `AlphaMissense`, `AlphaMissense_pathogenicity`,
-and `franklin` columns. System → partner/structure mappings are defined in
-`scripts/comavi_v7/build_chd_config.py` (CHD) and `comavi_v7/config.py` (benchmark);
-adapt these for your own proteins.
-
-**Structures.** The command-line runner expects monomer and complex coordinate
-files under the selected structures directory, named as defined in the system
-config. Complexes may be experimental biological assemblies or predicted models.
-The Colab workflow can retrieve monomers and candidate experimental complexes,
-or accept AlphaFold Server and optional ColabFold models.
-
-**Benchmark annotations (v11).** Three committed inputs make the benchmark's
-external annotations traceable to public records:
-
-- `inputs/alphamissense/` holds the AlphaMissense rows for the benchmark proteins,
-  extracted from the checksummed public release (Zenodo record 8208688) by
-  `scripts/fetch_alphamissense_subset.py` and applied by
-  `scripts/apply_alphamissense_release.py`.
-- `data/analysis_inputs/clinvar/COMAVI_clinvar_records.csv` holds the dated ClinVar
-  records for the 46 benchmark variants in complexes, retrieved through NCBI
-  E-utilities by `scripts/fetch_clinvar_records.py`. Clinical labels follow one
-  rule (`scripts/apply_clinical_label_rule_v11.py`): a ClinVar classification
-  reviewed by an expert panel or given in a practice guideline where one exists,
-  otherwise the Franklin classification. Re-running the fetch is a deliberate
-  update, not part of CI.
-- The evidence ledger's `complex_amount_assay` column names the assay behind every
-  binding expectation measured as an amount of complex (co-immunoprecipitation,
-  pull-down or two-hybrid). `scripts/apply_evidence_resolution_v11.py` scores the
-  directional ones on either assembled axis, because such an assay cannot
-  separate weaker binding from a less stable assembled complex; every affected
-  grade is listed in `docs/audit/`.
-
-## CHD data provenance & required acknowledgment
-
-The CHD variants analyzed here derive from the **Gabriella Miller Kids First
-Pediatric Research Program (Kids First)**, supported by the Common Fund of the
-Office of the Director, National Institutes of Health. The data were obtained
-through the Kids First Data Resource Center and dbGaP, and their use is governed
-by a Kids First / dbGaP Data Use Certification. Only distinct-variant-level,
-de-identified data are included in this repository - no per-individual genotypes,
-allele counts, or sample identifiers.
-
-**dbGaP study accession: `phs001138`** — "Kids First Pediatric Research Program in
-Congenital Heart Disease," the Kids First subset of the Pediatric Cardiac Genomics
-Consortium (PCGC) study `phs001194`.
-
-> **Verify before submission.** Confirm `phs001138` (and its version suffix) is the
-> accession named on your own Data Use Certification, and confirm the acknowledgment
-> wording the DUC requires. PCGC publishes dataset-specific acknowledgment templates;
-> the Kids First CHD template requires the phs accession number to be inserted
-> explicitly, and manuscripts not prepared in collaboration with PCGC investigators
-> must carry the PCGC non-endorsement sentence in addition to the Kids First statement.
-
-## Reproducing the full study
-
-Code, the worked example, and the result CSVs live here. The full AlphaFold
-structure set (large) is best archived separately on **Zenodo/Figshare** with a
-DOI linked from this README, which also keeps a citable record of the exact inputs.
-This repository is itself archived on Zenodo through the GitHub integration: every
-release mints a new version DOI under the concept DOI in the badge above, which always
-resolves to the most recent archived release.
-
-## Caveats
-
-- **Command line:** bring your own structures and licensed FoldX binary.
-  **Colab:** use the guided retrieval, upload, and optional prediction routes;
-  FoldX is still supplied by the user and is never bundled.
-- Variants in disordered / low-pLDDT regions are structurally **unevaluable**
-  regardless of substitution severity — this is reported, not silently dropped.
-
-## Contributing
-
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the supported environment, validation
-commands, and reproducible bug-report checklist.
-
-## Citation
-
-See `CITATION.cff`.
-
-## License
-
-MIT — see `LICENSE`.
+Code is released under the [MIT License](LICENSE). FoldX 5.1 is proprietary and licensed separately;
+ThermoMPNN and StaB-ddG are MIT-licensed. If you use COMAVI, please cite the software
+([`CITATION.cff`](CITATION.cff), DOI [10.5281/zenodo.21284083](https://doi.org/10.5281/zenodo.21284083)) and the
+accompanying paper.

@@ -55,6 +55,19 @@ HASH = re.compile(r"(?<![0-9a-f-])([0-9a-f]{7,40})(?![0-9a-f-])")
 PROV = re.compile(r"(?i)\b(commit|repo|repository|tag|release|checkout|rev)\b")
 CONTEXT = 80  # chars before the hash searched for a provenance keyword
 
+# Commits of OTHER repositories that this repository pins on purpose (the MIT ML
+# model sources). They can never resolve here, so they are matched against the
+# single source of truth in comavi.backends.stab_ddg instead of being skipped by
+# a looser rule: a mistyped upstream hash still fails.
+sys.path.insert(0, str(REPO / "src"))
+from comavi.backends.stab_ddg import PINNED_UPSTREAM_COMMITS  # noqa: E402
+
+UPSTREAM_PINS = frozenset(PINNED_UPSTREAM_COMMITS.values())
+
+
+def is_upstream_pin(h: str) -> bool:
+    return len(h) >= 7 and any(full.startswith(h) for full in UPSTREAM_PINS)
+
 
 def git(*args: str) -> tuple[int, str]:
     r = subprocess.run(("git", *args), cwd=REPO, capture_output=True, text=True)
@@ -110,6 +123,8 @@ def main() -> int:
             continue
         for h in sorted(cited_hashes(p.read_text())):
             checked += 1
+            if is_upstream_pin(h):
+                continue
             if not is_commit(h):
                 failures.append(
                     f"{rel}: cites {h}, which resolves to no commit object "
