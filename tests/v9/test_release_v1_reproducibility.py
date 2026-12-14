@@ -1,0 +1,135 @@
+"""Release v1.0.0 reproducibility gaps: structure paths, pinned checkpoints, locked inputs, cutoff sweep."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from comavi import paths as cpaths
+from comavi.backends import stab_ddg
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+class StructuresRootTests(unittest.TestCase):
+    def test_cli_beats_environment_beats_repo_default(self) -> None:
+        with tempfile.TemporaryDirectory() as env_dir, tempfile.TemporaryDirectory() as cli_dir:
+            with patch.dict(os.environ, {cpaths.STRUCTURES_ENV: env_dir}):
+                self.assertEqual(cpaths.structures_root(cli_dir), Path(cli_dir).resolve())
+                self.assertEqual(cpaths.structures_root(), Path(env_dir).resolve())
+            with patch.dict(os.environ, {}, clear=False):
+                os.environ.pop(cpaths.STRUCTURES_ENV, None)
+                self.assertEqual(cpaths.structures_root(), REPO / "structures")
+
+    def test_find_structure_prefers_subdir_then_root(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / cpaths.TABLE1_SUBDIR).mkdir()
+            (root / "x.pdb").write_text("root\n")
+            self.assertEqual(cpaths.find_structure("x.pdb", root, cpaths.TABLE1_SUBDIR), root / "x.pdb")
+            (root / cpaths.TABLE1_SUBDIR / "x.pdb").write_text("sub\n")
+            self.assertEqual(
+                cpaths.find_structure("x.pdb", root, cpaths.TABLE1_SUBDIR), root / cpaths.TABLE1_SUBDIR / "x.pdb"
+            )
+
+    def test_no_validation_script_hardcodes_a_home_directory(self) -> None:
+        offenders = []
+        for rel in (
+            "validation/zn_pilot/build_zn_pilot_benchmarks.py",
+            "validation/zn_pilot/run_zn_pilot.py",
+            "validation/open_backend_benchmark/run_open_benchmark.py",
+        ):
+            text = (REPO / rel).read_text(encoding="utf-8")
+            for needle in ("Path.home()", "Desktop", "mavis_v8", "comavi_panel_ab", "mavis_release"):
+                if needle in text:
+                    offenders.append(f"{rel}: {needle}")
+        self.assertEqual(offenders, [])
+
+
+class PinnedCheckpointTests(unittest.TestCase):
+    def test_pins_are_the_paper_values(self) -> None:
+        self.assertEqual(stab_ddg.THERMOMPNN_COMMIT, "370f76ec62bd929f7425e311d8df04a0d094990f")
+        self.assertEqual(stab_ddg.STABDDG_COMMIT, "b19a5d72637a6b581b16f38af39383658e5ae1a5")
+        self.assertEqual(
+            stab_ddg.PINNED_CHECKPOINT_SHA256,
+            {
+                "ThermoMPNN/models/thermoMPNN_default.pt": "af449118ccfb4e34971d802321907ed82a8a035ae80f055bf8fc56009a4a838a",
+                "StaB-ddG/model_ckpts/stability_finetuned.pt": "dc645acee165a7d6072699e9ff6278f695fa5f88a0f85cfb42c28cd2380a32eb",
+                "StaB-ddG/model_ckpts/stabddg.pt": "51a0feb6f9e4f296dbd31db2470c2b8d917d10f64f1302ae63650f43095e348f",
+            },
+        )
+
+    def test_verify_reports_ok_missing_and_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            rel_bad = stab_ddg.STABDDG_BINDING_CKPT
+            (root / rel_bad).parent.mkdir(parents=True)
+            (root / rel_bad).write_bytes(b"not a checkpoint")
+            with patch.dict(
+                stab_ddg.PINNED_CHECKPOINT_SHA256,
+                {stab_ddg.THERMOMPNN_DEFAULT_CKPT: hashlib.sha256(b"ok").hexdigest()},
+            ):
+                (root / stab_ddg.THERMOMPNN_DEFAULT_CKPT).parent.mkdir(parents=True)
+                (root / stab_ddg.THERMOMPNN_DEFAULT_CKPT).write_bytes(b"ok")
+                report = stab_ddg.verify_pinned_checkpoints(root)
+        self.assertEqual(report[stab_ddg.THERMOMPNN_DEFAULT_CKPT], "ok")
+        self.assertEqual(report[stab_ddg.STABDDG_STABILITY_CKPT], "missing")
+        self.assertTrue(report[rel_bad].startswith("mismatch:"))
+
+
+class DnaAxisLockedInputsTests(unittest.TestCase):
+    def test_locked_script_and_inputs_verify(self) -> None:
+        proc = subprocess.run(
+            [sys.executable, str(REPO / "validation/dna_axis_beta1/run_locked_analysis.py"), "--verify-only"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("PASS", proc.stdout)
+
+    def test_inputs_dir_override_is_honoured(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(REPO / "validation/dna_axis_beta1/run_locked_analysis.py"),
+                    "--verify-only",
+                    "--inputs-dir",
+                    d,
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("missing", proc.stderr)
+
+
+class ThresholdSweepRecordTests(unittest.TestCase):
+    def setUp(self) -> None:
+        path = REPO / "validation/open_backend_benchmark/results/ADR0023_uniform2x_summary.json"
+        self.data = json.loads(path.read_text(encoding="utf-8"))
+
+    def test_sweep_is_appended_after_every_existing_section(self) -> None:
+        keys = list(self.data)
+        self.assertEqual(keys[-1], "threshold_sweep")
+        self.assertEqual(keys[-2], "homology_sensitivity")
+
+    def test_sweep_points_and_foldx_manuscript_values(self) -> None:
+        pts = self.data["threshold_sweep"]["points"]
+        self.assertEqual(list(pts), ["1.0", "1.5", "2.0", "2.5", "3.0", "3.5", "foldx_pi_2.9_2.9_3.5"])
+        self.assertEqual(round(pts["2.5"]["foldx51"]["MC_n56"], 3), 0.661)
+        self.assertEqual(pts["2.5"]["foldx51"]["MC_n56"], self.data["MC_n56"]["foldx51"]["value"])
+        self.assertEqual(pts["2.5"]["mit_uniform2x"]["MC_n56"], self.data["MC_n56"]["mit_uniform2x"]["value"])
+        self.assertEqual(pts["foldx_pi_2.9_2.9_3.5"]["foldx51"]["measured_destab_recovery_n42"], 8)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -54,14 +54,32 @@ from comavi.backends._open_ddg_worker import (  # noqa: E402
     _select_device,
 )
 from comavi.backends.stab_ddg import map_pdb_resseq_to_seq_index  # noqa: E402
+from comavi import paths as cpaths  # noqa: E402
 
 RO = REPO / "reference_outputs"
-STRUCT_DIR = pathlib.Path.home() / "mavis_v8" / "structures"
-RCSB_DIR = pathlib.Path.home() / ".comavi" / "cache" / "rcsb"
-MODELS_DIR = pathlib.Path.home() / ".comavi" / "models"
-BRCT_PDB = pathlib.Path.home() / "mavis_release" / "supplement" / "brct" / "foldx_job" / "1JNX_processed.pdb"
-VWF_MONO_PDB = pathlib.Path.home() / "comavi_panel_ab" / "_work" / "panel_ab" / "vwf" / "structures" / "1SQ0_VWF_chainA_clean.pdb"
-VWF_MULTI_PDB = pathlib.Path.home() / "comavi_panel_ab" / "results" / "vwf_bridge" / "_preprocessed" / "1SQ0_processed.pdb"
+# Structure locations resolve from --structures-dir, else $COMAVI_STRUCTURES_DIR,
+# else <repo>/structures (layout documented in src/comavi/paths.py).
+# configure_structure_paths() re-points every constant below.
+STRUCT_ROOT = cpaths.structures_root()
+RCSB_DIR = cpaths.rcsb_cache_dir()
+MODELS_DIR = cpaths.models_dir()
+
+
+def _struct(name: str) -> pathlib.Path:
+    """A Table 1 AF3 model, or an RCSB-derived PDB such as 2HHB.pdb."""
+    return cpaths.find_structure(name, STRUCT_ROOT, cpaths.TABLE1_SUBDIR, cpaths.RCSB_DERIVED_SUBDIR)
+
+
+def configure_structure_paths(root: pathlib.Path) -> None:
+    global STRUCT_ROOT, BRCT_PDB, VWF_MONO_PDB, VWF_MULTI_PDB
+    STRUCT_ROOT = root
+    derived = (cpaths.RCSB_DERIVED_SUBDIR,)
+    BRCT_PDB = cpaths.find_structure("1JNX_processed.pdb", root, *derived)
+    VWF_MONO_PDB = cpaths.find_structure("1SQ0_VWF_chainA_clean.pdb", root, *derived)
+    VWF_MULTI_PDB = cpaths.find_structure("1SQ0_processed.pdb", root, *derived)
+
+
+configure_structure_paths(STRUCT_ROOT)
 
 AXES = ("monomer", "fold_complex", "binding")
 TAU = {"monomer": 2.9, "fold_complex": 2.9, "binding": 3.5}
@@ -325,7 +343,7 @@ def run_calibration_sweep(pool: OpenDDGModelPool) -> tuple[pd.DataFrame, dict[st
             i0 = map_pdb_resseq_to_seq_index(BRCT_PDB, "X", pos, wt, one_based=False)
             brct_muts.append({"id": mid, "chain_id": "X", "pdb_position": pos, "seq_index_0based": i0, "seq_index_1based": i0 + 1, "ref_aa": wt, "alt_aa": alt})
         elif sy == "Hb tetramer":
-            i0 = map_pdb_resseq_to_seq_index(STRUCT_DIR / "2HHB.pdb", "B", pos, wt, one_based=False)
+            i0 = map_pdb_resseq_to_seq_index(_struct("2HHB.pdb"), "B", pos, wt, one_based=False)
             hb_muts.append({"id": mid, "chain_id": "B", "pdb_position": pos, "seq_index_0based": i0, "seq_index_1based": i0 + 1, "ref_aa": wt, "alt_aa": alt})
         elif "Barnase" in sy:
             i0 = map_pdb_resseq_to_seq_index(RCSB_DIR / "1BRS.pdb", ch, pos, wt, one_based=False)
@@ -353,10 +371,10 @@ def run_calibration_sweep(pool: OpenDDGModelPool) -> tuple[pd.DataFrame, dict[st
     brct_thermo = run_cached("cal_brct_thermo", lambda: pool.run_thermompnn_batch(BRCT_PDB, "X", brct_muts))
     brct_sfold = run_cached("cal_brct_sfold", lambda: pool.run_stabddg_fold_batch(BRCT_PDB, ["X"], brct_muts))
 
-    hb_thermo = run_cached("cal_hb_thermo", lambda: pool.run_thermompnn_batch(STRUCT_DIR / "2HHB.pdb", "B", hb_muts))
-    hb_sfold = run_cached("cal_hb_sfold", lambda: pool.run_stabddg_fold_batch(STRUCT_DIR / "2HHB.pdb", ["A", "B", "C", "D"], hb_muts))
+    hb_thermo = run_cached("cal_hb_thermo", lambda: pool.run_thermompnn_batch(_struct("2HHB.pdb"), "B", hb_muts))
+    hb_sfold = run_cached("cal_hb_sfold", lambda: pool.run_stabddg_fold_batch(_struct("2HHB.pdb"), ["A", "B", "C", "D"], hb_muts))
     # Matches FoldX calibration_measured_values.csv exact tetramer interface (hbb B vs hba1_2 C)
-    hb_sbind_bc = run_cached("cal_hb_sbind_bc", lambda: pool.run_stabddg_bind_batch(STRUCT_DIR / "2HHB.pdb", ["B"], ["C"], hb_muts))
+    hb_sbind_bc = run_cached("cal_hb_sbind_bc", lambda: pool.run_stabddg_bind_batch(_struct("2HHB.pdb"), ["B"], ["C"], hb_muts))
 
     brs_sbind = run_cached("cal_brs_sbind", lambda: pool.run_stabddg_bind_batch(RCSB_DIR / "1BRS.pdb", ["A"], ["D"], brs_muts))
     jtg_sbind = run_cached("cal_jtg_sbind", lambda: pool.run_stabddg_bind_batch(RCSB_DIR / "1JTG.pdb", ["B"], ["A"], jtg_muts))
@@ -529,10 +547,10 @@ def run_benchmark_sweep(pool: OpenDDGModelPool) -> pd.DataFrame:
         else:
             sc = cfg[sy]
             gc = sc["genes"][g]
-            mono_pdb = STRUCT_DIR / gc["monomer_pdb"]
+            mono_pdb = _struct(gc["monomer_pdb"])
             mono_ch = "A"
             mono_pos = pos - int(gc.get("monomer_offset", 0))
-            multi_pdb = STRUCT_DIR / sc.get("source_file", sc["pdb_file"])
+            multi_pdb = _struct(sc.get("source_file", sc["pdb_file"]))
             multi_ch = gc["chain"]
             multi_pos = pos
             if sy == "hemoglobin_tetramer":
@@ -1053,7 +1071,16 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Run ADR 0023 Open-Backend Benchmark Sweep.")
     ap.add_argument("--mc-samples", type=int, default=20)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument(
+        "--structures-dir",
+        type=pathlib.Path,
+        default=None,
+        help=f"Benchmark structures root (default: ${cpaths.STRUCTURES_ENV} or <repo>/structures). "
+        "Expects table1_af3_structures/ and rcsb_derived/ as in the Zenodo bundle.",
+    )
     args = ap.parse_args()
+    configure_structure_paths(cpaths.structures_root(args.structures_dir))
+    print(f"[Init] Structures root: {STRUCT_ROOT}", flush=True)
 
     out_dir = REPO / "validation" / "open_backend_benchmark" / "results"
     out_dir.mkdir(parents=True, exist_ok=True)

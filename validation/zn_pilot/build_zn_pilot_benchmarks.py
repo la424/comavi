@@ -8,11 +8,13 @@ and AlphaFold Server batch JSON inputs.
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import hashlib
 import io
 import json
 import math
+import os
 import pathlib
 import re
 import shutil
@@ -29,12 +31,32 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 PILOT_DIR = pathlib.Path(__file__).resolve().parent
 AF3_INPUTS_DIR = PILOT_DIR / "af3_inputs"
 STRUCTURES_DIR = PILOT_DIR / "structures"
-DESKTOP_PILOT_DIR = pathlib.Path.home() / "Desktop" / "COMAVI_Zn_Pilot"
 
-ZIC3_CIF_CANDIDATES = [
-    pathlib.Path.home() / "mavis_v8" / "structures" / "fold_zic3_model_0.cif",
-    REPO_ROOT.parent / "preflight" / "chd-isds-public-closeout" / "structure-view-github-contract-v1" / "fold_zic3_model_0.cif",
-]
+# Structures root: --structures-dir, else $COMAVI_STRUCTURES_DIR, else <repo>/structures
+# (same resolution and layout as src/comavi/paths.py and the Zenodo bundle).
+STRUCTURES_ENV = "COMAVI_STRUCTURES_DIR"
+ZN_PILOT_SUBDIR = "zn_pilot_af3_structures"
+
+
+def structures_root(cli_value: "str | os.PathLike[str] | None" = None) -> pathlib.Path:
+    if cli_value:
+        return pathlib.Path(cli_value).expanduser().resolve()
+    env = os.environ.get(STRUCTURES_ENV)
+    if env:
+        return pathlib.Path(env).expanduser().resolve()
+    return pathlib.Path(__file__).resolve().parents[2] / "structures"
+
+
+def af3_staging_dir(root: pathlib.Path) -> pathlib.Path:
+    """Folder holding AF3 Server jobs/outputs for the pilot (copies of the AF3 JSON go here)."""
+    return root / ZN_PILOT_SUBDIR
+
+
+def zic3_cif_candidates(root: pathlib.Path) -> list[pathlib.Path]:
+    return [root / ZN_PILOT_SUBDIR / "fold_zic3_model_0.cif", root / "table1_af3_structures" / "fold_zic3_model_0.cif"]
+
+
+STRUCTURES_ROOT = structures_root()
 
 UA = {"User-Agent": "COMAVI-v9-ZnPilot/1.0 (ADR-0022 reproducible benchmark curation)"}
 
@@ -152,9 +174,13 @@ def _zf_of_pos(pos: int) -> str:
 
 
 def build_arm1_zic3() -> tuple[pathlib.Path, dict[str, Any]]:
-    cif_path = next((p for p in ZIC3_CIF_CANDIDATES if p.is_file()), None)
+    candidates = zic3_cif_candidates(STRUCTURES_ROOT)
+    cif_path = next((p for p in candidates if p.is_file()), None)
     if cif_path is None:
-        raise FileNotFoundError(f"Could not find fold_zic3_model_0.cif in {ZIC3_CIF_CANDIDATES}")
+        raise FileNotFoundError(
+            f"Could not find fold_zic3_model_0.cif in {[str(c) for c in candidates]}; "
+            f"pass --structures-dir or set {STRUCTURES_ENV}"
+        )
     cif_sha = sha256_file(cif_path)
 
     struct = MMCIFParser(QUIET=True).get_structure("zic3", str(cif_path))
@@ -671,15 +697,16 @@ def build_arm2a_domainome() -> tuple[pathlib.Path, pathlib.Path, dict[str, Any]]
     af3_json_path = AF3_INPUTS_DIR / "arm2_domainome_c2h2_apo_vs_holo.json"
     af3_json_path.write_text(json.dumps(af3_jobs, indent=2) + "\n", encoding="utf-8")
 
-    if DESKTOP_PILOT_DIR.is_dir():
-        shutil.copy2(af3_json_path, DESKTOP_PILOT_DIR / af3_json_path.name)
+    staging = af3_staging_dir(STRUCTURES_ROOT)
+    if staging.is_dir():
+        shutil.copy2(af3_json_path, staging / af3_json_path.name)
 
     summary = {
         "csv": str(out_csv),
         "sha256": sha256_file(out_csv),
         "af3_json": str(af3_json_path),
         "af3_json_sha256": sha256_file(af3_json_path),
-        "copied_to_desktop": (DESKTOP_PILOT_DIR / af3_json_path.name).is_file(),
+        "copied_to_af3_staging_dir": (staging / af3_json_path.name).is_file(),
         "n_total": len(rows),
         "n_zn_ligand": 12,
         "n_non_ligand": 18,
@@ -802,7 +829,16 @@ def build_arm2b_crystal_2ocj() -> tuple[pathlib.Path, dict[str, Any]]:
     return out_csv, summary
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    global STRUCTURES_ROOT
+    ap = argparse.ArgumentParser(description="Build the ADR 0022 Zn-pilot benchmark tables.")
+    ap.add_argument(
+        "--structures-dir",
+        default=None,
+        help=f"Structures root (default: ${STRUCTURES_ENV} or <repo>/structures); "
+        f"the ZIC3 AF3 model is read from <root>/{ZN_PILOT_SUBDIR}/fold_zic3_model_0.cif",
+    )
+    STRUCTURES_ROOT = structures_root(ap.parse_args(argv).structures_dir)
     arm1_csv, arm1_sum = build_arm1_zic3()
     arm2a_csv, arm2a_json, arm2a_sum = build_arm2a_domainome()
     arm2b_csv, arm2b_sum = build_arm2b_crystal_2ocj()

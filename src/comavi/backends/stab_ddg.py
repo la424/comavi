@@ -45,6 +45,60 @@ def resolve_models_dir(models_dir: str | Path | None = None) -> Path:
         return Path(env_dir).expanduser()
     return _DEFAULT_MODELS_DIR
 
+
+# ---------------------------------------------------------------------------
+# Pinned upstream sources and checkpoints (Paper 1 MIT ML results).
+# Every ThermoMPNN / StaB-ddG number in the paper was produced with exactly
+# these upstream commits and checkpoint files.
+# ---------------------------------------------------------------------------
+THERMOMPNN_REPO_URL = "https://github.com/Kuhlman-Lab/ThermoMPNN.git"
+THERMOMPNN_COMMIT = "370f76ec62bd929f7425e311d8df04a0d094990f"
+THERMOMPNN_DEFAULT_CKPT = "ThermoMPNN/models/thermoMPNN_default.pt"
+THERMOMPNN_DEFAULT_CKPT_SHA256 = "af449118ccfb4e34971d802321907ed82a8a035ae80f055bf8fc56009a4a838a"
+
+STABDDG_REPO_URL = "https://github.com/LDeng0205/StaB-ddG.git"
+STABDDG_COMMIT = "b19a5d72637a6b581b16f38af39383658e5ae1a5"
+STABDDG_STABILITY_CKPT = "StaB-ddG/model_ckpts/stability_finetuned.pt"
+STABDDG_STABILITY_CKPT_SHA256 = "dc645acee165a7d6072699e9ff6278f695fa5f88a0f85cfb42c28cd2380a32eb"
+STABDDG_BINDING_CKPT = "StaB-ddG/model_ckpts/stabddg.pt"
+STABDDG_BINDING_CKPT_SHA256 = "51a0feb6f9e4f296dbd31db2470c2b8d917d10f64f1302ae63650f43095e348f"
+
+PINNED_UPSTREAM_COMMITS: dict[str, str] = {
+    "ThermoMPNN": THERMOMPNN_COMMIT,
+    "StaB-ddG": STABDDG_COMMIT,
+}
+PINNED_CHECKPOINT_SHA256: dict[str, str] = {
+    THERMOMPNN_DEFAULT_CKPT: THERMOMPNN_DEFAULT_CKPT_SHA256,
+    STABDDG_STABILITY_CKPT: STABDDG_STABILITY_CKPT_SHA256,
+    STABDDG_BINDING_CKPT: STABDDG_BINDING_CKPT_SHA256,
+}
+
+
+def verify_pinned_checkpoints(models_dir: str | Path | None = None) -> dict[str, str]:
+    """Check each checkpoint under ``models_dir`` against its pinned SHA-256.
+
+    Returns ``{relative_path: status}`` where status is ``"ok"``, ``"missing"`` or
+    ``"mismatch:<observed sha256>"``. Never raises for absent files, so it can run
+    on machines without the optional MIT ML sidecar.
+    """
+    import hashlib
+
+    root = resolve_models_dir(models_dir)
+    report: dict[str, str] = {}
+    for rel, expected in PINNED_CHECKPOINT_SHA256.items():
+        path = root / rel
+        if not path.is_file():
+            report[rel] = "missing"
+            continue
+        digest = hashlib.sha256()
+        with path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1 << 20), b""):
+                digest.update(chunk)
+        observed = digest.hexdigest()
+        report[rel] = "ok" if observed == expected else f"mismatch:{observed}"
+    return report
+
+
 # Locked leakage-free uniform 2.0x zero-intercept calibration slopes (ADR 0023, O3-Scoped):
 # ddg_pred_raw = k * ddg_exp_kcal_mol  =>  ddg_calibrated_kcal = ddg_pred_raw / 0.50 = 2.0 * ddg_pred_raw
 # Preserves thermodynamic identity 0.0 -> 0.0 kcal/mol with zero inter-axis reweighting and zero leakage.

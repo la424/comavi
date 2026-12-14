@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Paired Apo-vs-Holo FoldX 5.1 Pilot Runner & ADR-0022 Adjudicator (validation/zn_pilot/).
 
-DO NOT RUN until AlphaFold 3 Server .zip/.cif outputs are placed in ~/Desktop/COMAVI_Zn_Pilot/.
+DO NOT RUN until AlphaFold 3 Server .zip/.cif outputs are placed in --af3-dir
+(default: $COMAVI_STRUCTURES_DIR/zn_pilot_af3_structures, else <repo>/structures/zn_pilot_af3_structures).
 
 Workflow:
   1. Discover/extract AF3 .cif files from --af3-dir and convert every holo .cif via
@@ -55,6 +56,20 @@ from preflight_zn_check import (  # noqa: E402
     run_preflight_zn_check,
 )
 from comavi.qc.gates import check_replicate_ci, check_wt_clash  # noqa: E402
+
+# Structures root: --structures-dir, else $COMAVI_STRUCTURES_DIR, else <repo>/structures
+# (same resolution and layout as src/comavi/paths.py and the Zenodo bundle).
+STRUCTURES_ENV = "COMAVI_STRUCTURES_DIR"
+ZN_PILOT_SUBDIR = "zn_pilot_af3_structures"
+
+
+def structures_root(cli_value: "str | os.PathLike[str] | None" = None) -> pathlib.Path:
+    if cli_value:
+        return pathlib.Path(cli_value).expanduser().resolve()
+    env = os.environ.get(STRUCTURES_ENV)
+    if env:
+        return pathlib.Path(env).expanduser().resolve()
+    return REPO_ROOT / "structures"
 
 
 # ---------------------------------------------------------------------------
@@ -1003,7 +1018,11 @@ def write_adjudication_outputs(summary: dict[str, Any], results_dir: pathlib.Pat
 
 def run_pilot(args: argparse.Namespace) -> int:
     pilot_dir = pathlib.Path(args.pilot_dir).resolve()
-    af3_dir = pathlib.Path(args.af3_dir).expanduser().resolve()
+    af3_dir = (
+        pathlib.Path(args.af3_dir).expanduser().resolve()
+        if args.af3_dir
+        else structures_root(getattr(args, "structures_dir", None)) / ZN_PILOT_SUBDIR
+    )
     results_dir = pathlib.Path(args.results_dir).resolve() if args.results_dir else (pilot_dir / "results")
     reparse_only = bool(getattr(args, "reparse_only", False))
     foldx_bin = pathlib.Path(args.foldx).expanduser().resolve() if args.foldx else None
@@ -1347,8 +1366,15 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument(
         "--af3-dir",
         type=pathlib.Path,
-        default=pathlib.Path.home() / "Desktop" / "COMAVI_Zn_Pilot",
-        help="Directory containing AlphaFold 3 Server .zip or .cif outputs",
+        default=None,
+        help="Directory containing AlphaFold 3 Server .zip or .cif outputs "
+        f"(default: <structures root>/{ZN_PILOT_SUBDIR})",
+    )
+    ap.add_argument(
+        "--structures-dir",
+        type=pathlib.Path,
+        default=None,
+        help=f"Structures root used when --af3-dir is not given (default: ${STRUCTURES_ENV} or <repo>/structures)",
     )
     ap.add_argument(
         "--foldx",

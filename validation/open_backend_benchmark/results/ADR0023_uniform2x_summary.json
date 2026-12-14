@@ -12,7 +12,7 @@
     "validation/isds_v2/results/2ocj_monomer_isds_v2.csv": "50d42b221729874458e95ca283b9d293fa40a3965d87ae08136ea49ca08cc802",
     "reference_outputs/isds_v1/ISDS_v1_alphamissense_common_set.csv": "c3a9665f97753d7f1ba18ff4d94ef6e0d7a89daf182919048923a50a4de4e1f4",
     "validation/open_backend_benchmark/results/ADR0023_adjudication_summary.json": "5473952405a0655dfdeeda9450293be285d0c53d262ba05e8fe355ace00200c3",
-    "validation/open_backend_benchmark/run_open_benchmark.py": "13ebdf6e7b656a56235e4360914a137053545acb82efdfa6024a4101c0a41d26"
+    "validation/open_backend_benchmark/run_open_benchmark.py": "746fbfb8047da3bc870f3bbd4753d2dc9ba21329addac5ff6893531de34c45a9"
   },
   "grading_source": "validation/open_backend_benchmark/run_open_benchmark.py (functions extracted verbatim; reproduces committed foldx51_t25 and open_raw_t25 exactly)",
   "methods_note": {
@@ -499,6 +499,261 @@
       "foldx51": {
         "spearman_rho": 0.502609,
         "pearson_r": 0.514516
+      }
+    }
+  },
+  "threshold_sweep": {
+    "note": "Uniform cutoffs apply the same |ddG| cutoff to all three disruption types; foldx_pi uses the per-term upper 95% prediction-interval limits 2.9 / 2.9 / 3.5 kcal/mol. Mechanism calls change with the cutoff; ISDS priority scores do not.",
+    "points": {
+      "1.0": {
+        "cutoffs_kcal_mol": {
+          "monomer": 1.0,
+          "fold_complex": 1.0,
+          "binding": 1.0
+        },
+        "foldx51": {
+          "MC_n56": 0.535714,
+          "MC_points": 30.0,
+          "SA_foldx_matched": "54/79",
+          "SA_all_raw_sign": "69/97",
+          "nondisruptive_TN_n27": 12,
+          "nondisruptive_specificity": 0.444444,
+          "benign14_false_positives": 6,
+          "measured_destab_recovery_n42": 27,
+          "measured_destab_recovery_non1BRS": "18/23",
+          "measured_destab_recovery_non1BRS_value": 0.782609
+        },
+        "mit_uniform2x": {
+          "MC_n56": 0.642857,
+          "MC_points": 36.0,
+          "SA_foldx_matched": "60/79",
+          "SA_all_raw_sign": "76/97",
+          "nondisruptive_TN_n27": 14,
+          "nondisruptive_specificity": 0.518519,
+          "benign14_false_positives": 4,
+          "measured_destab_recovery_n42": 32,
+          "measured_destab_recovery_non1BRS": "20/23",
+          "measured_destab_recovery_non1BRS_value": 0.869565
+        }
+      },
+      "1.5": {
+        "cutoffs_kcal_mol": {
+          "monomer": 1.5,
+          "fold_complex": 1.5,
+          "binding": 1.5
+        },
+        "foldx51": {
+          "MC_n56": 0.571429,
+          "MC_points": 32.0,
+          "SA_foldx_matched": "56/79",
+          "SA_all_raw_sign": "71/97",
+          "nondisruptive_TN_n27": 16,
+          "nondisruptive_specificity": 0.592593,
+          "benign14_false_positives": 3,
+          "measured_destab_recovery_n42": 23,
+          "measured_destab_recovery_non1BRS": "17/23",
+          "measured_destab_recovery_non1BRS_value": 0.73913
+        },
+        "mit_uniform2x": {
+          "MC_n56": 0.696429,
+          "MC_points": 39.0,
+          "SA_foldx_matched": "63/79",
+          "SA_all_raw_sign": "79/97",
+          "nondisruptive_TN_n27": 18,
+          "nondisruptive_specificity": 0.666667,
+          "benign14_false_positives": 2,
+          "measured_destab_recovery_n42": 29,
+          "measured_destab_recovery_non1BRS": "19/23",
+          "measured_destab_recovery_non1BRS_value": 0.826087
+        }
+      },
+      "2.0": {
+        "cutoffs_kcal_mol": {
+          "monomer": 2.0,
+          "fold_complex": 2.0,
+          "binding": 2.0
+        },
+        "foldx51": {
+          "MC_n56": 0.633929,
+          "MC_points": 35.5,
+          "SA_foldx_matched": "58/79",
+          "SA_all_raw_sign": "73/97",
+          "nondisruptive_TN_n27": 20,
+          "nondisruptive_specificity": 0.740741,
+          "benign14_false_positives": 1,
+          "measured_destab_recovery_n42": 18,
+          "measured_destab_recovery_non1BRS": "13/23",
+          "measured_destab_recovery_non1BRS_value": 0.565217
+        },
+        "mit_uniform2x": {
+          "MC_n56": 0.6875,
+          "MC_points": 38.5,
+          "SA_foldx_matched": "61/79",
+          "SA_all_raw_sign": "77/97",
+          "nondisruptive_TN_n27": 20,
+          "nondisruptive_specificity": 0.740741,
+          "benign14_false_positives": 1,
+          "measured_destab_recovery_n42": 25,
+          "measured_destab_recovery_non1BRS": "16/23",
+          "measured_destab_recovery_non1BRS_value": 0.695652
+        }
+      },
+      "2.5": {
+        "cutoffs_kcal_mol": {
+          "monomer": 2.5,
+          "fold_complex": 2.5,
+          "binding": 2.5
+        },
+        "foldx51": {
+          "MC_n56": 0.660714,
+          "MC_points": 37.0,
+          "SA_foldx_matched": "59/79",
+          "SA_all_raw_sign": "74/97",
+          "nondisruptive_TN_n27": 22,
+          "nondisruptive_specificity": 0.814815,
+          "benign14_false_positives": 0,
+          "measured_destab_recovery_n42": 12,
+          "measured_destab_recovery_non1BRS": "10/23",
+          "measured_destab_recovery_non1BRS_value": 0.434783
+        },
+        "mit_uniform2x": {
+          "MC_n56": 0.651786,
+          "MC_points": 36.5,
+          "SA_foldx_matched": "58/79",
+          "SA_all_raw_sign": "74/97",
+          "nondisruptive_TN_n27": 23,
+          "nondisruptive_specificity": 0.851852,
+          "benign14_false_positives": 0,
+          "measured_destab_recovery_n42": 22,
+          "measured_destab_recovery_non1BRS": "14/23",
+          "measured_destab_recovery_non1BRS_value": 0.608696
+        }
+      },
+      "3.0": {
+        "cutoffs_kcal_mol": {
+          "monomer": 3.0,
+          "fold_complex": 3.0,
+          "binding": 3.0
+        },
+        "foldx51": {
+          "MC_n56": 0.616071,
+          "MC_points": 34.5,
+          "SA_foldx_matched": "54/79",
+          "SA_all_raw_sign": "69/97",
+          "nondisruptive_TN_n27": 23,
+          "nondisruptive_specificity": 0.851852,
+          "benign14_false_positives": 0,
+          "measured_destab_recovery_n42": 10,
+          "measured_destab_recovery_non1BRS": "8/23",
+          "measured_destab_recovery_non1BRS_value": 0.347826
+        },
+        "mit_uniform2x": {
+          "MC_n56": 0.616071,
+          "MC_points": 34.5,
+          "SA_foldx_matched": "56/79",
+          "SA_all_raw_sign": "72/97",
+          "nondisruptive_TN_n27": 23,
+          "nondisruptive_specificity": 0.851852,
+          "benign14_false_positives": 0,
+          "measured_destab_recovery_n42": 21,
+          "measured_destab_recovery_non1BRS": "14/23",
+          "measured_destab_recovery_non1BRS_value": 0.608696
+        }
+      },
+      "3.5": {
+        "cutoffs_kcal_mol": {
+          "monomer": 3.5,
+          "fold_complex": 3.5,
+          "binding": 3.5
+        },
+        "foldx51": {
+          "MC_n56": 0.580357,
+          "MC_points": 32.5,
+          "SA_foldx_matched": "53/79",
+          "SA_all_raw_sign": "68/97",
+          "nondisruptive_TN_n27": 23,
+          "nondisruptive_specificity": 0.851852,
+          "benign14_false_positives": 0,
+          "measured_destab_recovery_n42": 6,
+          "measured_destab_recovery_non1BRS": "6/23",
+          "measured_destab_recovery_non1BRS_value": 0.26087
+        },
+        "mit_uniform2x": {
+          "MC_n56": 0.625,
+          "MC_points": 35.0,
+          "SA_foldx_matched": "56/79",
+          "SA_all_raw_sign": "72/97",
+          "nondisruptive_TN_n27": 24,
+          "nondisruptive_specificity": 0.888889,
+          "benign14_false_positives": 0,
+          "measured_destab_recovery_n42": 19,
+          "measured_destab_recovery_non1BRS": "13/23",
+          "measured_destab_recovery_non1BRS_value": 0.565217
+        }
+      },
+      "foldx_pi_2.9_2.9_3.5": {
+        "cutoffs_kcal_mol": {
+          "monomer": 2.9,
+          "fold_complex": 2.9,
+          "binding": 3.5
+        },
+        "foldx51": {
+          "MC_n56": 0.642857,
+          "MC_points": 36.0,
+          "SA_foldx_matched": "57/79",
+          "SA_all_raw_sign": "72/97",
+          "nondisruptive_TN_n27": 23,
+          "nondisruptive_specificity": 0.851852,
+          "benign14_false_positives": 0,
+          "measured_destab_recovery_n42": 8,
+          "measured_destab_recovery_non1BRS": "8/23",
+          "measured_destab_recovery_non1BRS_value": 0.347826
+        },
+        "mit_uniform2x": {
+          "MC_n56": 0.607143,
+          "MC_points": 34.0,
+          "SA_foldx_matched": "55/79",
+          "SA_all_raw_sign": "71/97",
+          "nondisruptive_TN_n27": 23,
+          "nondisruptive_specificity": 0.851852,
+          "benign14_false_positives": 0,
+          "measured_destab_recovery_n42": 19,
+          "measured_destab_recovery_non1BRS": "13/23",
+          "measured_destab_recovery_non1BRS_value": 0.565217
+        }
+      }
+    },
+    "measured_destab_set": {
+      "definition": "calibration values with measured ddG >= 1.0 kcal/mol; recovered when the prediction is >= the cutoff for that term",
+      "n": 42,
+      "by_system": {
+        "BRCA1 BRCT": 8,
+        "Barnase–barstar": 19,
+        "Hb tetramer": 5,
+        "TEM1–BLIP": 10
+      },
+      "non1BRS_n": 23,
+      "non1BRS_rationale": "Barnase–barstar (1BRS) is in the StaB-ddG SKEMPI training split"
+    },
+    "mit_uniform2x_empirical_pi95_heldout": {
+      "sets": "2OCJ ThermoMPNN folding (n = 28) + 1JTG StaB-ddG binding (n = 24); 1BRS excluded (training overlap)",
+      "statistic": "95th percentile of |calibrated prediction - measured| (numpy linear interpolation)",
+      "pooled_n52": {
+        "n": 52,
+        "abs_residual_q95_kcal_mol": 3.069746,
+        "mean_signed_residual_kcal_mol": 0.224106
+      },
+      "pooled_non_zn_n51": {
+        "n": 51,
+        "abs_residual_q95_kcal_mol": 2.880281
+      },
+      "2ocj_n28": {
+        "n": 28,
+        "abs_residual_q95_kcal_mol": 2.336347
+      },
+      "1jtg_n24": {
+        "n": 24,
+        "abs_residual_q95_kcal_mol": 3.131673
       }
     }
   }

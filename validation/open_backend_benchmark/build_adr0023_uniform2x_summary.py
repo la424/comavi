@@ -401,7 +401,101 @@ def build():
 
     # ---- 8. Training-set homology sensitivity (appended; every key above is unchanged)
     out["homology_sensitivity"] = homology_sensitivity(B, grades, sa79, sa97, sil, rej, m39, y39, cal)
+
+    # ---- 9. Energy-cutoff sweep (appended; every key above is unchanged)
+    out["threshold_sweep"] = threshold_sweep(NS, bench, engines, sil, cal, o2)
     return out
+
+
+SWEEP_CUTOFFS = (1.0, 1.5, 2.0, 2.5, 3.0, 3.5)
+FOLDX_PI = (2.9, 2.9, 3.5)   # Sapozhnikov et al. upper 95% PI: monomer, assembled complex, binding
+# Manuscript values the FoldX column must reproduce (Fig 4A/B/D; S3 Table threshold_sweep sheet).
+_FOLDX_MANUSCRIPT_MC = {1.0: 0.536, 1.5: 0.571, 2.0: 0.634, 2.5: 0.661, "pi": 0.643}
+_FOLDX_MANUSCRIPT_TN = {1.0: 12, "pi": 23}
+_FOLDX_MANUSCRIPT_RECOVERY_N42 = {1.0: 27, 2.5: 12, "pi": 8}
+
+
+def threshold_sweep(NS, bench, engines, sil, cal, o2):
+    """MC, SA, specificity and measured-destabilization recovery across energy cutoffs.
+
+    Priority scores (ISDS-v1/v2) are cutoff-free and therefore not swept.
+    """
+    AXES, ev = NS["AXES"], NS["evaluate_method"]
+    sec = collections.OrderedDict()
+    sec["note"] = ("Uniform cutoffs apply the same |ddG| cutoff to all three disruption types; foldx_pi uses the "
+                   "per-term upper 95% prediction-interval limits 2.9 / 2.9 / 3.5 kcal/mol. Mechanism calls change "
+                   "with the cutoff; ISDS priority scores do not.")
+    points = [(f"{t:.1f}", (t, t, t)) for t in SWEEP_CUTOFFS] + [("foldx_pi_2.9_2.9_3.5", FOLDX_PI)]
+
+    def fired_any(r, fn, th):
+        return any(abs(v) >= th[i] for i, ax in enumerate(AXES) for v in fn(r, ax, False))
+
+    # Measured destabilizations >= 1.0 kcal/mol from the 63-value calibration set (n = 42; same sign = predicted >= cutoff)
+    md = cal[cal.measured_kcal >= 1.0].copy()
+    assert len(md) == 42
+    md_non1brs = md[md.system != LEAKED_SYSTEM]
+    preds = {"foldx51": md.foldx_ddg.to_numpy(float), "mit_uniform2x": (md.open_ddg / K).to_numpy(float)}
+    binding = (md.axis == "Binding").to_numpy()
+    keep = (md.system != LEAKED_SYSTEM).to_numpy()
+
+    rows = collections.OrderedDict()
+    for label, th in points:
+        blk = collections.OrderedDict(cutoffs_kcal_mol={"monomer": th[0], "fold_complex": th[1], "binding": th[2]})
+        cut = np.where(binding, th[2], th[0])
+        for k, fn in engines.items():
+            e = ev(bench, method_name=k, get_axis_values_fn=fn, thresholds=th, tau_scales=FOLDX_PI)
+            tn = sum(0 if fired_any(r, fn, th) else 1 for _, r in sil.iterrows())
+            hit = preds[k] >= cut
+            blk[k] = {
+                "MC_n56": r6(e["MC_points"] / 56), "MC_points": r6(e["MC_points"]),
+                "SA_foldx_matched": f"{e['SA_foldx_matched_axes']['energetic_k']}/{e['SA_foldx_matched_axes']['energetic_n']}",
+                "SA_all_raw_sign": f"{e['SA_all_axes']['energetic_k']}/{e['SA_all_axes']['energetic_n']}",
+                "nondisruptive_TN_n27": tn, "nondisruptive_specificity": r6(tn / 27),
+                "benign14_false_positives": int(e["benign_14_fp"]),
+                "measured_destab_recovery_n42": int(hit.sum()),
+                "measured_destab_recovery_non1BRS": f"{int(hit[keep].sum())}/{int(keep.sum())}",
+                "measured_destab_recovery_non1BRS_value": r6(hit[keep].mean()),
+            }
+        rows[label] = blk
+    sec["points"] = rows
+
+    fx = {lab: rows[lab]["foldx51"] for lab in rows}
+    for t, v in _FOLDX_MANUSCRIPT_MC.items():
+        lab = "foldx_pi_2.9_2.9_3.5" if t == "pi" else f"{t:.1f}"
+        assert round(fx[lab]["MC_n56"], 3) == v, f"FoldX MC at {lab} does not reproduce the manuscript ({fx[lab]['MC_n56']} != {v})"
+    for t, v in _FOLDX_MANUSCRIPT_TN.items():
+        lab = "foldx_pi_2.9_2.9_3.5" if t == "pi" else f"{t:.1f}"
+        assert fx[lab]["nondisruptive_TN_n27"] == v, f"FoldX TN at {lab} does not reproduce the manuscript"
+    for t, v in _FOLDX_MANUSCRIPT_RECOVERY_N42.items():
+        lab = "foldx_pi_2.9_2.9_3.5" if t == "pi" else f"{t:.1f}"
+        assert fx[lab]["measured_destab_recovery_n42"] == v, f"FoldX recovery at {lab} does not reproduce the manuscript"
+
+    sec["measured_destab_set"] = {
+        "definition": "calibration values with measured ddG >= 1.0 kcal/mol; recovered when the prediction is >= the cutoff for that term",
+        "n": int(len(md)), "by_system": {s_: int((md.system == s_).sum()) for s_ in sorted(md.system.unique())},
+        "non1BRS_n": int(len(md_non1brs)),
+        "non1BRS_rationale": f"{LEAKED_SYSTEM} (1BRS) is in the StaB-ddG SKEMPI training split",
+    }
+
+    # Empirical 95% prediction-interval bound for MIT Uniform 2x on held-out data:
+    # 2OCJ ThermoMPNN folding (n = 28) + 1JTG StaB-ddG binding (n = 24).
+    tem = cal[(cal.system == "TEM1–BLIP") & (cal.axis == "Binding")]
+    assert len(tem) == 24
+    res_ocj = (o2.thermompnn_raw_ddg / K - o2.exp_destabilization).to_numpy(float)
+    res_tem = (tem.open_ddg / K - tem.measured_kcal).to_numpy(float)
+    nz = ~o2.is_zn_ligand.astype(bool).to_numpy()
+    pooled = np.abs(np.concatenate([res_ocj, res_tem]))
+    pooled_nz = np.abs(np.concatenate([res_ocj[nz], res_tem]))
+    sec["mit_uniform2x_empirical_pi95_heldout"] = {
+        "sets": "2OCJ ThermoMPNN folding (n = 28) + 1JTG StaB-ddG binding (n = 24); 1BRS excluded (training overlap)",
+        "statistic": "95th percentile of |calibrated prediction - measured| (numpy linear interpolation)",
+        "pooled_n52": {"n": int(len(pooled)), "abs_residual_q95_kcal_mol": r6(np.percentile(pooled, 95)),
+                       "mean_signed_residual_kcal_mol": r6(np.concatenate([res_ocj, res_tem]).mean())},
+        "pooled_non_zn_n51": {"n": int(len(pooled_nz)), "abs_residual_q95_kcal_mol": r6(np.percentile(pooled_nz, 95))},
+        "2ocj_n28": {"n": int(len(res_ocj)), "abs_residual_q95_kcal_mol": r6(np.percentile(np.abs(res_ocj), 95))},
+        "1jtg_n24": {"n": int(len(res_tem)), "abs_residual_q95_kcal_mol": r6(np.percentile(np.abs(res_tem), 95))},
+    }
+    return sec
 
 
 P46_CSV = RO / "isds_v1" / "ISDS_v1_per_variant.csv"
