@@ -21,7 +21,7 @@ class ISDSVariantReportTests(unittest.TestCase):
     def fixture(self) -> pd.DataFrame:
         return pd.DataFrame([
             {
-                "system": "CHD_fixture",
+                "system": "ISDS_fixture",
                 "gene": "GENE1",
                 "variant": "A1V",
                 "comavi_tier": "Tier 2",
@@ -33,7 +33,7 @@ class ISDSVariantReportTests(unittest.TestCase):
                 "existing_output": "preserved",
             },
             {
-                "system": "CHD_fixture",
+                "system": "ISDS_fixture",
                 "gene": "GENE2",
                 "variant": "G2D",
                 "comavi_tier": "Tier 4",

@@ -44,8 +44,7 @@ it as e.g. `my_systems.yaml`. A minimal complex:
             chain: B
             monomer_pdb: fold_partnera_model_0.pdb
 
-`configs/chd_systems.yaml` is a full real-world example; `configs/benchmark_systems.yaml`
-shows the harder cases (x-ray/NMR complexes with HETATM handling, position offsets,
+`configs/benchmark_systems.yaml` is the full real-world example; it shows the harder cases (x-ray/NMR complexes with HETATM handling, position offsets,
 non-standard chain order, and a 4-chain homo-tetramer). The complete field reference is
 the docstring at the top of `scripts/comavi_v7/config_io.py`.
 

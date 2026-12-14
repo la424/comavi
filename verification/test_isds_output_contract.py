@@ -15,7 +15,7 @@ class ISDSOutputContractTests(unittest.TestCase):
     def fixture(self) -> pd.DataFrame:
         return pd.DataFrame([
             {
-                "system": "CHD_fixture",
+                "system": "ISDS_fixture",
                 "variant": "A1V",
                 "comavi_tier": "Tier 2",
                 "ddg_monomer": 1.45,

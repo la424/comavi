@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Static closeout audit for benchmark, CHD, generic, live, report, and CI surfaces."""
+"""Static closeout audit for benchmark, generic, live, report, and CI surfaces.
+
+The CHD application study and its gates are archived on branch
+research/chd-study (tag chd-study-archive) and are not audited here.
+"""
 from __future__ import annotations
 
 import argparse
@@ -37,14 +41,9 @@ def main() -> None:
         ["add_isds_v1_columns", "df = add_isds_v1_columns(df, partner_labels)"],
     )
     failures += require_text(repo / "run.py", ['res["df"].to_csv'])
-    failures += require_text(repo / "scripts/run_chd.py", ["run_pipeline", ".to_csv("])
     failures += require_text(repo / "scripts/run_live.py", ["run_pipeline", ".to_csv("])
     failures += require_text(repo / "scripts/apply_concordance_v5.py", ["merged.to_csv"])
     failures += require_text(repo / "scripts/run_evaluate.py", list(REQUIRED_FIELDS))
-    failures += require_text(
-        repo / "scripts/run_chd_variants.py",
-        ["run.py", "verify_isds_output_surfaces.py", "build_isds_variant_report.py"],
-    )
     failures += require_text(
         repo / "scripts/build_isds_variant_report.py",
         ["prioritized.csv", "isds_report.md", "ISDS_OUTPUT_COLUMNS"],
@@ -55,37 +54,14 @@ def main() -> None:
     )
     failures += require_text(
         repo / "README.md",
-        ["<!-- ISDS_PUBLIC_WORKFLOW_V1 -->", "scripts/run_chd_variants.py"],
+        ["<!-- ISDS_PUBLIC_WORKFLOW_V1 -->", "scripts/verify_paper1_reproducibility.py"],
     )
     failures += require_text(
         repo / ".github/workflows/isds-v1.yml",
         [
             "# ISDS_PUBLIC_CLOSEOUT_V1",
-            "# CHD_TRACKED_MIGRATION_V1",
-            "# CHD_STRUCTURE_CONTRACT_V1",
-            "verification/verify_chd_structure_contract.py",
-            "reference_outputs/chd_isds_v1/chd_structure_manifest.json",
-            "reference_outputs/chd_isds_v1",
+            "verification/fixtures/isds_public/isds_fixture.csv",
             "verification.test_isds_variant_report",
-        ],
-    )
-
-    failures += require_text(
-        repo
-        / "verification"
-        / "verify_chd_migration_reproducibility.py",
-        [
-            "CHD MIGRATION REPRODUCIBILITY: PASS",
-            "maximum_numeric_delta",
-            "byte_identical",
-        ],
-    )
-    failures += require_text(
-        repo / ".github/workflows/isds-v1.yml",
-        [
-            "# CHD_SEMANTIC_REPRODUCIBILITY_V1",
-            "verification/verify_chd_migration_reproducibility.py",
-            "verification.test_chd_migration_reproducibility",
         ],
     )
 
@@ -156,13 +132,11 @@ def main() -> None:
             print(f"  - {failure}")
         raise SystemExit(1)
 
-    print("Shared benchmark/CHD/generic/live formula: PASS")
+    print("Shared benchmark/generic/live formula: PASS")
     print("Raw full-data writers: PASS")
-    print("Reusable CHD wrapper: PASS")
     print("Benchmark evaluation display: PASS")
     print("Public ISDS report builder: PASS")
     print("Output-surface verifier: PASS")
-    print("Cross-platform migration reproducibility: PASS")
     print("Public Colab notebook contract: PASS")
     print("Plug-and-play system setup wizard: PASS")
     print("README user workflow: PASS")

@@ -1,5 +1,9 @@
 # Pinned 6LTJ integration fixture
 
+> **Archived study code.** The `studies/baf_chd/` scripts referenced below belong to
+> the CHD application study and now live on branch `research/chd-study`
+> (tag `chd-study-archive`). Check out that ref to rerun them.
+
 PDB entry 6LTJ is the first real-system integration case for the COMAVI v8
 cryo-EM and nucleoprotein workflow.
 

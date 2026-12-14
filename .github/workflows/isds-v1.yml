@@ -85,9 +85,7 @@ jobs:
             verification/verify_evidence_ledger.py \
             verification/test_evidence_ledger.py \
             scripts/build_isds_variant_report.py \
-            scripts/run_chd_variants.py \
             verification/verify_isds_output_surfaces.py \
-            verification/verify_chd_migration_reproducibility.py \
             verification/verify_colab_notebook_contract.py \
             notebooks/comavi_setup_wizard.py \
             verification/verify_colab_setup_wizard_contract.py \
@@ -100,8 +98,6 @@ jobs:
             verification.test_isds_output_contract \
             verification.test_update_canonical_isds_v1 \
             verification.test_isds_variant_report \
-            verification.test_chd_variant_runner \
-            verification.test_chd_migration_reproducibility \
             verification.test_colab_notebook_contract \
             verification.test_colab_setup_wizard \
             verification.test_evidence_ledger
@@ -120,36 +116,16 @@ jobs:
           # COLAB_PUBLIC_CLOSEOUT_V1
           temp_dir="$(mktemp -d)"
           python scripts/build_isds_variant_report.py \
-            verification/fixtures/chd_isds_public/chd_fixture.csv \
+            verification/fixtures/isds_public/isds_fixture.csv \
             --out-dir "$temp_dir" \
-            --prefix chd_fixture
+            --prefix isds_fixture
           python verification/verify_isds_output_surfaces.py \
             --require-available \
-            "$temp_dir/chd_fixture_with_isds_v1.csv"
+            "$temp_dir/isds_fixture_with_isds_v1.csv"
           # ISDS_PUBLIC_CLOSEOUT_V1
-          tracked_chd_dir="reference_outputs/chd_isds_v1"
-          regenerated_chd_dir="$(mktemp -d)"
-          python scripts/build_isds_variant_report.py \
-            reference_outputs/chd_concordance_results_FIXED.csv \
-            --out-dir "$regenerated_chd_dir" \
-            --prefix chd_concordance \
-            --top-n 50
-          python verification/verify_chd_migration_reproducibility.py \
-            --expected-dir "$tracked_chd_dir" \
-            --observed-dir "$regenerated_chd_dir"
-          # CHD_SEMANTIC_REPRODUCIBILITY_V1
-          python verification/verify_isds_output_surfaces.py \
-            --require-available \
-            "$tracked_chd_dir/chd_concordance_with_isds_v1.csv"
-          (
-            cd "$tracked_chd_dir"
-            sha256sum -c SHA256SUMS.txt
-          )
-          # CHD_TRACKED_MIGRATION_V1
-          python verification/verify_chd_structure_contract.py \
-            --config configs/chd_systems.yaml \
-            --manifest reference_outputs/chd_isds_v1/chd_structure_manifest.json
-          # CHD_STRUCTURE_CONTRACT_V1
+          # The CHD application study (Paper 2) and its migration/structure
+          # checks are archived on branch research/chd-study (tag
+          # chd-study-archive); they are not part of the Paper 1 release.
 
       - name: Run numerical and README consistency audits
         run: |

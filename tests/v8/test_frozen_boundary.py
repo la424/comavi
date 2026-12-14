@@ -83,6 +83,59 @@ class FrozenBoundaryGuardTests(unittest.TestCase):
             self.assertEqual(failing.returncode, 1)
             self.assertIn("scripts/comavi_v7/engine.py", failing.stderr)
 
+    def test_archived_deletion_passes_but_modification_and_unarchived_deletion_fail(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            self._git(repo, "init")
+            self._git(repo, "config", "user.email", "test@example.org")
+            self._git(repo, "config", "user.name", "COMAVI Test")
+            outputs = repo / "reference_outputs"
+            outputs.mkdir()
+            (outputs / "paper1.csv").write_text("a\n", encoding="utf-8")
+            (outputs / "study_x.csv").write_text("x\n", encoding="utf-8")
+            (outputs / "study_y.csv").write_text("y\n", encoding="utf-8")
+            self._git(repo, "add", ".")
+            self._git(repo, "commit", "-m", "baseline")
+            self._git(repo, "tag", "baseline-test")
+            self._git(repo, "tag", "study-archive")
+
+            manifest = repo / "boundary.json"
+            manifest.write_text(
+                json.dumps(
+                    {
+                        "baseline_ref": "baseline-test",
+                        "baseline_commit_prefix": None,
+                        "protected_paths": ["reference_outputs/"],
+                        "archived_deletions": {
+                            "archive_ref": "study-archive",
+                            "paths": ["reference_outputs/study_x.csv"],
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self._git(repo, "rm", "-q", "reference_outputs/study_x.csv")
+            self._git(repo, "commit", "-m", "archive study x")
+            passing = self._run_guard(repo, manifest)
+            self.assertEqual(passing.returncode, 0, passing.stderr)
+
+            # Deleting a path that is not listed as archived is still a violation.
+            self._git(repo, "rm", "-q", "reference_outputs/study_y.csv")
+            self._git(repo, "commit", "-m", "drop study y")
+            failing = self._run_guard(repo, manifest)
+            self.assertEqual(failing.returncode, 1)
+            self.assertIn("reference_outputs/study_y.csv", failing.stderr)
+            self._git(repo, "revert", "--no-edit", "HEAD")
+
+            # Modifying a protected Paper 1 output is still a violation.
+            (outputs / "paper1.csv").write_text("changed\n", encoding="utf-8")
+            self._git(repo, "commit", "-am", "bad change")
+            failing = self._run_guard(repo, manifest)
+            self.assertEqual(failing.returncode, 1)
+            self.assertIn("reference_outputs/paper1.csv", failing.stderr)
+
     def test_untracked_protected_file_fails(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)

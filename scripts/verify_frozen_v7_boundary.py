@@ -101,7 +101,65 @@ def verify_boundary(repo: Path, manifest_path: Path) -> list[str]:
     if evidence_path is not None:
         _verify_baseline_evidence(repo, evidence_path, baseline_commit)
 
-    return _changed_paths(repo, baseline_ref, protected_paths)
+    changed = _changed_paths(repo, baseline_ref, protected_paths)
+    return _drop_archived_deletions(repo, baseline_ref, changed, manifest)
+
+
+def _drop_archived_deletions(
+    repo: Path, baseline_ref: str, changed: list[str], manifest: dict[str, Any]
+) -> list[str]:
+    """Allow removal (never modification) of paths archived on another ref.
+
+    The CHD application study was moved off the Paper 1 release onto
+    ``research/chd-study`` (annotated tag ``chd-study-archive``).  Its files under
+    protected paths may therefore be *absent* here, but only when the manifest
+    lists them under ``archived_deletions`` and, where the archive ref is
+    available in this clone, the file is present on that ref.  Any modification
+    or addition is still reported as a boundary violation.
+    """
+
+    archived = manifest.get("archived_deletions")
+    if not archived:
+        return changed
+    if not isinstance(archived, dict):
+        raise GuardError("archived_deletions must be an object")
+    archive_ref = archived.get("archive_ref")
+    prefixes = archived.get("paths")
+    if not isinstance(archive_ref, str) or not archive_ref.strip():
+        raise GuardError("archived_deletions.archive_ref must be a non-empty string")
+    if not isinstance(prefixes, list) or not all(isinstance(x, str) and x for x in prefixes):
+        raise GuardError("archived_deletions.paths must be a list of non-empty strings")
+
+    deleted = set(
+        _run_git(
+            repo, "diff", "--name-only", "--diff-filter=D", baseline_ref, "--", *prefixes
+        ).splitlines()
+    )
+    try:
+        _run_git(repo, "rev-parse", "--verify", "--quiet", f"{archive_ref}^{{commit}}")
+        archive_available = True
+    except GuardError:
+        archive_available = False
+        print(
+            f"WARNING: archive ref {archive_ref!r} is not available in this clone; "
+            "archived deletions are accepted on the manifest alone.",
+            file=sys.stderr,
+        )
+
+    remaining = []
+    for path in changed:
+        if path in deleted:
+            if not archive_available:
+                continue
+            probe = subprocess.run(
+                ["git", "-C", str(repo), "cat-file", "-e", f"{archive_ref}:{path}"],
+                check=False,
+                capture_output=True,
+            )
+            if probe.returncode == 0:
+                continue
+        remaining.append(path)
+    return remaining
 
 
 _EVIDENCE_FALSE_FIELDS = (

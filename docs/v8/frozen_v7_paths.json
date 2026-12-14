@@ -18,5 +18,16 @@
     "inputs/raw/benchmark_variants_v6.csv",
     "inputs/intermediate/comavi_v7_results_with_nbhd.csv",
     "reference_outputs/"
-  ]
+  ],
+  "archived_deletions": {
+    "archive_ref": "chd-study-archive",
+    "note": "CHD application study (Paper 2) removed from the Paper 1 release; preserved on branch research/chd-study. v7.7-finalize (7f60a4e) remains the immutable FoldX baseline.",
+    "paths": [
+      "reference_outputs/chd_isds_v1/",
+      "reference_outputs/chd_concordance_collapsed.csv",
+      "reference_outputs/chd_concordance_results_FIXED.csv",
+      "reference_outputs/COMAVI_CHD_concordance_collapsed.xlsx",
+      "scripts/comavi_v7/build_chd_config.py"
+    ]
+  }
 }

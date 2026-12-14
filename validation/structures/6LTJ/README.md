@@ -1,5 +1,9 @@
 # PDB 6LTJ real-system integration gate
 
+> **Archived study code.** The `studies/baf_chd/` scripts referenced below belong to
+> the CHD application study and now live on branch `research/chd-study`
+> (tag `chd-study-archive`). Check out that ref to rerun them.
+
 This directory records the expected high-level outcome of the first real
 cryo-EM and nucleoprotein integration case for COMAVI v8. The coordinate file
 is not committed here. Exact compressed and uncompressed archive hashes are
