@@ -66,32 +66,30 @@ def needles():
     out = [
         # ---- pooled calibration
         ("Spearman \u03c1 = %.2f" % stats_rec["rho"], "pooled rank correlation"),
-        ("the fitted slope was %.2f" % stats_rec["slope"], "fitted slope"),
+        ("least-squares slope of %.2f" % stats_rec["slope"], "fitted slope"),
         ("predicted %.2f kcal/mol" % stats_rec["image_of_2p5"], "image of 2.5 kcal/mol"),
         ("\u03c1 = \u2212%.2f" % abs(stats_rec["rho_delta_vs_measured"]), "error against measured"),
-        ("%d comparisons from four systems" % stats_rec["n_fit"], "pooled n"),
+        ("available for %d comparisons" % stats_rec["n_fit"], "pooled n"),
         # ---- Glu73 sensitivity
-        ("rises to %.2f (n = %d)" % (g73["rho"], g73["n_fit"]), "Glu73-excluded correlation"),
-        ("the slope barely changes (%.2f)" % g73["slope"], "Glu73-excluded slope"),
+        ("to \u03c1 = %.2f (n = %d)" % (g73["rho"], g73["n_fit"]), "Glu73-excluded correlation"),
+        ("regression slope (%.2f)" % g73["slope"], "Glu73-excluded slope"),
         # ---- call relationships at the reference threshold
-        ("agreed for %d of the %d comparisons"
+        ("for %d of %d comparisons"
          % (classes["Agreement"], sum(classes.values())), "call agreement"),
         ("borderline, n = %d" % classes["Borderline disagreement"], "borderline class"),
         ("substantive, n = %d" % classes["Substantive disagreement"], "substantive class"),
         # ---- measured-effect recovery across thresholds
-        ("It did for %s at 1.0 kcal/mol, %s at 2.5 kcal/mol and %s at the prediction-interval limit"
+        ("in %s cases at 1.0 kcal/mol, %s at 2.5 kcal/mol, and %s at the prediction-interval limit"
          % (recovered["1.0"].split("/")[0], recovered["2.5"].split("/")[0],
             recovered["tSAP"].split("/")[0]), "recovery ladder"),
-        ("the %d comparisons with a measured destabilization of at least 1.0 kcal/mol, "
-         "%d from benchmark variants and %d from external measurements"
+        ("Across %d comparisons with experimentally measured destabilizations of at least 1.0 kcal/mol "
+         "(%d from benchmark targets and %d from external complexes)"
          % (pop["n"], pop["in_benchmark"], pop["external"]), "recovery population"),
         # ---- the two within-benchmark anchors, recomputed from the points
-        # The prose says "BRCT variants"; the record's system label is
-        # "BRCA1 BRCT". The needle follows the paper's wording -- only the
-        # NUMBERS come from the record.
-        ("across the %d graded BRCT variants (\u03c1 = %.2f" % (brct_n, brct_rho),
-         "BRCT anchor"),
-        ("(\u03c1 = %.2f, n = %d; Fig 5D)" % (hb_rho, hb_n), "hemoglobin anchor"),
+        ("%d unfolding free energies for BRCA1 BRCT" % brct_n, "BRCT n"),
+        ("BRCA1 BRCT (\u03c1 = %.2f; Fig 5C)" % brct_rho, "BRCT anchor"),
+        ("%d assembly energies for hemoglobin" % hb_n, "hemoglobin n"),
+        ("hemoglobin (\u03c1 = %.2f; Fig 5D)" % hb_rho, "hemoglobin anchor"),
     ]
     return out
 

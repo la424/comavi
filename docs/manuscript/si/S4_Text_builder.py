@@ -13,7 +13,7 @@ Usage (repo root):
 Every package part except word/document.xml is copied byte for byte from S1_Text.docx, and every paragraph,
 heading, caption, table and reference reuses the exact pPr/rPr/tblPr XML of S1_Text.docx.
 
-Every number is read from a committed record in the comavi repository (main, release v1.1.0):
+Every number is read from a committed record in the comavi repository (main, release v1.1.1):
   validation/open_backend_benchmark/results/ADR0023_uniform2x_summary.json     Section 1, 2 (Tables A, B, C, D;
                                                                                ablation and disagreements)
   validation/open_backend_benchmark/results/calibration_63_open_vs_foldx.csv   Section 1 (prediction-interval bound)
@@ -101,7 +101,7 @@ PIPE = py_consts("src/comavi/multimer/pipeline.py")
 SOFTWARE_DOI = re.search(r'^doi:\s*"([^"]+)"', open(REPO + "/CITATION.cff", encoding="utf-8").read(), re.M).group(1)
 DATASET_DOI = re.search(r"\*\*Benchmark structures:\*\*.*?DOI \[(10\.5281/zenodo\.\d+)\]\(https://doi\.org/\1\)",
                         open(REPO + "/README.md", encoding="utf-8").read(), re.S).group(1)
-RELEASE_TAG = "v1.1.0"  # git tag archived under SOFTWARE_DOI (label only; not a computed value)
+RELEASE_TAG = "v1.1.1"  # git tag archived under SOFTWARE_DOI (label only; not a computed value)
 
 # Values recorded only in the signed governance documents (asserted verbatim against the source below).
 DOC_VALUES = [

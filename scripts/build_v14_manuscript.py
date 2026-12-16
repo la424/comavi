@@ -1338,7 +1338,7 @@ def build_manuscript():
     add_p(body_t, (
         "Scoring and statistics for the FoldX benchmark used Python 3.11 with pandas 2.3.3, NumPy 2.4.6, SciPy "
         "1.17.1, and scikit-learn 1.9.0. All code, benchmark reference outputs, figure scripts, validation records, "
-        "and regression tests are available at https://github.com/la424/comavi (release v1.1.0, archived at Zenodo "
+        "and regression tests are available at https://github.com/la424/comavi (release v1.1.1, archived at Zenodo "
         "DOI 10.5281/zenodo.21284083; the original FoldX-only benchmark baseline is preserved at branch v7.7-finalize, "
         "commit 7f60a4e). All AlphaFold 3 benchmark and zinc-coordination input structures, together with the complete "
         "list of experimental RCSB PDB accessions and checksums, are publicly archived at Zenodo (DOI "

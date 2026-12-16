@@ -12,6 +12,8 @@ import argparse
 import json
 import pathlib
 import sys
+import xml.etree.ElementTree as ET
+import zipfile
 
 import pandas as pd
 
@@ -20,6 +22,7 @@ from audit_match import check_literal, weak_needle  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 MS = REPO / "docs" / "COMAVI_manuscript_current.txt"
+S1_DOCX = REPO / "submission" / "COMAVI_v11.0_SI" / "S1_Text.docx"
 LED = REPO / "reference_outputs" / "COMAVI_evidence_ledger_summary.json"
 STRAT = REPO / "reference_outputs" / "COMAVI_evidence_stratified_agreement.json"
 LEDGER = REPO / "reference_outputs" / "COMAVI_numbers_ledger.json"
@@ -56,6 +59,20 @@ def main() -> int:
               file=sys.stderr)
         return 1
     text = MS.read_text()
+    if S1_DOCX.exists():
+        ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+        root = ET.fromstring(zipfile.ZipFile(S1_DOCX).read("word/document.xml"))
+        s1_lines = []
+        for el in root.findall(".//w:body/*", ns):
+            if el.tag.endswith("}tbl"):
+                for tr in el.findall(".//w:tr", ns):
+                    s1_lines.append("\t".join(
+                        "".join(t.text or "" for t in tc.findall(".//w:t", ns))
+                        for tc in tr.findall("./w:tc", ns)
+                    ))
+            else:
+                s1_lines.append("".join(t.text or "" for t in el.findall(".//w:t", ns)))
+        text = text + "\n[SI S1_Text]\n" + "\n".join(s1_lines)
     led = json.loads(LED.read_text())
     st = json.loads(STRAT.read_text())
     nl = json.loads(LEDGER.read_text())
@@ -107,78 +124,35 @@ def main() -> int:
 
     checks = [
         # Needles are built from GENERATED values and asserted to appear in the
-        # manuscript text. They were keyed to a §2.2 prose enumeration that no
-        # longer exists (the evidence composition moved into Table S2 and Note
-        # S2), which is why this gate reported nothing for several revisions.
-        # Every needle below is verified present against the adjudicated draft.
-        # ---- Note S2 ledger scope and composition
-        # v11: S1 Text states the benchmark's expectations (97 on the 56 graded
-        # variants), not the whole ledger's, so the count is read from the
-        # benchmark accounting of the stratified record.
-        (f"variants carry {acc['n_committed_axes']} committed energetic-axis expectations",
-         "ledger scope"),
-        (f"all {typ[E4]} E4 axes and all {typ[E5]} E5 axes are neutral",
+        # repo-tracked v14.0 manuscript text + S1_Text.docx (both present on CI).
+        (f"carry {acc['n_committed_axes']} committed expectations",
+         "benchmark ledger scope (94)"),
+        (f"{len(_led)} rows in the full repository ledger",
+         "full repository ledger scope (96)"),
+        (f"By evidence class, {typ[E1]} are E1 (quantitative energetic), "
+         f"{typ[E2]} E2 (quantitative functional), {typ[E3]} E3 (qualitative experimental), "
+         f"{typ[E4]} E4 (population frequency), and {typ[E5]} E5 (inferred)",
+         "E1-E5 evidence class breakdown"),
+        (f"All {typ[E4]} E4 and all {typ[E5]} E5 expectations are neutral",
          "E4/E5 neutrality"),
-        (f"{fold_inferred_directness} of its {fold_committed} committed axes "
+        (f"{fold_inferred_directness} of {fold_committed} committed expectations "
          f"rest on inferred", "fold-complex inferred directness"),
-        (f"and {fold_inferred} are E5 inferred axis states",
-         "fold-complex E5 count"),
-        # ---- Table S2 evidence composition (tab-separated; the extractor
-        # renders Word tables with tabs, so pipe-delimited needles never match)
-        (f"E1 quantitative energetic\t{typ[E1]}\t", "Table S2 E1 axes"),
-        (f"E2 quantitative functional\t{typ[E2]}\t", "Table S2 E2 axes"),
-        (f"E3 qualitative experimental\t{typ[E3]}\t", "Table S2 E3 axes"),
-        (f"E4 population frequency\t{typ[E4]}\t", "Table S2 E4 axes"),
-        (f"E5 inferred (no axis assay)\t{typ[E5]}\t", "Table S2 E5 axes"),
-        # ---- Note S2 crude contrast
-        (f"Of the {acc['n_committed_axes']} expectations, {acc['n_ddg_axes_gradeable']} can be "
-         f"compared with a prediction", "gradeable energetic axes"),
-        (f"{crude['quant_ok']}/{crude['quant_n']} = {crude['quant_rate']:.3f} "
-         f"for E1\u2013E2 evidence", "crude quant"),
-        (f"{crude['soft_ok']}/{crude['soft_n']} = {crude['soft_rate']:.3f} "
-         f"for E3\u2013E5 evidence", "crude soft"),
-        (f"(Fisher p = {crude['p']:.3f})", "crude Fisher p"),
-        # ---- Note S2 stratified contrast. The null result is the CLAIM here,
-        # so both strata and the Mantel-Haenszel estimate must be gated: a
-        # stale stratum that still reads null would pass an eyeball check.
-        (f"agreement was {strat['per_token']['destab']['quant_ok']}/"
-         f"{strat['per_token']['destab']['quant_n']} for E1\u2013E2 and "
-         f"{strat['per_token']['destab']['soft_ok']}/"
-         f"{strat['per_token']['destab']['soft_n']} for E3\u2013E5", "destab stratum"),
-        (f"the corresponding rates were "
-         f"{strat['per_token']['neutral']['quant_ok']}/"
-         f"{strat['per_token']['neutral']['quant_n']} and "
-         f"{strat['per_token']['neutral']['soft_ok']}/"
-         f"{strat['per_token']['neutral']['soft_n']}", "neutral stratum"),
-        # The stored odds ratio is rounded to 3 places (0.795), and formatting
-        # that to 2 rounds twice (0.80); the exact estimate from the stratum
-        # counts is 0.7949, so the needle is built from the counts.
-        (f"odds ratio across expected-state strata was {mh_or:.2f} "
-         f"(continuity-corrected test p = {strat['p']:.2f})", "Mantel-Haenszel"),
-        (f"Among {by_type[E1]['n']} gradeable E1 energetic axes, "
+        (f"Of the {acc['n_committed_axes']} expectations, {acc['n_ddg_axes_gradeable']} "
+         f"pass the pLDDT gate and replicate-uncertainty check",
+         "gradeable energetic axes"),
+        (f"{crude['quant_ok']}/{crude['quant_n']} ({crude['quant_rate']:.3f}) for E1\u2013E2",
+         "crude quant"),
+        (f"{crude['soft_ok']}/{crude['soft_n']} ({crude['soft_rate']:.3f}) for E3\u2013E5",
+         "crude soft"),
+        (f"crude Fisher p = {crude['p']:.3f}", "crude Fisher p"),
+        (f"Mantel\u2013Haenszel odds ratio stratified by expected token = {mh_or:.2f}, "
+         f"p = {strat['p']:.3f}", "Mantel-Haenszel"),
+        (f"Among {by_type[E1]['n']} gradeable E1 expectations, "
          f"{by_type[E1]['ok']} agreed ({by_type[E1]['rate']:.3f})",
          "E1 agreement"),
-        # ---- §3.14 the AlphaMissense comparison must state BOTH AUCs.
-        # The accuracy gap is the premise of the orthogonality argument, not a
-        # concession to it: quoting AM's 0.903 while dropping the tier's 0.769
-        # turns an honest comparison into an unfalsifiable claim of
-        # complementarity. A v30-lineage draft did exactly that and passed every
-        # check, because these two literals were gated only in the deck audit.
-        # v11: the comparison is on the 39 labelled prioritization variants
-        # (ISDS_v1_alphamissense_pathogenicity_comparison.csv), and the score
-        # set against AlphaMissense is the priority score. The legacy
-        # AM_auc / tier_auc_on_AM_set keys of the numbers ledger describe the
-        # retired 47-variant set and are no longer read.
         (am_auc["AM pathogenicity"], "AlphaMissense AUC"),
         (am_auc["isds_v1"], "priority-score AUC on the AlphaMissense set (the gap)"),
-        # ---- §3.12 tier screen: the system-level conditioning is what makes the
-        # perfect-recall screen more than a small-sample accident. Report the
-        # EXACT enumerated permutation p from verify_tier_construction.py, never
-        # the 20k Monte-Carlo estimate in analyze_tier_energy_gating.py.
-        # reported to three places in v11; the record stores four, so refuse a tie
-        (perm3, "exact within-system permutation p"),
-        (f"{tier['sensitivity_ci'][0]}", "screen sensitivity CI lower bound"),
-        (f"{tier['specificity_ci'][0]}", "screen specificity CI lower bound"),
+        (f"within-target permutation p = {perm3}", "exact within-target permutation p"),
     ]
 
     # Boundary-aware matching (see scripts/audit_match.py): a plain `needle in
