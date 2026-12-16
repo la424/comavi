@@ -322,15 +322,17 @@ def build_s2():
         return gc.get("consistent", 0) + 0.5 * gc.get("partial", 0)
     best_all = labels_dict["Both fold + PPI destabilization"]
     best_none = labels_dict["No structural effect detected"]
+    best_all_exact = _wt(best_all) / n_b
+    best_none_exact = _wt(best_none) / n_b
     n_calls_disrupt = int((~B.mech_t25.str.startswith(("No structural effect", "Interface variant", "Structural variant"))).sum())
     out.append(like(body_t, (
         f"A structure-blind strategy assigns the same label to every variant, without looking at any structure, and "
         f"is graded with the same rubric as COMAVI (Table 2). Table A grades each of the {len(labels_dict)} labels "
-        f"COMAVI can assign. Under the v14.0 class balance ({n_d} disruptive, {n_nd} non-disruptive), the strongest "
+        f"COMAVI can assign. Under the benchmark class balance ({n_d} disruptive, {n_nd} non-disruptive), the strongest "
         f"structure-blind strategy is predicting fold and binding destabilization on every variant, scoring "
-        f"{f1(_wt(best_all))} of {n_b} ({f3(best_all['score'])}): it captures {f3(best_all['arm_committed_structural'])} "
+        f"{f1(_wt(best_all))} of {n_b} ({f3(best_all_exact)}): it captures {f3(best_all['arm_committed_structural'])} "
         f"on the disruptive arm and 0.000 on the non-disruptive arm. Calling no variant disrupted (and the three "
-        f"energy-neutral context labels) scores {f1(_wt(best_none))} of {n_b} ({f3(best_none['score'])}): "
+        f"energy-neutral context labels) scores {f1(_wt(best_none))} of {n_b} ({f3(best_none_exact)}): "
         f"it accepts all {n_nd} non-disruptive variants and recovers none of the {n_d} mechanisms. COMAVI scores "
         f"{f1(obs_pts)} ({f3(obs_mc)}), {f3(v_full['arm_mechanism'])} on the mechanisms and {f3(v_full['arm_non_disruptive'])} "
         f"on the non-disruptive variants. Because a constant label either accepts every non-disruptive variant and "
@@ -353,7 +355,7 @@ def build_s2():
     rowsA = [
         [
             lab,
-            f3(d["score"]),
+            f3(_wt(d) / n_b),
             f3(d["arm_committed_structural"]),
             f3(d["arm_curated_silent"]),
             f3(d["balanced"]),
@@ -797,12 +799,12 @@ def build_s3():
     # Section 5: Curation audit, v14.0 remediation (F7-F15), and P1 Frozen-Formula Drift Table C
     out.extend(X[17:22])  # Existing Sec 5 heading + v7.6/v7.9/v8.0 history paragraphs
     out.append(like(body_t, (
-        "Pre-submission v14.0 citation and provenance audit (ADR 0025). An end-to-end primary-source audit of all "
+        "Pre-submission citation and provenance audit. An end-to-end primary-source audit of all "
         "committed expectations identified five additional ground-truth repairs and installed an automated citation "
         "provenance gate (scripts/check_citation_provenance.py --check against reference_outputs/citation_registry.csv) "
         "in continuous integration alongside verify_ledger_token_basis.py: (i) MLH1 K618E binding was withdrawn "
-        "(neutral → unknown) because primary functional assays report conflicting stability and partial PMS2 binding "
-        "defects rather than cleanly preserved binding, removing K618E from the graded cohort and benign controls "
+        "(neutral → unknown) because MLH1 K618E lacks a direct human MLH1–PMS2 binding assay (earlier citations "
+        "characterized K618T and K618A rather than K618E), removing K618E from the graded cohort and benign controls "
         "(14 → 13); (ii) PIK3R1 N564D complex-fold was withdrawn (neutral → unknown) and binding was corrected to "
         "destabilizing based on structural and biochemical evidence that N564D disrupts the autoinhibitory p85 "
         "iSH2–p110α C2 contact [6,7]; (iii) TNNI3 R145G binding was corrected from neutral to destabilizing based on "
@@ -816,10 +818,11 @@ def build_s3():
     out.append(like(body_t, (
         f"Frozen-formula ground-truth drift (Table C). To verify that curation revisions did not inflate performance "
         f"toward COMAVI's predictions, all five archived evidence-ledger snapshots were re-evaluated with FoldX 5.1 "
-        f"energies and the v11/v14 grading formula held strictly fixed. Across the full curation history from "
+        f"energies and the current grading formula held strictly fixed. Across the full curation history from "
         f"pre-v7.6 ({f3(d_first['mc_t25'])}, {f1(d_first['mc_points'])}/{int(d_first['mc_n'])}; all-row agreement "
-        f"{d_first['SA_allrow']} = {f3(d_first['SA_allrow_frac'])}) through pre-v14/v13.3 "
-        f"({f3(drift.iloc[3]['mc_t25'])}, {f1(drift.iloc[3]['mc_points'])}/{int(drift.iloc[3]['mc_n'])}) to v14.0 "
+        f"{d_first['SA_allrow']} = {f3(d_first['SA_allrow_frac'])}) through the pre-audit snapshot "
+        f"({f3(drift.iloc[3]['mc_t25'])}, {f1(drift.iloc[3]['mc_points'])}/{int(drift.iloc[3]['mc_n'])}) to the "
+        f"current post-audit benchmark "
         f"({f3(d_last['mc_t25'])}, {f1(d_last['mc_points'])}/{int(d_last['mc_n'])}; all-row agreement "
         f"{d_last['SA_allrow']} = {f3(d_last['SA_allrow_frac'])}), net drift was downward "
         f"({sg(d_last['mc_t25'] - d_first['mc_t25'], 4)} on mechanism-pattern score; "
@@ -833,8 +836,8 @@ def build_s3():
         "pre_v76_20260910": "Pre-v7.6 (2026-09-10)",
         "pre_v79_20260918": "Pre-v7.9 (2026-09-18)",
         "pre_v80_20261005": "Pre-v8.0 (2026-10-05)",
-        "pre_v14_v13_3": "Pre-v14 / v13.3 (2026-12-16)",
-        "v14_0_current": "v14.0 (current, ADR 0025)",
+        "pre_v14_v13_3": "Pre-audit snapshot (2026-12-16)",
+        "v14_0_current": "Current benchmark (post-audit)",
     }
     rowsC = [
         [
@@ -848,7 +851,7 @@ def build_s3():
         for r_ in drift.itertuples()
     ]
     out.append(table(data_tbl, [2400, 1000, 1000, 1760, 1600, 1600],
-                     ["Curation snapshot", "Committed axes", "Diffs vs. v14.0",
+                     ["Curation snapshot", "Committed axes", "Diffs vs. current",
                       "Mechanism-pattern score", "Graded agreement", "All-row agreement"], rowsC, sz=16))
     out.append(spacer)
 

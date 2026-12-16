@@ -239,9 +239,10 @@ def section1():
         "(%d pathogenic, %d benign)." % (
             bs["n14_ledger"]["n"], bs["n12_tier_bearing"]["n"], bs["n12_tier_bearing"]["n"], bs["n11_strict_v11_am39"]["n"],
             am["n"], am["n_pathogenic"], am["n_benign"]),
-        "Safety margin on the closest benign control (%s %s). Following the ADR 0025 curation audit (which withdrew "
-        "MLH1 K618E from the graded cohort because primary functional assays report conflicting stability and binding "
-        "results), the benign control closest to the 2.5 kcal/mol cutoff across all %d graded benign controls is "
+        "Safety margin on the closest benign control (%s %s). Following the pre-submission curation audit (which withdrew "
+        "MLH1 K618E from the graded cohort because MLH1 K618E lacks a direct human MLH1–PMS2 binding assay—earlier "
+        "citations characterized K618T and K618A rather than K618E), the benign control closest to the 2.5 kcal/mol "
+        "cutoff across all %d graded benign controls is "
         "BRCA1 %s (isolated-subunit stability): FoldX 5.1 predicts %s kcal/mol (margin %s kcal/mol below the cutoff), "
         "and the machine-learning predictors give ThermoMPNN raw %s, 2×-scaled %s kcal/mol (margin %s kcal/mol). "
         "Among the %d multi-chain benign controls, the closest machine-learning prediction is TNNI3 %s (ThermoMPNN raw "
@@ -938,9 +939,10 @@ def section6_antisymmetry():
     ]
     for st_key, sub_lab in strata_order:
         rows.append(("sub", sub_lab))
+        scale_disp = {"raw (kcal/mol)": "raw, kcal/mol", "2x-scaled (ADR 0023)": "2× scaled"}
         for r_ in [x for x in ANTISYM if x["stratum"] == st_key]:
             rows.append([
-                "%s (%s)" % (r_["engine"], r_["scale"]),
+                "%s (%s)" % (r_["engine"], scale_disp.get(r_["scale"], r_["scale"])),
                 r_["n"],
                 neg("%s / %s" % (f3(float(r_["r_pearson"])), f3(float(r_["r_spearman"])))),
                 _bias_ci(r_),

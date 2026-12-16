@@ -309,9 +309,9 @@ def main() -> int:
         det += bool(f)
         att += bool(set(f) & impl)
     n_m, n_s = int(MECH.sum()), int((~MECH).sum())
-    claim("detection", det, "reached the threshold for %d of the %d mechanisms (detection, %s)" % (det, n_m, r3(Fraction(det, n_m))))
+    claim("detection", det, "reached the threshold for %d of the %d disruptive variants (detection, %s)" % (det, n_m, r3(Fraction(det, n_m))))
     claim("attribution", att, "reached it for %d (attribution, %s)" % (att, r3(Fraction(att, n_m))))
-    claim("correct rejection", rej, "No axis reached it for %d of the %d non-disruptive variants (correct rejection, %s)"
+    claim("correct rejection", rej, "No disruption type reached it for %d of the %d non-disruptive variants (correct rejection, %s)"
           % (rej, n_s, r3(Fraction(rej, n_s))))
     # 3b. what the assembled axes add, by class (counts the colleague review asked for; v8.9 #25-#29)
     WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
@@ -322,8 +322,8 @@ def main() -> int:
     assert "brca1_brct" in set(B.system)          # the one single-chain system
     n_cx = B[B.system != "brca1_brct"].system.nunique()
     claim("mechanisms found only through the assembled axes, by class", "%d %s" % (len(only), dict(by)),
-          "The %d mechanisms found only through the assembled axes are %d of the %d interface destabilizers, %d of the %d "
-          "mixed mechanisms and %s of the %d fold mechanisms, drawn from %d of the %d complexes"
+          "The %d disruptive variants found only through the assembled-complex disruption types are %d of the %d interface destabilizers, %d of the %d "
+          "mixed disruptive variants and %s of the %d fold disruptive variants, drawn from %d of the %d complexes"
           % (len(only), by["ppi_destab_mechanism"], tot_cls["ppi_destab_mechanism"], by["mixed_structural"],
              tot_cls["mixed_structural"], WORDS.get(by["fold_mechanism"], str(by["fold_mechanism"])),
              tot_cls["fold_mechanism"], len({sy for _, sy in only}), n_cx))
@@ -336,7 +336,7 @@ def main() -> int:
     check("constant-label vocabulary", len(vocab) == 31, "%d graded constant labels" % len(vocab))
     claim("strongest structure-blind strategy", r3(best / len(B)), "against %s for the best structure-blind strategy" % r3(best / len(B)))
     claim("predict disruption on all three axes", r3(const["Both fold + PPI destabilization"] / len(B)),
-          "all three axes scores %s" % r3(const["Both fold + PPI destabilization"] / len(B)))
+          "all three disruption types scores %s" % r3(const["Both fold + PPI destabilization"] / len(B)))
     claim("margin over the strongest strategy", r3((s25 - best) / len(B)),
           "exceeds the best structure-blind strategy by %s" % r3((s25 - best) / len(B)))
     check("margin positive at every prespecified threshold",
@@ -368,11 +368,11 @@ def main() -> int:
           % (len(qi), len(q_nd), r3(q_all), r3(q_comavi), r3(q_bal), r3(ceiling, 1), r3(sum(contrib.values()), 1),
              r3(contrib["brca1_brct"], 1), r3(contrib["hemoglobin_tetramer"], 1), att_no_rule, att),
           "On the %d variants whose every expectation is quantitative, only %s of them non-disruptive, calling every "
-          "variant destabilized on all three axes scores %s against %s for COMAVI, and the balanced score is %s against "
+          "variant destabilized on all three disruption types scores %s against %s for COMAVI, and the balanced score is %s against "
           "a ceiling of %s for any structure-blind strategy; of the %s grade points by which COMAVI exceeds calling no "
           "variant disrupted, the BRCT domain contributes %s and the hemoglobin tetramer %s (S1 Text). Localization also "
           "depends on how the %s expectations of a change measured only as an amount of complex are scored: without the "
-          "evidence-resolution rule, %d rather than %d of the %d mechanisms are localized"
+          "evidence-resolution rule, %d rather than %d of the %d disruptive variants are localized"
           % (len(qi), WORDS_[len(q_nd)], r3(q_all), r3(q_comavi), r3(q_bal), r3(ceiling, 1), r3(sum(contrib.values()), 1),
              r3(contrib["brca1_brct"], 1), r3(contrib["hemoglobin_tetramer"], 1), WORDS_[n_either], att_no_rule, att, n_m))
     # 5. resampling and permutation (independent seeds)
@@ -387,13 +387,13 @@ def main() -> int:
         sel = np.concatenate([idx[s] for s in pick])
         boot.append(g25[sel].mean())
     lo, hi = np.percentile(boot, [2.5, 97.5])
-    m = re.search(r"Resampling whole systems gave a 95% interval of (\d\.\d+)\u2013(\d\.\d+)", body)
+    m = re.search(r"Resampling whole protein targets gave a 95% interval of (\d\.\d+)\u2013(\d\.\d+)", body)
     check("system-resampling interval (independent seed, %d draws)" % args.draws,
           m and abs(lo - float(m.group(1))) <= 0.012 and abs(hi - float(m.group(2))) <= 0.012,
           "%.3f-%.3f against the printed %s" % (lo, hi, m.group(0)[-11:] if m else "(not found)"))
     loso = [Fraction(int(round((g25.sum() - g25[idx[s]].sum()) * 2)), 2 * (len(B) - len(idx[s]))) for s in uniq]
     claim("leave one system out", "%s-%s" % (r3(min(loso)), r3(max(loso))),
-          "leaving out one system at a time gave values from %s to %s" % (r3(min(loso)), r3(max(loso))))
+          "leaving out one protein target at a time gave values from %s to %s" % (r3(min(loso)), r3(max(loso))))
     rng = np.random.default_rng(20261113)
     nulls = []
     labels25 = list(B.mech_t25)
@@ -427,7 +427,7 @@ def main() -> int:
                   "%d of %d for assembled-complex stability" % tuple(acc["fold_complex"]))
             claim("direction agreement, binding", "%d/%d" % tuple(acc["binding"]), "%d of %d for binding" % tuple(acc["binding"]))
             claim("direction agreement, joint row", "%d/%d" % tuple(acc["either"]), "met %d of them" % acc["either"][0])
-            claim("direction agreement, energy axes", "%d/%d" % (e_k, e_n), "%d of the %d axes overall" % (e_k, e_n))
+            claim("direction agreement, energy axes", "%d/%d" % (e_k, e_n), "%d of the %d disruption types overall" % (e_k, e_n))
     # 7. priority score
     pv = pd.read_csv(RO / "isds_v1" / "ISDS_v1_per_variant.csv")
     pop = set(zip(pv.system, pv.variant))
@@ -444,7 +444,7 @@ def main() -> int:
     claim("priority ROC AUC and average precision", r3(auc),
           "Its ROC AUC was %s and its average precision %s" % (r3(auc), r3(average_precision_score(y, P.S))))
     claim("top 10 and top 20", "%d, %d" % (y[order[:10]].sum(), y[order[:20]].sum()),
-          "placed %d of the %d structural mechanisms in the top 10 and %d in the top 20"
+          "placed %d of the %d structurally disruptive variants in the top 10 and %d in the top 20"
           % (y[order[:10]].sum(), y.sum(), y[order[:20]].sum()))
     claim("energy component AUC", r3(roc_auc_score(y, P.E)), "The energy component alone reached an AUC of %s" % r3(roc_auc_score(y, P.E)))
     claim("context component AUC", r3(roc_auc_score(y, P.C)), "The context component alone reached %s" % r3(roc_auc_score(y, P.C)))
@@ -456,7 +456,7 @@ def main() -> int:
     pp = exact_perm_p(P.system, y, strong)
     claim("tier screen", "%d/%d, %d/%d" % (tp, tp + fn, fp, fp + tn),
           "together with %d of the %d non-disruptive variants (specificity %s" % (fp, fp + tn, r3(Fraction(tn, fp + tn))))
-    claim("tier screen p values", "%s, %s" % (r3(pf), r3(pp)), "Fisher p = %s, within-system permutation p = %s" % (r3(pf), r3(pp)))
+    claim("tier screen p values", "%s, %s" % (r3(pf), r3(pp)), "Fisher p = %s, within-target permutation p = %s" % (r3(pf), r3(pp)))
     # 9. pathogenicity comparison
     cs = pd.read_csv(RO / "isds_v1" / "ISDS_v1_alphamissense_common_set.csv")[["system", "variant", "clinical_y"]]
     Q = P.merge(cs, on=["system", "variant"])  # P carries the canonical AlphaMissense column
@@ -472,7 +472,7 @@ def main() -> int:
     assert ax.notna().all(), sorted(set(d.axis))
     rec = {t: int(sum(1 for v, i in zip(d.foldx_ddg, ax) if v >= THR[t][int(i)])) for t in TAGS}
     claim("measured destabilizations recovered", "%d, %d, %d of %d" % (rec["t10"], rec["t25"], rec["tSAP"], len(d)),
-          "It did for %d at 1.0 kcal/mol, %d at 2.5 kcal/mol and %d at the prediction-interval limit"
+          "FoldX predicted destabilization with the matching sign at or above the cutoff in %d cases at 1.0 kcal/mol, %d at 2.5 kcal/mol, and %d at the prediction-interval limit"
           % (rec["t10"], rec["t25"], rec["tSAP"]))
 
     if args.report:

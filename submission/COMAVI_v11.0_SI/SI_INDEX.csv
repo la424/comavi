@@ -33,11 +33,11 @@ S2 Text,S2_Text.docx,Section 5,Operating-point diagnostics,"Sensitivity analyses
 S2 Text,S2_Text.docx,Section 6,Structural-context comparators and the interface bonus,"Sensitivity analyses, mechanism-class decomposition and operating-point diagnostics.",11
 S2 Text,S2_Text.docx,Section 7,Evidence states,"Sensitivity analyses, mechanism-class decomposition and operating-point diagnostics.",11
 S2 Text,S2_Text.docx,Section 8,Alternative priority-score formulas and score bands,"Sensitivity analyses, mechanism-class decomposition and operating-point diagnostics.",11
-S3 Text,S3_Text.docx,Section 1,Silent results by clinical label,"Pathogenicity comparison, robustness and independent validation.",4
-S3 Text,S3_Text.docx,Section 2,Stress tests,"Pathogenicity comparison, robustness and independent validation.",4
-S3 Text,S3_Text.docx,Section 3,Independent binding-axis validation on SKEMPI 2.0,"Pathogenicity comparison, robustness and independent validation.",4
-S3 Text,S3_Text.docx,Section 4,Do high-priority variants also have their mechanism graded correctly?,"Pathogenicity comparison, robustness and independent validation.",4
-S3 Text,S3_Text.docx,Section 5,Curation audit and correction history,"Pathogenicity comparison, robustness and independent validation.",4
+S3 Text,S3_Text.docx,Section 1,Silent results by clinical label,"Pathogenicity comparison, robustness and independent validation.",3
+S3 Text,S3_Text.docx,Section 2,Stress tests,"Pathogenicity comparison, robustness and independent validation.",3
+S3 Text,S3_Text.docx,Section 3,Independent binding-axis validation on SKEMPI 2.0,"Pathogenicity comparison, robustness and independent validation.",3
+S3 Text,S3_Text.docx,Section 4,Do high-priority variants also have their mechanism graded correctly?,"Pathogenicity comparison, robustness and independent validation.",3
+S3 Text,S3_Text.docx,Section 5,Curation audit and correction history,"Pathogenicity comparison, robustness and independent validation.",3
 S1 Fig,S1_Fig.tif,whole file,Binding-axis validation on SKEMPI 2.0.,Binding-axis validation on SKEMPI 2.0.,1
 S2 Fig,S2_Fig.tif,whole file,Call relationships between predicted and measured energies at 2.5 kcal/mol.,Call relationships between predicted and measured energies at 2.5 kcal/mol.,1
 S3 Fig,S3_Fig.tif,whole file,Structural-context comparators on the 46-variant prioritization population.,Structural-context comparators on the 46-variant prioritization population.,1
