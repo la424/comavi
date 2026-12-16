@@ -1,4 +1,4 @@
 screen,tp,fn,fp,tn,sensitivity,specificity,ppv,balanced_accuracy,within_system_permutation_p,within_system_permutation_method
-interface_status_alone,15,6,7,18,0.7142857142857143,0.72,0.6818181818181818,0.7171428571428571,0.0165,exact (convolved hypergeometrics)
-tier_without_interface_bonus,14,7,11,14,0.6666666666666666,0.56,0.56,0.6133333333333333,0.5222,exact (convolved hypergeometrics)
-full_tier_1_2,17,4,12,13,0.8095238095238095,0.52,0.5862068965517241,0.6647619047619048,0.1651,exact (convolved hypergeometrics)
+interface_status_alone,17,6,4,17,0.7391304347826086,0.8095238095238095,0.8095238095238095,0.7743271221532091,0.008,exact (convolved hypergeometrics)
+tier_without_interface_bonus,15,8,9,12,0.6521739130434783,0.5714285714285714,0.625,0.6118012422360248,0.2717,exact (convolved hypergeometrics)
+full_tier_1_2,18,5,10,11,0.782608695652174,0.5238095238095238,0.6428571428571429,0.6532091097308489,0.0917,exact (convolved hypergeometrics)

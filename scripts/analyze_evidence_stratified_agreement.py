@@ -98,10 +98,9 @@ def main() -> int:
 
     merged = sa.merge(
         led[["system", "variant", "axis", "evidence_type",
-             "evidence_directness", "expected_token"]],
-        left_on=["system", "variant", "axis_led"],
-        right_on=["system", "variant", "axis"],
-        how="left", suffixes=("", "_led"),
+             "evidence_directness", "expected_token"]].rename(columns={"axis": "axis_led"}),
+        on=["system", "variant", "axis_led"],
+        how="left",
     )
     grade = merged[merged.n_grade > 0].copy()
     ddg = grade[grade.axis != "tier"].copy()

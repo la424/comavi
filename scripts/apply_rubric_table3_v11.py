@@ -49,7 +49,14 @@ GRADES = ("consistent", "partial", "inconsistent")
 
 
 def blank(v):
-    return v is None or (isinstance(v, float) and pd.isna(v)) or v == ""
+    if v is None:
+        return True
+    try:
+        if pd.isna(v):
+            return True
+    except (TypeError, ValueError):
+        pass
+    return str(v).strip().lower() in ("", "n/a", "nan", "none", "<na>")
 
 
 def as_cell(v):

@@ -297,8 +297,8 @@ def main() -> int:
     # 3. scores, arms and rates
     tot = {t: score(B["mech_%s" % t], PROFILES) for t in TAGS}
     s25 = tot["t25"]
-    claim("mechanism-pattern score at 2.5", r3(s25 / len(B)), "the mechanism-pattern score was %s of 56 (%s)"
-          % (r3(s25, 1), r3(s25 / len(B))))
+    claim("mechanism-pattern score at 2.5", r3(s25 / len(B)), "the mechanism-pattern score was %s of %d (%s)"
+          % (r3(s25, 1), len(B), r3(s25 / len(B))))
     det = att = rej = 0
     for (_, r), (exp, cls, either) in zip(B.iterrows(), PROFILES):
         f = label_axes(r.mech_t25)

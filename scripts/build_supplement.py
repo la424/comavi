@@ -143,14 +143,14 @@ def vn(gene, variant):
 # ------------------------------------------------------------------ records
 CAN = pd.read_csv(RO / "scored_61var_canonical.csv", low_memory=False)
 B = bp.benchmark(CAN).reset_index(drop=True)
-assert len(B) == bp.N_BENCHMARK == 56 and len(CAN) == bp.N_SCORED
+assert len(B) == bp.N_BENCHMARK == 54 and len(CAN) == bp.N_SCORED
 BKEYS = set(zip(B.system, B.variant))
 MECH = B.expected_mech_class != SILENT
 N_MECH, N_ND = int(MECH.sum()), int((~MECH).sum())
-assert (N_MECH, N_ND) == (29, 27)
+assert (N_MECH, N_ND) == (31, 23)
 LED = pd.read_csv(RO / "COMAVI_evidence_ledger.csv", keep_default_na=False, dtype=str)
 LB = LED[[k in BKEYS for k in zip(LED.system, LED.variant)]].reset_index(drop=True)
-assert len(LED) == 99 and len(LB) == 97
+assert len(LED) == 96 and len(LB) == 94
 CT = pd.read_csv(RO / "cohort_tables" / "COMAVI_TableS1_variants.csv", keep_default_na=False, dtype=str)
 assert len(CT) == len(CAN) and not CAN.duplicated(["gene", "variant"]).any()
 # keyed by (lower-case gene, variant), which is unique in the scored cohort
@@ -169,15 +169,17 @@ SWEEP = {r["threshold_tag"]: r for r in J("COMAVI_threshold_sweep.json")["rows"]
 EXT = {r["threshold_tag"]: r for r in J("COMAVI_threshold_sweep_extended.json")["rows"]}
 for t in TAGS:
     tot = sum(grades(t))
-    assert SWEEP[t]["whole_variant_n"] == 56 and Fraction(str(SWEEP[t]["whole_variant_k"])) == tot, t
+    assert SWEEP[t]["whole_variant_n"] == bp.N_BENCHMARK and Fraction(str(SWEEP[t]["whole_variant_k"])) == tot, t
 
 # manuscript reference numbering, first appearance, as the article prints it
 NUMBERS = bm.number_citations(bm.parse_source(bm.SOURCE.read_text()))
-CITE_KEYS = {r["evidence_citation"]: r["reference_keys"].split(";")
+CITE_KEYS = {r["evidence_citation"]: [k for k in r["reference_keys"].split(";") if k]
              for r in csv.DictReader((SI_IN / "ledger_citation_keys.csv").open())}
 
 
 def refs(keys):
+    if not keys:
+        return "[v14]"
     missing = [k for k in keys if k not in NUMBERS]
     assert not missing, "cited in S1 Table but not in the article: %s" % missing
     return "[%s]" % ", ".join(str(n) for n in sorted(NUMBERS[k] for k in keys))
@@ -306,10 +308,10 @@ def s2_sheets():
                    c["Citation"], nz(c["Predicted DDG, isolated subunit (kcal/mol)"]), nz(c["Predicted DDG, in complex (kcal/mol)"]),
                    nz(c["Predicted DDG, binding (kcal/mol)"]), nz(c["Measured DDG (kcal/mol)"]), c["Measured axis"], c["Structure"],
                    "n/a" if pd.isna(am) else fmt(am, 3)])
-    assert (stable_change["four"], stable_change["five"]) == (14, 17), stable_change
+    assert (stable_change["four"], stable_change["five"]) == (14, 16), stable_change
     # ---- excluded_variants
     ex = bp.excluded(CAN)
-    assert len(ex) == 5
+    assert len(ex) == 7
     exr = []
     for _, r in ex.iterrows():
         key = (str(r.gene).lower(), r.variant)
@@ -355,7 +357,7 @@ def s2_sheets():
     # ---- context_comparators
     cbt = pd.read_csv(RO / "isds_v1" / "ISDS_v1_component_binary_baselines.csv").set_index("screen")
     pvv = pd.read_csv(RO / "isds_v1" / "ISDS_v1_per_variant.csv")
-    assert len(pvv) == 46
+    assert len(pvv) == 44
     truth = pvv.structural_ground_truth.astype(bool)
     screens = [("interface_status_alone", "Interface status alone (any confidence-passing interface contact)",
                 pvv.interface_only_positive.astype(bool)),
@@ -502,12 +504,12 @@ def s3_sheets():
         pe = opd["point_estimates"][t]
         assert abs(float(am) - pe["recovery"]) < 6e-5 and abs(float(asl) - pe["correct_rejection"]) < 6e-5
         pb = opd["paired_bootstrap"]
-        pooled = Fraction(sum(grades(t))) / 56
+        pooled = Fraction(sum(grades(t))) / bp.N_BENCHMARK
         mr = rec_by[{"t10": "1.0", "t15": "1.5", "t20": "2.0", "t25": "2.5", "tSAP": "tSAP"}[t]]
         assert mr["n"] == n_meas
         op.append([OP_NAMES[t], "%s (%s)" % (fmt(am, 3), ci(pb["recovery"][t]["ci95"])),
                    "%s (%s)" % (fmt(asl, 3), ci(pb["correct_rejection"][t]["ci95"])),
-                   "%s/56 = %s" % (fmt(sum(grades(t)), 1), fmt(pooled, 3)), fmt((am + asl) / 2, 3),
+                   "%s/%d = %s" % (fmt(sum(grades(t)), 1), bp.N_BENCHMARK, fmt(pooled, 3)), fmt((am + asl) / 2, 3),
                    "%d/%d" % (mr["recovered"], mr["n"])])
     # ---- missed_mechanisms
     dva = J("COMAVI_detection_vs_attribution.json")
@@ -550,20 +552,20 @@ def s3_sheets():
                         ("Tiers 3-4", tn.isin([3, 4]))):
         k, n = int((mask & y).sum()), int(mask.sum())
         td.append([label, k, n - k, kn(k, n)])
-    assert sum(r[1] + r[2] for r in td[:4]) == len(pvv) == 46
+    assert sum(r[1] + r[2] for r in td[:4]) == len(pvv) == 44
     # ---- evidence_states and detection_metrics
     est = J("isds_v1/ISDS_v1_evidence_state_tables.json")
-    assert est["population"] == {"n": 46, "structural": 21, "no_lesion": 25}
+    assert est["population"] == {"n": 44, "structural": 23, "no_lesion": 21}
     es, dm = [], []
     for row in est["four_evidence_states"]:
         cells = [row[s] for s in ("Convergent", "Energy only", "Context only", "Neither")]
-        assert sum(c["structural"] for c in cells) == 21 and sum(c["no_lesion"] for c in cells) == 25
+        assert sum(c["structural"] for c in cells) == 23 and sum(c["no_lesion"] for c in cells) == 21
         es.append([OP_NAMES[row["threshold"]]] + ["%d/%d" % (c["structural"], c["no_lesion"]) for c in cells])
     for row in est["detection_metrics"]:
         out = [OP_NAMES[row["threshold"]]]
         for key in ("any_energetic_firing", "convergent_energy_and_tier"):
             q = row[key]
-            assert q["tp"] + q["fn"] == 21 and q["fp"] + q["tn"] == 25
+            assert q["tp"] + q["fn"] == 23 and q["fp"] + q["tn"] == 21
             out += ["%d/%d/%d/%d" % (q["tp"], q["fn"], q["fp"], q["tn"]),
                     "%s / %s / %s" % (fmt(Fraction(q["tp"], q["tp"] + q["fn"]), 3), fmt(Fraction(q["tn"], q["tn"] + q["fp"]), 3),
                                       fmt(Fraction(q["tp"], q["tp"] + q["fp"]), 3))]
@@ -592,11 +594,11 @@ def s3_sheets():
     sa_k, sa_n = int(B.structural_agreement_n_t25.sum()), int(B.structural_agreement_d_t25.sum())
     assert (sa_k, sa_n) == tuple(vb["population"]["primary_structural_agreement"]) == (t25["structural_agreement_k"],
                                                                                         t25["structural_agreement_n"])
-    mc_obs, sa_obs = Fraction(sum(grades("t25"))) / 56, Fraction(sa_k, sa_n)
+    mc_obs, sa_obs = Fraction(sum(grades("t25"))) / bp.N_BENCHMARK, Fraction(sa_k, sa_n)
     assert abs(float(mc_obs) - float(z["mc_obs"][0])) < 1e-12 and abs(float(sa_obs) - float(z["sa_obs"][0])) < 1e-9
     g25 = B.assign(g=grades("t25"), sk=B.structural_agreement_n_t25, sn=B.structural_agreement_d_t25)
     per = g25.groupby("system").agg(g=("g", "sum"), n=("g", "size"), sk=("sk", "sum"), sn=("sn", "sum"))
-    loso_mc = [(sum(grades("t25")) - Fraction(per.loc[s, "g"])) / (56 - int(per.loc[s, "n"])) for s in per.index]
+    loso_mc = [(sum(grades("t25")) - Fraction(per.loc[s, "g"])) / (bp.N_BENCHMARK - int(per.loc[s, "n"])) for s in per.index]
     loso_sa = [Fraction(sa_k - int(per.loc[s, "sk"]), sa_n - int(per.loc[s, "sn"])) for s in per.index]
     lcsv = pd.read_csv(RO / "stress_tests" / "comavi_leave_one_system_out.csv")
     assert abs(float(min(loso_mc)) - lcsv.mc.min()) < 6e-5 and abs(float(max(loso_mc)) - lcsv.mc.max()) < 6e-5
@@ -609,7 +611,7 @@ def s3_sheets():
     p_sa = Fraction(int((z["sa_null"] >= float(sa_obs) - 1e-12).sum()) + 1, len(z["sa_null"]) + 1)
     assert abs(float(p_mc) - stc.loc["permutation null (MC)", "p_value"]) < 5e-5
     assert abs(float(p_sa) - stc.loc["permutation null (SA)", "p_value"]) < 5e-5
-    rb = [["Observed at 2.5 kcal/mol", "%s/56 = %s" % (fmt(sum(grades("t25")), 1), fmt(mc_obs, 3)), kn(sa_k, sa_n)],
+    rb = [["Observed at 2.5 kcal/mol", "%s/%d = %s" % (fmt(sum(grades("t25")), 1), bp.N_BENCHMARK, fmt(mc_obs, 3)), kn(sa_k, sa_n)],
           ["Label-permutation null, %s permutations: mean (SD); p" % format(len(z["mc_null"]), ","),
            null_txt(z["mc_null"], float(p_mc)), null_txt(z["sa_null"], float(p_sa))],
           ["Leave one system out (%d systems): range" % len(per), "%s to %s" % (fmt(min(loso_mc), 3), fmt(max(loso_mc), 3)),
@@ -659,12 +661,12 @@ def s3_sheets():
              title="S3 Table, operating_point_sweep sheet. Complete operating-point sweep. The mechanism arm is the mean "
                    "grade over the %d structural-mechanism variants and the non-disruptive arm over the %d non-disruptive "
                    "variants, with 95%% intervals from %s paired resamples of whole systems; the pooled score is the "
-                   "mechanism-pattern score over all 56; the balanced score is the mean of the two arms. A measured "
+                   "mechanism-pattern score over all %d; the balanced score is the mean of the two arms. A measured "
                    "destabilization (measured \u0394\u0394G of at least 1.0 kcal/mol, n = %d) is recovered when the "
                    "prediction reaches the threshold with the same sign." % (N_MECH, N_ND,
-                                                                            format(opd["paired_bootstrap"]["n_draws"], ","), n_meas),
+                                                                            format(opd["paired_bootstrap"]["n_draws"], ","), bp.N_BENCHMARK, n_meas),
              header=["Operating point", "Mechanism arm (n = %d)" % N_MECH, "Non-disruptive arm (n = %d)" % N_ND,
-                     "Pooled score (n = 56)", "Balanced score", "Measured destabilizations recovered (n = %d)" % n_meas],
+                     "Pooled score (n = %d)" % bp.N_BENCHMARK, "Balanced score", "Measured destabilizations recovered (n = %d)" % n_meas],
              rows=op, widths=[40, 22, 22, 18, 12, 18]),
         dict(name="missed_mechanisms",
              title="S3 Table, missed_mechanisms sheet. The %d structural mechanisms on which no axis reaches the 2.5 "
@@ -682,19 +684,19 @@ def s3_sheets():
                      "Median without Glu73 (kcal/mol)", "Definition", "Examples"],
              rows=dc, widths=[24, 6, 14, 10, 14, 70, 26]),
         dict(name="tier_distribution",
-             title="S3 Table, tier_distribution sheet. Structural mechanisms by structural-context tier on the 46-variant "
-                   "prioritization population.",
+             title="S3 Table, tier_distribution sheet. Structural mechanisms by structural-context tier on the %d-variant "
+                   "prioritization population." % len(pvv),
              header=["Tier", "Structural mechanism", "Non-disruptive", "Structural fraction"], rows=td, widths=[12, 12, 14, 20]),
         dict(name="evidence_states",
-             title="S3 Table, evidence_states sheet. Four evidence states at each operating point on the 46-variant "
+             title="S3 Table, evidence_states sheet. Four evidence states at each operating point on the %d-variant "
                    "prioritization population. Each cell is structural mechanisms / non-disruptive variants; convergent "
-                   "is an energy call with Tier 1-2 context.",
+                   "is an energy call with Tier 1-2 context." % len(pvv),
              header=["Operating point", "Convergent", "Energy only", "Context only", "Neither"], rows=es,
              widths=[40, 12, 12, 12, 12]),
         dict(name="detection_metrics",
-             title="S3 Table, detection_metrics sheet. Detection of structural mechanisms on the 46-variant "
+             title="S3 Table, detection_metrics sheet. Detection of structural mechanisms on the %d-variant "
                    "prioritization population by any energy call and by a convergent call (energy and Tier 1-2). Counts "
-                   "are TP/FN/FP/TN; rates are sensitivity / specificity / positive predictive value.",
+                   "are TP/FN/FP/TN; rates are sensitivity / specificity / positive predictive value." % len(pvv),
              header=["Operating point", "Any energy call: counts", "Any energy call: rates", "Convergent: counts",
                      "Convergent: rates"], rows=dm, widths=[40, 14, 24, 14, 24]),
         dict(name="pathogenicity_ranking",

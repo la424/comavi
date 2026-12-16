@@ -1,0 +1,4 @@
+axis,comavi,mavisp,note
+isolated-subunit stability,61,31,MAVISp always on an AlphaFold monomer model
+partner binding,61,3,"Local Int. module absent for PIK3CA, PIK3R1, SMAD4, SMAD3, VHL"
+assembled-complex stability,61,0,no such module in MAVISp

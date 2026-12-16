@@ -130,11 +130,16 @@ DEFAULT_SUMMARY = REPO / "reference_outputs" / "COMAVI_evidence_ledger_summary.j
 # re-appends its ISDS columns at the end) reproduces the table byte for byte
 # (verification/test_update_canonical_isds_v1.py). Every value is unchanged.
 # Previous pin: 24d21ecedb767be263c944abb7abc3944accf238d5c16ff372bb1c5fb81866a4
-CANONICAL_SHA256 = "a6ca415c2d333f05beb618bd31248ca24588ae9f697b63688fa203a35be20da4"
+# v14.0 (ADR 0025) authorised re-pin: scripts/apply_ledger_corrections_v14.py
+# applied the five primary-source verified token moves (K618E binding withdrawn,
+# N564D fold_complex withdrawn & binding neutral->destab, R145G binding
+# neutral->destab, R145Q binding withdrawn). All FoldX energies, tiers, and
+# ISDS-v1 scores are strictly unchanged. Previous pin:
+#   a6ca415c2d333f05beb618bd31248ca24588ae9f697b63688fa203a35be20da4
+CANONICAL_SHA256 = "1499dc9beef59b8b5285497e6749e9fca3731890e5a40f0cee0945a7f1449295"
 
-# Committed-axis count. v7.6 withdrew 11 commitments (expected token -> unknown),
-# taking the ledger and the canonical from 109 committed axes to 98.
-COMMITTED_AXIS_COUNT = 99
+# Committed-axis count: 99 -> 96 in v14.0 (3 withdrawn: K618E binding, N564D fold_complex, R145Q binding).
+COMMITTED_AXIS_COUNT = 96
 
 AXES = {
     "monomer": "expected_ddg_monomer",
@@ -173,8 +178,10 @@ EXPECTED_A636P = {
             "binding/release defect"
         ),
         "evidence_citation": (
-            "Ollila 2008 Hum Mutat 29:1355 (PMID 18951462); "
-            "Ollila 2006 Gastroenterology (PMID 17101317)"
+            "Ollila et al. 2008 Hum Mutat 29:1355 "
+            "(doi:10.1002/humu.20893; PMID 18951462); "
+            "Ollila et al. 2006 Gastroenterology 131:1408 "
+            "(doi:10.1053/j.gastro.2006.08.044; PMID 17101317)"
         ),
     },
     ("msh2_msh6", "A636P", "fold_complex"): {
@@ -185,8 +192,10 @@ EXPECTED_A636P = {
             "MSH2-MSH6 interaction intact; ATPase mismatch binding/release defect"
         ),
         "evidence_citation": (
-            "Ollila 2008 Hum Mutat 29:1355 (PMID 18951462); "
-            "Ollila 2006 Gastroenterology (PMID 17101317)"
+            "Ollila et al. 2008 Hum Mutat 29:1355 "
+            "(doi:10.1002/humu.20893; PMID 18951462); "
+            "Ollila et al. 2006 Gastroenterology 131:1408 "
+            "(doi:10.1053/j.gastro.2006.08.044; PMID 17101317)"
         ),
     },
 }

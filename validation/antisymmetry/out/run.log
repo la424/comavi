@@ -1,0 +1,80 @@
+resolved 63 rows across 4 systems; structures root /Users/lukearnce/Documents/comavi-isds-release/comavi/structures
+  BRCA1 BRCT         n= 10 structure=1JNX_processed.pdb       chains=['X'] pair=None
+  Barnase-barstar    n= 24 structure=1BRS.pdb                 chains=['A', 'D'] pair=('A', 'D')
+  Hb tetramer        n=  5 structure=2HHB.pdb                 chains=['B'] pair=('B', 'C')
+  TEM1-BLIP          n= 24 structure=1JTG.pdb                 chains=['B'] pair=('B', 'A')
+
+wild-type residues verified against the structures for all 63 rows.
+[1/63] BRCA1_BRCT_M1663K
+[2/63] BRCA1_BRCT_P1806A
+[3/63] BRCA1_BRCT_L1664P
+[4/63] BRCA1_BRCT_R1751Q
+[5/63] BRCA1_BRCT_V1665M
+[6/63] BRCA1_BRCT_V1808A
+[7/63] BRCA1_BRCT_M1783T
+[8/63] BRCA1_BRCT_V1736A
+[9/63] BRCA1_BRCT_A1843P
+[10/63] BRCA1_BRCT_Y1853C
+[11/63] Hb_tetramer_N102T
+[12/63] Hb_tetramer_W37Y
+[13/63] Hb_tetramer_W37A
+[14/63] Hb_tetramer_W37G
+[15/63] Hb_tetramer_W37E
+[16/63] Barnase-barstar_DA54A
+[17/63] Barnase-barstar_YD29F
+[18/63] Barnase-barstar_WD44F
+[19/63] Barnase-barstar_EA60A
+[20/63] Barnase-barstar_ED80A
+[21/63] Barnase-barstar_ED76A
+[22/63] Barnase-barstar_WA35F
+[23/63] Barnase-barstar_EA73Q
+[24/63] Barnase-barstar_WD38F
+[25/63] Barnase-barstar_EA73W
+[26/63] Barnase-barstar_TD42A
+[27/63] Barnase-barstar_EA73F
+[28/63] Barnase-barstar_EA73A
+[29/63] Barnase-barstar_EA73Y
+[30/63] Barnase-barstar_RA59K
+[31/63] Barnase-barstar_EA73C
+[32/63] Barnase-barstar_EA73S
+[33/63] Barnase-barstar_NA58A
+[34/63] Barnase-barstar_YD29A
+[35/63] Barnase-barstar_HA102D
+[36/63] Barnase-barstar_HA102Q
+[37/63] Barnase-barstar_RA83Q
+[38/63] Barnase-barstar_HA102G
+[39/63] Barnase-barstar_HA102L
+[40/63] TEM1-BLIP_DB163K
+[41/63] TEM1-BLIP_YB50A
+[42/63] TEM1-BLIP_SB113A
+[43/63] TEM1-BLIP_VB93K
+[44/63] TEM1-BLIP_NB89K
+[45/63] TEM1-BLIP_TB140K
+[46/63] TEM1-BLIP_SB39A
+[47/63] TEM1-BLIP_SB71A
+[48/63] TEM1-BLIP_TB32K
+[49/63] TEM1-BLIP_EB73A
+[50/63] TEM1-BLIP_RB144A
+[51/63] TEM1-BLIP_YB143A
+[52/63] TEM1-BLIP_YB51A
+[53/63] TEM1-BLIP_EB31A
+[54/63] TEM1-BLIP_GB141A
+[55/63] TEM1-BLIP_WB162A
+[56/63] TEM1-BLIP_DB49A
+[57/63] TEM1-BLIP_RB160A
+[58/63] TEM1-BLIP_YB53A
+[59/63] TEM1-BLIP_WB112A
+[60/63] TEM1-BLIP_HB148A
+[61/63] TEM1-BLIP_FB36A
+[62/63] TEM1-BLIP_KB74A
+[63/63] TEM1-BLIP_WB150A
+
+wrote /Users/lukearnce/Documents/comavi-isds-release/comavi/validation/antisymmetry/out/foldx_antisymmetry_63.csv  (63 ok, 0 failed)
+mutant structures in /Users/lukearnce/Documents/comavi-isds-release/comavi/validation/antisymmetry/out/structures
+
+=== antisymmetry (perfect = -1.000, bias 0.00) ===
+  all            n= 63  r(fwd,rev) = -0.981  bias = +0.058  mean replicate SD = 0.162 kcal/mol
+  Binding        n= 53  r(fwd,rev) = -0.976  bias = +0.057  mean replicate SD = 0.181 kcal/mol
+  Monomer fold   n= 10  r(fwd,rev) = -0.998  bias = +0.068  mean replicate SD = 0.064 kcal/mol
+
+Statistics are descriptive here; the reported table is rebuilt in-session from this CSV alongside the ThermoMPNN and StaB-ddG passes.

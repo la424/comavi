@@ -59,7 +59,7 @@ SEED = 20260821
 N_BOOT = 10000
 UNIFORM_SCALE_K = 0.50  # ADR 0023 locked Candidate 1 (ddg_cal = ddg_raw / 0.50)
 
-# Exact 14-variant ledger benign set (verbatim from run_open_benchmark.py)
+# Exact 13-variant v14.0 graded ledger benign set (K618E withdrawn in ADR 0025, F13)
 BENIGN_14_KEYS = {
     ("brca1_bard1", "K45R"),
     ("brca1_bard1", "E100Q"),
@@ -67,7 +67,6 @@ BENIGN_14_KEYS = {
     ("mlh1_pms2", "V384D"),
     ("mlh1_pms2", "G857A"),
     ("mlh1_pms2", "H718Y"),
-    ("mlh1_pms2", "K618E"),
     ("msh2_msh6", "N127S"),
     ("msh2_msh6", "G322D"),
     ("troponin_ic", "P82S"),
@@ -567,7 +566,7 @@ def main() -> int:
     p46_check = p46_ref[["system", "variant", "structural_ground_truth", "isds_v1", "reconstructed_full_score"]].merge(
         df, on=["system", "variant"], how="left", suffixes=("_ref", "")
     )
-    assert len(p46_check) == 46, f"Expected 46 P46 rows, got {len(p46_check)}"
+    assert len(p46_check) == len(p46_ref) and len(p46_check) == 44, f"Expected 44 P44 rows, got {len(p46_check)}"
     fx_max_diff = float((p46_check["isds_v1_ref"] - p46_check["fx_isds_v1"]).abs().max())
     fx_exact_match = fx_max_diff < 1e-6
 
@@ -650,7 +649,7 @@ def main() -> int:
             }
             for _, r in top3_ben_df.iterrows()
         ]
-        k618e_row = m_ben_tier[(m_ben_tier["system"] == "mlh1_pms2") & (m_ben_tier["variant"] == "K618E")].iloc[0]
+        k618e_row = df[(df["system"] == "mlh1_pms2") & (df["variant"] == "K618E")].iloc[0]
 
         eval_table[key] = {
             "label": label,

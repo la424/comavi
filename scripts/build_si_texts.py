@@ -50,8 +50,11 @@ import sys
 import tempfile
 import zipfile
 
-from docx import Document
-from docx.shared import Pt
+try:
+    from docx import Document
+    from docx.shared import Pt
+except ImportError:  # allow normalize_zip without python-docx
+    Document = Pt = None
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))

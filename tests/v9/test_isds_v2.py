@@ -131,13 +131,14 @@ class TestISDSv2AndDualFirewall(unittest.TestCase):
                 self.assertTrue(res.isds_v2_metal_caveat)
                 self.assertLess(res.isds_v2_dominant_signed_ddg, 0.0)
 
-        # 3. Verify ADR0024_evaluation_summary.json top benign MLH1 K618E = 0.5750
+        # 3. Verify ADR0024_evaluation_summary.json top benign MSH2 N127S = 0.4808 (K618E withdrawn in v14.0)
         adr24_json = REPO / "validation" / "isds_v2" / "results" / "ADR0024_evaluation_summary.json"
         self.assertTrue(adr24_json.is_file())
         summary = json.loads(adr24_json.read_text(encoding="utf-8"))
-        k618e = summary["methods"]["V2-Primary"]["benign"]["top3_benign"][0]
-        self.assertEqual(k618e["variant"], "K618E")
-        self.assertAlmostEqual(k618e["score"], 0.5750, places=4)
+        top_ben = summary["methods"]["V2-Primary"]["benign"]["top3_benign"][0]
+        self.assertEqual(top_ben["variant"], "N127S")
+        self.assertAlmostEqual(top_ben["score"], 0.4808, places=4)
+        self.assertAlmostEqual(summary["methods"]["V2-Primary"]["benign"]["mlh1_k618e_score"], 0.5750, places=4)
         # Recompute from benchmark_61_open_vs_foldx.csv K618E calibrated energies -> < 1e-9 parity
         b61 = pd.read_csv(REPO / "validation" / "open_backend_benchmark" / "results" / "benchmark_61_open_vs_foldx.csv")
         r_k = b61[(b61["system"] == "mlh1_pms2") & (b61["variant"] == "K618E")].iloc[0]

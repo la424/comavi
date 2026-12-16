@@ -71,5 +71,7 @@ validation/zn_pilot/af3_outputs/
 !tests/v8/fixtures/**/*.fxout
 !tests/v8/fixtures/*.fxout
 !validation/**/*.fxout
+!validation/antisymmetry/out/run.log
+validation/antisymmetry/out/foldx_antisymmetry_limit1.csv
 .venv-*/
 build/

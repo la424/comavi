@@ -83,9 +83,14 @@ comavi ui        # local workbench (add --backend geometry_only above for contex
 Every Paper 1 number, table and figure is verified offline (no FoldX, GPU or network) by one command:
 
 ```bash
-pip install -r requirements.txt && pip install -e .     # pandas>=2.0,<3
-python scripts/verify_paper1_reproducibility.py          # 11 checks, ~2 min
+pip install -r requirements.txt && pip install -e .     # pandas>=2.0,<3; includes biopython
+python scripts/verify_paper1_reproducibility.py          # offline reproducibility suite
 ```
+
+> **Reproducibility prerequisites:** `scripts/verify_paper1_reproducibility.py` requires `biopython`
+> (installed via `requirements.txt`, not bare `pip install -e .`) and a non-shallow git clone so the
+> provenance and frozen-boundary checks can resolve baseline commits (if cloned with `--depth 1`, run
+> `git fetch --depth=200` first).
 
 It re-derives the FoldX benchmark from the shipped scorer, re-derives 35 manuscript headlines, checks the
 frozen v7 boundary, rebuilds the MIT ML head-to-head and the energy-cutoff sweep
@@ -110,23 +115,23 @@ Extract it to `structures/` or point `COMAVI_STRUCTURES_DIR` / `--structures-dir
 
 ### Benchmark results
 
-FoldX 5.1 on the literature-curated benchmark (61 variants, 14 protein systems; 56 gradeable), at the
+FoldX 5.1 on the literature-curated benchmark (61 variants, 14 protein systems; 54 gradeable), at the
 2.5 kcal/mol reference cutoff:
 
-- **Mechanism-pattern agreement:** 0.66 (0.6607, graded n=56).
-- **Direction-aware structural agreement:** 89/125 on the graded population; 89/126 = 0.706 with all rows
-  (tier 30/46, monomer-fold ΔΔG 19/27, complex-fold ΔΔG 17/22, binding ΔΔG 19/25,
-  either assembled axis 4/6; denominators sum to 126).
-- **Prioritization** (46 variants, 21 committed structural mechanisms): ISDS-v1 ROC AUC 0.834,
-  average precision 0.779. Top 10: 9 structural-mechanism variants; Top 20: 17/21; Top 25: 17/21.
+- **Mechanism-pattern agreement:** 0.69 (0.6852, graded n=54).
+- **Direction-aware structural agreement:** 87/121 on the graded population; 87/122 = 0.713 with all rows
+  (tier 29/44, monomer-fold ΔΔG 19/27, complex-fold ΔΔG 17/21, binding ΔΔG 18/24,
+  either assembled axis 4/6; denominators sum to 122).
+- **Prioritization** (44 variants, 23 committed structural mechanisms): ISDS-v1 ROC AUC 0.841,
+  average precision 0.807. Top 10: 9 structural-mechanism variants; Top 20: 18/23; Top 25: 18/23.
 - **Structural-context tier** (no energy term; 42 clinically classified variants): pathogenic fractions
   Tier 1 100%, Tier 2 71%, Tier 3 70%, Tier 4 50% (Spearman ρ = −0.31, p = 0.0444).
 
 #### Open-source MIT ML predictors (ThermoMPNN + StaB-ddG, 2× scaled)
 
-- **Mechanism-pattern score:** 0.652 (36.5/56) vs. FoldX 0.661 (p = 1.00); **directional agreement:** 58/79 vs. 59/79 (p = 1.00).
-- **Non-disruptive specificity:** 23/27 (85.2%) vs. 22/27 (81.5%); **benign false positives:** 0/14 for both.
-- **Prioritization:** ISDS-v2 ROC AUC 0.806 vs. ISDS-v1 0.834 (ρ = 0.939, p = 0.253).
+- **Mechanism-pattern score:** 0.639 (34.5/54) vs. FoldX 0.685 (p = 0.53); **directional agreement:** 57/77 vs. 58/77 (p = 1.00).
+- **Non-disruptive specificity:** 20/23 (87.0%) vs. 21/23 (91.3%); **benign false positives:** 0/13 for both.
+- **Prioritization:** ISDS-v2 ROC AUC 0.795 vs. ISDS-v1 0.841 (ρ = 0.940, p = 0.038).
 - **Independent p53 2OCJ folding** (ThermoMPNN, n = 28): ρ = 0.781; 0.852 for the 27 non-Zn variants.
 
 These are internal, system-aware benchmark results. They do not establish external generalization or a

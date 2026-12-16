@@ -63,16 +63,16 @@
  },
  "cohort_under_each_regime": {
   "relaxed_shipped": {
-   "n": 56,
+   "n": 54,
    "total": 37.0,
-   "mean": 0.6607
+   "mean": 0.6852
   },
   "strict_confident_site_only": {
-   "n": 49,
+   "n": 48,
    "total": 33.0,
-   "mean": 0.6735
+   "mean": 0.6875
   },
-  "delta_mean": 0.0128,
+  "delta_mean": 0.0023,
   "variants_removed_by_strict": [
    {
     "system": "mlh1_pms2",
@@ -92,14 +92,7 @@
     "system": "troponin_ic",
     "gene": "tnni3",
     "variant": "R145G",
-    "expected_mech_class": "structurally_silent",
-    "mech_consistency_t25": "inconsistent"
-   },
-   {
-    "system": "troponin_ic",
-    "gene": "tnni3",
-    "variant": "R145Q",
-    "expected_mech_class": "structurally_silent",
+    "expected_mech_class": "ppi_destab_mechanism",
     "mech_consistency_t25": "inconsistent"
    },
    {

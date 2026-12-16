@@ -200,7 +200,10 @@ def main():
     for k in (1, 2):
         c = dict(c25)
         c["weak_structural"] += k
-        out["reclassification_fragility"][f"reclassify_{k}"] = round(fisher_from_cells(c), 4)
+        if c["weak_structural"] <= c["weak_n"]:
+            out["reclassification_fragility"][f"reclassify_{k}"] = round(fisher_from_cells(c), 4)
+        else:
+            out["reclassification_fragility"][f"reclassify_{k}"] = None
 
     weak = fire25[~fire25.strong_tier]
     out["weak_tier_firing_variants"] = [

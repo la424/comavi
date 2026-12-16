@@ -86,7 +86,7 @@ TAU = {"monomer": 2.9, "fold_complex": 2.9, "binding": 3.5}
 GM = {"consistent": Fraction(1), "partial": Fraction(1, 2), "inconsistent": Fraction(0)}
 SILENT = "structurally_silent"
 
-# Historical 14 benign variants tracked by COMAVI_numbers_ledger.json (11 v11 benign + E100Q + BRCT M1663K/P1806A)
+# Graded v14.0 benign controls (13 variants; K618E withdrawn in ADR 0025, F13)
 BENIGN_14_KEYS = {
     ("brca1_bard1", "K45R"),
     ("brca1_bard1", "E100Q"),
@@ -94,7 +94,6 @@ BENIGN_14_KEYS = {
     ("mlh1_pms2", "V384D"),
     ("mlh1_pms2", "G857A"),
     ("mlh1_pms2", "H718Y"),
-    ("mlh1_pms2", "K618E"),
     ("msh2_msh6", "N127S"),
     ("msh2_msh6", "G322D"),
     ("troponin_ic", "P82S"),

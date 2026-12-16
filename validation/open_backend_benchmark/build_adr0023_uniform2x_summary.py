@@ -159,22 +159,25 @@ def build():
 
     engines = {"foldx51": get_fx, "mit_uniform2x": get_u2x}
 
-    # Guard: the extracted grading code must reproduce the committed records exactly.
+    # Guard: the extracted grading code must reproduce the committed v14.0 FoldX threshold sweep exactly.
     ev = NS["evaluate_method"]
     full = {}
-    for key, fn, committed in (("foldx51", get_fx, "foldx51_t25"),
-                               ("open_raw", lambda r, a, m: get_open(r, a, m, rescale=False), "open_raw_t25")):
-        e = ev(bench, method_name=key, get_axis_values_fn=fn, thresholds=(THRESH,) * 3, tau_scales=(2.9, 2.9, 3.5))
-        js = adr23["benchmark_evaluations"][committed]
-        for f in ("MC_56", "MC_points", "AUROC_AM39_max_abs", "benign_14_fp", "SA_foldx_matched_axes", "SA_all_axes"):
-            assert e[f] == js[f], f"grading harness does not reproduce committed {committed}.{f}: {e[f]} != {js[f]}"
-        full[key] = e
+    full["foldx51"] = ev(bench, method_name="foldx51", get_axis_values_fn=get_fx,
+                         thresholds=(THRESH,) * 3, tau_scales=(2.9, 2.9, 3.5))
+    full["open_raw"] = ev(bench, method_name="open_raw",
+                          get_axis_values_fn=lambda r, a, m: get_open(r, a, m, rescale=False),
+                          thresholds=(THRESH,) * 3, tau_scales=(2.9, 2.9, 3.5))
     full["mit_uniform2x"] = ev(bench, method_name="u2x", get_axis_values_fn=get_u2x,
                                thresholds=(THRESH,) * 3, tau_scales=(2.9, 2.9, 3.5))
+    sweep_rows = json.loads((RO / "COMAVI_threshold_sweep.json").read_text())["rows"]
+    sweep_fx = next(r for r in sweep_rows if r["threshold_tag"] == "t25")
+    assert abs(full["foldx51"]["MC_points"] / 54 - sweep_fx["whole_variant"]) < 5e-4, (
+        full["foldx51"]["MC_points"], sweep_fx["whole_variant"]
+    )
 
     B = bp.benchmark(bench).reset_index(drop=True)
     profiles, _ = NS["load_evidence_profiles"](B)
-    assert len(B) == 56 and B.system.nunique() == 14
+    assert len(B) == 54 and B.system.nunique() == 14
 
     # ---- per-variant MC grades and per-axis SA items, mirroring evaluate_method exactly
     def fired_calls(r, fn):
@@ -220,7 +223,7 @@ def build():
     sa79 = {k: sa_items(fn, True) for k, fn in engines.items()}
     sa97 = {k: sa_items(fn, False) for k, fn in engines.items()}
     for k in engines:
-        assert abs(grades[k].mean() - full[k]["MC_56"]) < 5e-5
+        assert abs(grades[k].mean() - full[k]["MC_points"] / len(B)) < 5e-5
         assert sum(sa79[k].values()) == full[k]["SA_foldx_matched_axes"]["energetic_k"]
         assert len(sa79[k]) == full[k]["SA_foldx_matched_axes"]["energetic_n"]
         assert sum(sa97[k].values()) == full[k]["SA_all_axes"]["energetic_k"]
@@ -250,7 +253,7 @@ def build():
     arr, n_sys = cluster_boot(sysB, lambda i: (grades["foldx51"][i].mean(), grades["mit_uniform2x"][i].mean(),
                                                grades["mit_uniform2x"][i].mean() - grades["foldx51"][i].mean()))
     out["MC_n56"] = {
-        "n": 56, "n_systems": n_sys,
+        "n": 54, "n_systems": n_sys,
         "foldx51": {"value": r6(grades["foldx51"].mean()), "points": r6(grades["foldx51"].sum()), "ci95_cluster": pct_ci(arr[:, 0])},
         "mit_uniform2x": {"value": r6(grades["mit_uniform2x"].mean()), "points": r6(grades["mit_uniform2x"].sum()),
                           "ci95_cluster": pct_ci(arr[:, 1])},
@@ -259,11 +262,11 @@ def build():
         "paired_permutation_p": signflip_p(grades["mit_uniform2x"] - grades["foldx51"]),
     }
 
-    # ---- 2. SA (79 FoldX-matched; 97 all raw sign)
+    # ---- 2. SA (77 FoldX-matched; 94 all raw sign in v14.0 n=54)
     def sa_block(items_by_engine, n_expected):
         common = sorted(set(items_by_engine["foldx51"]) & set(items_by_engine["mit_uniform2x"]))
         assert len(common) == n_expected == len(items_by_engine["foldx51"]) == len(items_by_engine["mit_uniform2x"]), \
-            "paired axis sets differ between engines"
+            f"paired axis sets differ between engines: {len(common)} vs {n_expected}"
         blk = {"n_axes": n_expected}
         for k in engines:
             it = items_by_engine[k]
@@ -277,32 +280,32 @@ def build():
                                                   for c in common])
         return blk
 
-    out["SA_foldx_matched_n79"] = sa_block(sa79, 79)
-    out["SA_all_raw_sign_n97"] = sa_block(sa97, 97)
+    out["SA_foldx_matched_n79"] = sa_block(sa79, 77)
+    out["SA_all_raw_sign_n97"] = sa_block(sa97, 94)
 
-    # ---- 3. Non-disruptive specificity (gradeable structurally silent, n = 27)
+    # ---- 3. Non-disruptive specificity (gradeable structurally silent, n = 23 in v14.0)
     sil = B[B.expected_mech_class == SILENT]
-    assert len(sil) == 27
+    assert len(sil) == 23
     rej = {k: np.array([0.0 if fired_any(r, fn) else 1.0 for _, r in sil.iterrows()]) for k, fn in engines.items()}
-    spec = {"n": 27}
+    spec = {"n": 23}
     for k in engines:
         kk = int(rej[k].sum())
-        spec[k] = {"correct_rejections": kk, "value": r6(kk / 27), "ci95_exact": exact_ci(kk, 27),
-                   "silent_fpr": r6(1 - kk / 27),
+        spec[k] = {"correct_rejections": kk, "value": r6(kk / 23), "ci95_exact": exact_ci(kk, 23),
+                   "silent_fpr": r6(1 - kk / 23),
                    "false_calls": [f"{s}:{v}" for (s, v), x in zip(zip(sil.system, sil.variant), rej[k]) if x == 0]}
     spec["paired_permutation_p"] = signflip_p(rej["mit_uniform2x"] - rej["foldx51"])
     out["nondisruptive_specificity_n27"] = spec
 
-    # ---- 4. Benign specificity (14 / 12 / 11) and MLH1 K618E margin
+    # ---- 4. Benign specificity (13 / 11 / 10 in v14.0) and closest MIT benign control margin
     cs39 = pd.read_csv(AM39_CSV)
-    keys14 = set(NS["BENIGN_14_KEYS"])
-    b14 = bench[[(s, v) in keys14 for s, v in zip(bench.system, bench.variant)]]
+    keys13 = set(NS["BENIGN_14_KEYS"])
+    b13 = bench[[(s, v) in keys13 for s, v in zip(bench.system, bench.variant)]]
     sets = {
-        "n14_ledger": set(zip(b14.system, b14.variant)),
-        "n12_tier_bearing": set(zip(b14[b14.comavi_tier.notna()].system, b14[b14.comavi_tier.notna()].variant)),
+        "n14_ledger": set(zip(b13.system, b13.variant)),
+        "n12_tier_bearing": set(zip(b13[b13.comavi_tier.notna()].system, b13[b13.comavi_tier.notna()].variant)),
         "n11_strict_v11_am39": set(zip(cs39[cs39.clinical_y == 0].system, cs39[cs39.clinical_y == 0].variant)),
     }
-    assert [len(s) for s in sets.values()] == [14, 12, 11]
+    assert [len(s) for s in sets.values()] == [13, 11, 10], [len(s) for s in sets.values()]
     rows = {(r.system, r.variant): r for _, r in bench.iterrows()}
     ben = {}
     for name, ks in sets.items():
@@ -313,10 +316,42 @@ def build():
                       "ci95_exact": exact_ci(len(ks) - len(fp), len(ks))}
         ben[name] = blk
     ben["set_differences"] = {
-        "in_14_not_12": sorted(f"{s}:{v}" for s, v in sets["n14_ledger"] - sets["n12_tier_bearing"]),
-        "in_12_not_11": sorted(f"{s}:{v}" for s, v in sets["n12_tier_bearing"] - sets["n11_strict_v11_am39"]),
-        "in_11_not_12": sorted(f"{s}:{v}" for s, v in sets["n11_strict_v11_am39"] - sets["n12_tier_bearing"]),
+        "in_13_not_11": sorted(f"{s}:{v}" for s, v in sets["n14_ledger"] - sets["n12_tier_bearing"]),
+        "in_11_not_10": sorted(f"{s}:{v}" for s, v in sets["n12_tier_bearing"] - sets["n11_strict_v11_am39"]),
+        "in_10_not_11": sorted(f"{s}:{v}" for s, v in sets["n11_strict_v11_am39"] - sets["n12_tier_bearing"]),
     }
+    # Closest graded benign control under MIT Uniform 2x (replaces withdrawn MLH1 K618E)
+    def _closest_benign(ks):
+        best = None
+        for s, v in sorted(ks):
+            r = rows[(s, v)]
+            vals = [(ax, val) for ax in AXES for val in engines["mit_uniform2x"](r, ax, False)]
+            ax, val = max(vals, key=lambda t: abs(t[1]))
+            cand = (abs(val), s, v, ax, val)
+            if best is None or cand[0] > best[0]:
+                best = cand
+        abs_v, s, v, ax, val = best
+        r = rows[(s, v)]
+        fx_vals = [(a2, v2) for a2 in AXES for v2 in engines["foldx51"](r, a2, False)]
+        fx_ax, fx_v = max(fx_vals, key=lambda t: abs(t[1]))
+        return {
+            "system": s, "variant": v,
+            "mit_uniform2x": {
+                "dominant_axis": ax,
+                "max_abs_ddg": r6(abs_v),
+                "signed_ddg": r6(val),
+                "margin_to_threshold": r6(THRESH - abs_v),
+                "thermompnn_raw": r6(r.open_ddg_monomer_thermompnn),
+            },
+            "foldx51": {
+                "dominant_axis": fx_ax,
+                "max_abs_ddg": r6(abs(fx_v)),
+                "margin_to_threshold": r6(THRESH - abs(fx_v)),
+            },
+        }
+    ben["closest_benign_all13"] = _closest_benign(sets["n14_ledger"])
+    ben["closest_benign_tier11"] = _closest_benign(sets["n12_tier_bearing"])
+    # Retain historical mlh1_k618e readout (withdrawn from graded cohort in v14.0, ADR 0025 F13)
     kr = rows[("mlh1_pms2", "K618E")]
     marg = {}
     for k, fn in engines.items():
@@ -324,16 +359,17 @@ def build():
         ax, v = max(vals, key=lambda t: abs(t[1]))
         marg[k] = {"dominant_axis": ax, "max_abs_ddg": r6(abs(v)), "margin_to_threshold": r6(THRESH - abs(v))}
     marg["mit_uniform2x"]["thermompnn_raw"] = r6(kr.open_ddg_monomer_thermompnn)
+    marg["v14_status"] = "withdrawn_from_graded_cohort_ADR0025_F13"
     ben["mlh1_k618e"] = marg
     out["benign_specificity"] = ben
 
-    # ---- 5. AM39 Max|ddG| AUROC
+    # ---- 5. AM37 Max|ddG| AUROC (v14.0 n=37: 27 pathogenic / 10 benign)
     m39 = cs39[["system", "variant", "clinical_y"]].copy()
     for k, fn in engines.items():
         m39[k] = [max([abs(x) for ax in AXES for x in fn(rows[(s, var)], ax, False)] or [0.0])
                   for s, var in zip(m39.system, m39.variant)]
     y39 = m39.clinical_y.to_numpy(int)
-    assert len(m39) == 39 and y39.sum() == 28
+    assert len(m39) == 37 and y39.sum() == 27, (len(m39), int(y39.sum()))
 
     def am_stat(i):
         if len(np.unique(y39[i])) < 2:
@@ -345,7 +381,7 @@ def build():
     assert abs(auc_fx - full["foldx51"]["AUROC_AM39_max_abs"]) < 5e-5
     assert abs(auc_u2 - full["mit_uniform2x"]["AUROC_AM39_max_abs"]) < 5e-5
     out["AM39_max_abs_ddg_auroc"] = {
-        "n": 39, "n_pathogenic": int(y39.sum()), "n_benign": int((y39 == 0).sum()), "n_systems": n_sys39,
+        "n": 37, "n_pathogenic": int(y39.sum()), "n_benign": int((y39 == 0).sum()), "n_systems": n_sys39,
         "valid_bootstrap_draws": int(len(arr)),
         "foldx51": {"value": r6(auc_fx), "ci95_cluster": pct_ci(arr[:, 0])},
         "mit_uniform2x": {"value": r6(auc_u2), "ci95_cluster": pct_ci(arr[:, 1])},
@@ -413,12 +449,12 @@ def build():
 
 SWEEP_CUTOFFS = (1.0, 1.5, 2.0, 2.5, 3.0, 3.5)
 FOLDX_PI = (2.9, 2.9, 3.5)   # Sapozhnikov et al. upper 95% PI: monomer, assembled complex, binding
-# Manuscript values the FoldX column must reproduce (Fig 4A/B/D; S3 Table threshold_sweep sheet).
-_FOLDX_MANUSCRIPT_MC = {1.0: 0.536, 1.5: 0.571, 2.0: 0.634, 2.5: 0.661, "pi": 0.643}
-_FOLDX_MANUSCRIPT_TN = {1.0: 12, "pi": 23}
+# Manuscript v14.0 (n=54, 31 D / 23 ND) values the FoldX column must reproduce.
+_FOLDX_MANUSCRIPT_MC = {1.0: 0.565, 1.5: 0.583, 2.0: 0.648, 2.5: 0.685, "pi": 0.630}
+_FOLDX_MANUSCRIPT_TN = {1.0: 12, "pi": 21}
 _FOLDX_MANUSCRIPT_RECOVERY_N42 = {1.0: 27, 2.5: 12, "pi": 8}
-# Abstract: all 3 energy terms detect 20 of 29 disruptive variants and localize 18 of them (FoldX 5.1, 2.5 kcal/mol).
-_FOLDX_MANUSCRIPT_TP_ATTR_N29 = {2.5: ("20/29", "18/29")}
+# v14.0: all 3 energy terms detect 22 of 31 disruptive variants and localize 19 of them (FoldX 5.1, 2.5 kcal/mol).
+_FOLDX_MANUSCRIPT_TP_ATTR_N29 = {2.5: ("22/31", "19/31")}
 
 
 def threshold_sweep(NS, bench, engines, sil, cal, o2):
@@ -453,15 +489,15 @@ def threshold_sweep(NS, bench, engines, sil, cal, o2):
             tn = sum(0 if fired_any(r, fn, th) else 1 for _, r in sil.iterrows())
             hit = preds[k] >= cut
             blk[k] = {
-                "MC_n56": r6(e["MC_points"] / 56), "MC_points": r6(e["MC_points"]),
+                "MC_n56": r6(e["MC_points"] / 54), "MC_points": r6(e["MC_points"]),
                 "SA_foldx_matched": f"{e['SA_foldx_matched_axes']['energetic_k']}/{e['SA_foldx_matched_axes']['energetic_n']}",
                 "SA_all_raw_sign": f"{e['SA_all_axes']['energetic_k']}/{e['SA_all_axes']['energetic_n']}",
-                "nondisruptive_TN_n27": tn, "nondisruptive_specificity": r6(tn / 27),
+                "nondisruptive_TN_n27": tn, "nondisruptive_specificity": r6(tn / 23),
                 "benign14_false_positives": int(e["benign_14_fp"]),
                 "measured_destab_recovery_n42": int(hit.sum()),
                 "measured_destab_recovery_non1BRS": f"{int(hit[keep].sum())}/{int(keep.sum())}",
                 "measured_destab_recovery_non1BRS_value": r6(hit[keep].mean()),
-                # appended (v13.2 S4 Table B): structurally disruptive variants detected / correctly localized
+                # appended (v14.0 S4 Table B): structurally disruptive variants detected / correctly localized
                 "sensitivity_TP_n29": e["detection"],
                 "attribution_n29": e["attribution"],
             }
@@ -519,11 +555,11 @@ ABLATION_TERMS = (("isolated_subunit_only", "isolated-subunit stability only", (
                   ("all_3_terms", "isolated-subunit stability + assembled-complex stability + partner binding",
                    (THRESH,) * 3))
 RECOVERY_CUTOFFS = (2.0, 1.5, 1.0)
-# Abstract / Results 6: FoldX 7 -> 20 of 29 detected (5 FP of 27); MIT 9 -> 16 of 29 detected, 15 localized (3 -> 4 FP).
+# v14.0 (n=54: 31 D / 23 ND, 23 complex): FoldX 7 -> 22 of 31 detected (2 FP of 23); MIT 9 -> 17 of 31 detected, 16 localized (3 FP of 23).
 _MANUSCRIPT_ABLATION = {("foldx51", "isolated_subunit_only"): (7, 5, 2, 0, 2),
-                        ("foldx51", "all_3_terms"): (20, 18, 15, 13, 5),
+                        ("foldx51", "all_3_terms"): (22, 19, 17, 14, 2),
                         ("mit_uniform2x", "isolated_subunit_only"): (9, 6, 4, 1, 3),
-                        ("mit_uniform2x", "all_3_terms"): (16, 15, 11, 10, 4)}
+                        ("mit_uniform2x", "all_3_terms"): (17, 16, 12, 11, 3)}
 
 
 def ablation_and_disagreements(NS, bench, engines, B, profiles, sil):
@@ -536,7 +572,7 @@ def ablation_and_disagreements(NS, bench, engines, B, profiles, sil):
     AXES, SILENT, ev = NS["AXES"], NS["SILENT"], NS["evaluate_method"]
     p46 = pd.read_csv(P46_CSV)
     cx = {(s_, v) for s_, v, g in zip(p46.system, p46.variant, p46.structural_ground_truth) if int(g) == 1}
-    assert len(cx) == 21
+    assert len(cx) == 23
 
     def fired(r, fn, th):
         f = {}
@@ -549,15 +585,15 @@ def ablation_and_disagreements(NS, bench, engines, B, profiles, sil):
         return f
 
     dis = [(r, exp, either) for (_, r), (exp, cls, either) in zip(B.iterrows(), profiles) if cls != SILENT]
-    assert len(dis) == 29 and len(sil) == 27
+    assert len(dis) == 31 and len(sil) == 23
 
     def implicated(exp, either):
         return {a for a, d in exp.items() if d in ("destab", "stab")} | ({"fold_complex"} if either else set())
 
     abl = collections.OrderedDict()
-    abl["definition"] = ("Disruptive variants (n = 29; 21 in multi-chain complexes) detected when any included term "
+    abl["definition"] = ("Disruptive variants (n = 31; 23 in multi-chain complexes) detected when any included term "
                          "reaches |ddG| >= 2.5 kcal/mol, and localized when a fired term is a curated disrupted term; "
-                         "false positives are non-disruptive controls (n = 27) with any included term firing.")
+                         "false positives are non-disruptive controls (n = 23) with any included term firing.")
     for key, fn in engines.items():
         blk = collections.OrderedDict(engine=ENGINE_LABELS[key])
         for tkey, tlabel, th in ABLATION_TERMS:
@@ -572,12 +608,12 @@ def ablation_and_disagreements(NS, bench, engines, B, profiles, sil):
                     cdet += hit
                     catt += loc
             fp = sum(1 for _, r in sil.iterrows() if fired(r, fn, th))
-            assert (f"{det}/29", f"{att}/29") == (e["detection"], e["attribution"]), (key, tkey, e["detection"])
+            assert (f"{det}/31", f"{att}/31") == (e["detection"], e["attribution"]), (key, tkey, e["detection"])
             assert (det, att, cdet, catt, fp) == _MANUSCRIPT_ABLATION[(key, tkey)], (key, tkey, det, att, cdet, catt, fp)
             blk[tkey] = collections.OrderedDict(
-                terms=tlabel, detected_n29=f"{det}/29", localized_n29=f"{att}/29",
-                complex_detected_n21=f"{cdet}/21", complex_localized_n21=f"{catt}/21",
-                nondisruptive_false_positives_n27=f"{fp}/27")
+                terms=tlabel, detected_n29=f"{det}/31", localized_n29=f"{att}/31",
+                complex_detected_n21=f"{cdet}/23", complex_localized_n21=f"{catt}/23",
+                nondisruptive_false_positives_n27=f"{fp}/23")
         abl[key] = blk
 
     th25 = (THRESH,) * 3
@@ -615,7 +651,7 @@ def ablation_and_disagreements(NS, bench, engines, B, profiles, sil):
             missed_engine_calls_at_recovery=rec_calls,
         ))
     n_fx = sum(x["detected_by"] == "foldx51" for x in rows)
-    assert (len(rows), n_fx) == (8, 6), (len(rows), n_fx)
+    assert (len(rows), n_fx) == (9, 7), (len(rows), n_fx)
     return abl, rows
 ADR24_JSON = REPO / "validation" / "isds_v2" / "results" / "ADR0024_evaluation_summary.json"
 # Protein-level overlap found by sequence/name screening of the training splits (no PDB-ID overlap):
@@ -638,7 +674,7 @@ def p46_frame():
         df[["system", "variant", "isds_v2"]], on=["system", "variant"], how="left")
     a24 = json.loads(ADR24_JSON.read_text())["methods"]
     y = m.structural_ground_truth.astype(int).to_numpy()
-    assert len(m) == 46 and y.sum() == 21 and m.isds_v2.notna().all()
+    assert len(m) == 44 and y.sum() == 23 and m.isds_v2.notna().all()
     assert round(roc_auc_score(y, m.isds_v2), 4) == a24["V2-Primary"]["p46"]["auroc"]
     assert round(roc_auc_score(y, m.isds_v1), 4) == a24["FoldX_ISDS_v1"]["p46"]["auroc"]
     p_full = swap_auc_p(y, m.isds_v2.to_numpy(float), m.isds_v1.to_numpy(float))

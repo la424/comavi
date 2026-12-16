@@ -13,25 +13,25 @@
    "mixed_structural"
   ]
  },
- "population_n": 46,
- "population_structural": 21,
- "population_silent": 25,
+ "population_n": 44,
+ "population_structural": 23,
+ "population_silent": 21,
  "population_systems": 13,
  "four_state_t25": {
   "convergent": {
    "n": 17,
-   "structural": 15,
-   "rate": 0.8824
+   "structural": 16,
+   "rate": 0.9412
   },
   "energy_only": {
-   "n": 3,
-   "structural": 0,
-   "rate": 0.0
+   "n": 2,
+   "structural": 1,
+   "rate": 0.5
   },
   "context_only": {
-   "n": 12,
+   "n": 11,
    "structural": 2,
-   "rate": 0.1667
+   "rate": 0.1818
   },
   "neither": {
    "n": 14,
@@ -42,11 +42,11 @@
  "sweep": {
   "t10": {
    "firing": {
-    "strong_structural": 16,
-    "strong_n": 24,
-    "weak_structural": 2,
-    "weak_n": 8,
-    "fisher_p": 0.0964
+    "strong_structural": 17,
+    "strong_n": 23,
+    "weak_structural": 3,
+    "weak_n": 7,
+    "fisher_p": 0.1813
    },
    "silent": {
     "strong_structural": 1,
@@ -58,15 +58,15 @@
   },
   "t15": {
    "firing": {
-    "strong_structural": 15,
+    "strong_structural": 16,
     "strong_n": 20,
-    "weak_structural": 1,
-    "weak_n": 6,
-    "fisher_p": 0.0184
+    "weak_structural": 2,
+    "weak_n": 5,
+    "fisher_p": 0.113
    },
    "silent": {
     "strong_structural": 2,
-    "strong_n": 9,
+    "strong_n": 8,
     "weak_structural": 3,
     "weak_n": 11,
     "fisher_p": 1.0
@@ -74,15 +74,15 @@
   },
   "t20": {
    "firing": {
-    "strong_structural": 15,
+    "strong_structural": 16,
     "strong_n": 18,
-    "weak_structural": 1,
-    "weak_n": 5,
-    "fisher_p": 0.0173
+    "weak_structural": 2,
+    "weak_n": 4,
+    "fisher_p": 0.1355
    },
    "silent": {
     "strong_structural": 2,
-    "strong_n": 11,
+    "strong_n": 10,
     "weak_structural": 3,
     "weak_n": 12,
     "fisher_p": 1.0
@@ -90,41 +90,41 @@
   },
   "t25": {
    "firing": {
-    "strong_structural": 15,
+    "strong_structural": 16,
     "strong_n": 17,
-    "weak_structural": 0,
-    "weak_n": 3,
-    "fisher_p": 0.0088
+    "weak_structural": 1,
+    "weak_n": 2,
+    "fisher_p": 0.2047
    },
    "silent": {
     "strong_structural": 2,
-    "strong_n": 12,
+    "strong_n": 11,
     "weak_structural": 4,
     "weak_n": 14,
-    "fisher_p": 0.6522
+    "fisher_p": 0.6609
    }
   },
   "tSAP": {
    "firing": {
-    "strong_structural": 11,
+    "strong_structural": 12,
     "strong_n": 13,
-    "weak_structural": 0,
+    "weak_structural": 1,
     "weak_n": 2,
-    "fisher_p": 0.0571
+    "fisher_p": 0.2571
    },
    "silent": {
     "strong_structural": 6,
-    "strong_n": 16,
+    "strong_n": 15,
     "weak_structural": 4,
-    "weak_n": 15,
-    "fisher_p": 0.7043
+    "weak_n": 14,
+    "fisher_p": 0.6999
    }
   }
  },
  "bh": {
   "firing_t10": {
-   "p": 0.0964,
-   "p_adj": 0.1927,
+   "p": 0.1813,
+   "p_adj": 0.5117,
    "survives_05": false
   },
   "silent_t10": {
@@ -133,8 +133,8 @@
    "survives_05": false
   },
   "firing_t15": {
-   "p": 0.0184,
-   "p_adj": 0.0614,
+   "p": 0.113,
+   "p_adj": 0.5117,
    "survives_05": false
   },
   "silent_t15": {
@@ -143,8 +143,8 @@
    "survives_05": false
   },
   "firing_t20": {
-   "p": 0.0173,
-   "p_adj": 0.0614,
+   "p": 0.1355,
+   "p_adj": 0.5117,
    "survives_05": false
   },
   "silent_t20": {
@@ -153,37 +153,37 @@
    "survives_05": false
   },
   "firing_t25": {
-   "p": 0.0088,
-   "p_adj": 0.0614,
+   "p": 0.2047,
+   "p_adj": 0.5117,
    "survives_05": false
   },
   "silent_t25": {
-   "p": 0.6522,
-   "p_adj": 1.0,
+   "p": 0.6609,
+   "p_adj": 0.9998,
    "survives_05": false
   },
   "firing_tSAP": {
-   "p": 0.0571,
-   "p_adj": 0.1429,
+   "p": 0.2571,
+   "p_adj": 0.5143,
    "survives_05": false
   },
   "silent_tSAP": {
-   "p": 0.7043,
-   "p_adj": 1.0,
+   "p": 0.6999,
+   "p_adj": 0.9998,
    "survives_05": false
   }
  },
  "bh_n_surviving": 0,
  "canonical_cells": {
-  "strong_structural": 15,
+  "strong_structural": 16,
   "strong_n": 17,
-  "weak_structural": 0,
-  "weak_n": 3,
-  "fisher_p": 0.0088
+  "weak_structural": 1,
+  "weak_n": 2,
+  "fisher_p": 0.2047
  },
  "reclassification_fragility": {
-  "reclassify_1": 0.0877,
-  "reclassify_2": 0.4035
+  "reclassify_1": 1.0,
+  "reclassify_2": null
  },
  "weak_tier_firing_variants": [
   {
@@ -194,56 +194,51 @@
   {
    "variant": "R145G",
    "system": "troponin_ic",
-   "expected_mech_class": "structurally_silent"
-  },
-  {
-   "variant": "R145Q",
-   "system": "troponin_ic",
-   "expected_mech_class": "structurally_silent"
+   "expected_mech_class": "ppi_destab_mechanism"
   }
  ],
  "n_systems_contributing_firing": 10,
  "n_systems_with_both_tier_strata": 1,
  "residue_collapsed": {
-  "strong_structural": 12,
+  "strong_structural": 13,
   "strong_n": 14,
-  "weak_structural": 0,
+  "weak_structural": 1,
   "weak_n": 2,
-  "fisher_p": 0.05
+  "fisher_p": 0.2417
  },
  "marginal_tier_screen": {
-  "strong_structural": 17,
-  "strong_n": 29,
-  "weak_structural": 4,
-  "weak_n": 17,
-  "sensitivity": 0.8095,
+  "strong_structural": 18,
+  "strong_n": 28,
+  "weak_structural": 5,
+  "weak_n": 16,
+  "sensitivity": 0.7826,
   "sensitivity_ci": [
-   0.5809,
-   0.9455
+   0.563,
+   0.9254
   ],
-  "specificity": 0.52,
+  "specificity": 0.5238,
   "specificity_ci": [
-   0.3131,
-   0.722
+   0.2978,
+   0.7429
   ],
-  "npv": 0.7647,
-  "ppv": 0.5862,
+  "npv": 0.6875,
+  "ppv": 0.6429,
   "n_systems_in_weak_cell": 10,
   "n_systems_with_both_strata": 7,
   "weak_tier_classes": {
-   "structurally_silent": 13,
-   "ppi_destab_mechanism": 2,
+   "structurally_silent": 11,
+   "ppi_destab_mechanism": 3,
    "fold_mechanism": 1,
    "ppi_stab_mechanism": 1
   },
   "structural_by_tier": {
    "Tier 1": 11,
-   "Tier 2": 6,
-   "Tier 3": 4
+   "Tier 2": 7,
+   "Tier 3": 5
   },
   "stratified_cells_are_subsets_of_marginal_zero": false,
   "structural_by_class": {
-   "ppi_destab_mechanism": 11,
+   "ppi_destab_mechanism": 13,
    "mixed_structural": 6,
    "fold_mechanism": 3,
    "ppi_stab_mechanism": 1
@@ -252,30 +247,29 @@
   "non_ppi_structural_all_strong_tier": false,
   "fold_mechanism_n": 3,
   "fold_mechanism_all_strong_tier": false,
-  "fisher_p": 0.03215,
-  "within_system_permutation_p": 0.1651,
-  "within_system_permutation_p_monte_carlo_check": 0.1678,
+  "fisher_p": 0.05917,
+  "within_system_permutation_p": 0.0917,
+  "within_system_permutation_p_monte_carlo_check": 0.0903,
   "within_system_permutation_method": "exact (convolved hypergeometrics)",
   "cluster_bootstrap_rate_diff_ci": [
-   0.0771,
-   0.6316
+   0.0625,
+   0.5953
   ]
  },
  "stratum_mc": {
   "convergent_all": {
    "n": 17,
-   "mc": 0.5882
+   "mc": 0.6471
   },
   "convergent_structural_gt": {
-   "n": 15,
-   "mc": 0.6667
+   "n": 16,
+   "mc": 0.6875
   },
   "convergent_silent_gt": {
-   "n": 2,
+   "n": 1,
    "mc": 0.0,
    "variants": [
-    "C697F",
-    "N564D"
+    "C697F"
    ]
   },
   "tier_only_structural_gt": {

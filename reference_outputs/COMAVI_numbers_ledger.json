@@ -12,17 +12,17 @@
   "pathogenic": 36
  },
  "AM_set_n": 47,
- "MC": 0.6607,
+ "MC": 0.6852,
  "MC_cluster_ci95": [
-  0.5672,
-  0.7642
+  0.6029,
+  0.7797
  ],
  "MC_delta": 0.0,
- "MC_n": 56,
- "MC_tier_ablated": 0.6607,
+ "MC_n": 54,
+ "MC_tier_ablated": 0.6852,
  "MC_tier_ablated_n": 57,
  "N_variants": 61,
- "SA": 0.7063,
+ "SA": 0.7131,
  "SA_by_axis": {
   "assembled_either": [
    4,
@@ -30,14 +30,14 @@
    0.6667
   ],
   "binding": [
-   19,
-   25,
-   0.76
+   18,
+   24,
+   0.75
   ],
   "fold": [
    17,
-   22,
-   0.7727
+   21,
+   0.8095
   ],
   "monomer": [
    19,
@@ -45,18 +45,18 @@
    0.7037
   ],
   "tier": [
-   30,
-   46,
-   0.6522
+   29,
+   44,
+   0.6591
   ]
  },
  "SA_cluster_ci95": [
-  0.6357,
-  0.7911
+  0.6381,
+  0.7902
  ],
  "SA_total": [
-  89,
-  126
+  87,
+  122
  ],
  "annotated_disruptors": {
   "binding": 15,
@@ -73,7 +73,7 @@
  ],
  "bootstrap_n": 2000,
  "bootstrap_unit": "system (cluster)",
- "canonical_sha256": "a6ca415c2d333f05beb618bd31248ca24588ae9f697b63688fa203a35be20da4",
+ "canonical_sha256": "1499dc9beef59b8b5285497e6749e9fca3731890e5a40f0cee0945a7f1449295",
  "canonical_source": "reference_outputs/scored_61var_canonical.csv",
  "disruptor_definitions": {
   "ANNOTATED": "literature annotation for that axis contains 'destab' (ground-truth side only)",
@@ -155,7 +155,7 @@
   "pathogenic": 20,
   "vus": 2
  },
- "silent_n": 29,
+ "silent_n": 25,
  "silent_pathogenic_by_expected": {
   "fold_mechanism": 2,
   "interface_uncommitted_magnitude": 1,
@@ -214,14 +214,14 @@
   }
  },
  "stress_LOSO_MC_range": [
-  0.6415,
-  0.6863
+  0.6667,
+  0.7083
  ],
  "stress_noise_label_identical_frac": 0.3,
- "stress_noise_sd": 0.0134,
+ "stress_noise_sd": 0.0105,
  "stress_permutation": {
-  "MC_null_mean": 0.3624,
-  "MC_observed": 0.6607,
+  "MC_null_mean": 0.3375,
+  "MC_observed": 0.6852,
   "p": 0.0005
  },
  "sweep_discrepancy": "frozen note said 'plateau across t=1.0-2.5'. Canonical: MC RISES monotonically 0.5789->0.6491->0.6842->0.7193 over t=1.0..2.5 then falls to 0.6930 at t=3.0 (NOT a plateau). SA IS a plateau: 0.7557 across t=1.5-2.5, 0.7176 at t=1.0 and t=3.0. Claim must be restated as 'SA plateau; MC peaks at t=2.5'.",

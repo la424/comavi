@@ -107,38 +107,23 @@ EXPECTED_CANONICAL = {
         # agreement. Read from COMAVI_threshold_sweep.json structural_agreement_k/_n
         # (graded: 84/125, 86/125, 88/125, 89/125, 87/125) plus the R1699Q axis.
         # Previous values: 82/124, 85/124, 86/124, 86/124, 84/124.
-        't10': (84, 126), 't15': (86, 126), 't20': (88, 126),
-        't25': (89, 126), 'tSAP': (87, 126),
+        # v14.0 (ADR 0025): n=54 graded (K618E and R145Q withdrawn; N564D and
+        # R145G re-curated to binding destab). Graded SA: 82/121, 84/121, 86/121,
+        # 87/121, 83/121; all-row adds the single R1699Q monomer axis -> /122.
+        't10': (82, 122), 't15': (84, 122), 't20': (86, 122),
+        't25': (87, 122), 'tSAP': (83, 122),
     },
     'mech_consistency': {
-        # v8.0 moves every threshold, because the corrections changed cohort
-        # membership rather than only individual calls: G674R's binding
-        # commitment was withdrawn, which removes a variant from grading, and
-        # the KRAS, MLH1 and SMAD4 corrections reclassify variants between the
-        # mechanism and non-disruptive arms.
-        # v11: the grader now implements Table 3 as published, which moves every
-        # threshold (78 grade cells change across both pipelines; audit in
-        # docs/audit/COMAVI_v11_rubric_regrade.csv). Values read from
-        # COMAVI_threshold_sweep.json whole_variant, an independent generator.
-        # Previous values: 0.562 / 0.616 / 0.652 / 0.661 / 0.652.
-        # v11 evidence resolution (docs/audit/COMAVI_v11_evidence_resolution.csv):
-        # from 0.500 / 0.554 / 0.598 / 0.607 / 0.589, read from
-        # COMAVI_threshold_sweep.json whole_variant (30.0, 32.0, 35.5, 37.0, 36.0 of 56).
-        't10': 0.536, 't15': 0.571, 't20': 0.634,
-        't25': 0.661, 'tSAP': 0.643,
+        # v14.0 (ADR 0025): 30.5, 31.5, 35.0, 37.0, 34.0 of 54 graded.
+        't10': 0.565, 't15': 0.583, 't20': 0.648,
+        't25': 0.685, 'tSAP': 0.630,
     },
-    'mech_graded_n': 56,
-    # Four-way decomposition of the t=2.5 headline (ledger §13).
-    # v8.0: binding loses G674R (commitment withdrawn) and the tier arm follows
-    # the prioritization population from 47 variants to 46.
-    # v11: the binding row keeps only binding-specific expectations (20/29 ->
-    # 19/25); the six complex-amount expectations form 'assembled_either' (4/6).
-    # Read from COMAVI_threshold_sweep.json axis_*_k/_n at t25 (all-row monomer
-    # adds the R1699Q axis). Closes on the headline: 19+17+19+4+30 = 89 and
-    # 27+22+25+6+46 = 126.
+    'mech_graded_n': 54,
+    # Decomposition of the t=2.5 all-row headline: 19+17+18+4+29 = 87 and
+    # 27+21+24+6+44 = 122.
     'axis_decomposition_t25': {
-        'monomer': (19, 27), 'fold': (17, 22),
-        'binding': (19, 25), 'assembled_either': (4, 6), 'tier': (30, 46),
+        'monomer': (19, 27), 'fold': (17, 21),
+        'binding': (18, 24), 'assembled_either': (4, 6), 'tier': (29, 44),
     },
     # Tier pathogenicity gradient — carries no expected_mech_class term, so
     # neither the v7.1 correction nor v7.3 pooling may move it.

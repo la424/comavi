@@ -86,8 +86,8 @@ COMPLEX_AMOUNT = {
     ("brca1_bard1", "V11G"): "mammalian two-hybrid",
     ("brca1_bard1", "E100Q"): "Y2H",
     ("brca1_bard1", "K45R"): "Y2H",
-    ("mlh1_pms2", "L749P"): "co-IP",
-    ("mlh1_pms2", "Q542L"): "co-IP",
+    ("mlh1_pms2", "L749P"): "PMS2 stabilization / co-IP",
+    ("mlh1_pms2", "Q542L"): "PMS2 stabilization / co-IP",
     ("mlh1_pms2", "R755W"): "co-IP; MAVE interaction score",
     ("msh2_msh6", "N127S"): "MSH6 IP",
     ("smad4_smad3", "D351H"): "co-IP",
@@ -118,7 +118,7 @@ def curated_ledger(ledger: pd.DataFrame) -> pd.DataFrame:
         key = (row.system, row.variant)
         text = "%s %s" % (row.evidence_basis, row.evidence_citation)
         if row.axis == "binding" and key in COMPLEX_AMOUNT:
-            for name in COMPLEX_AMOUNT[key].split("; "):
+            for name in re.split(r"; | / ", COMPLEX_AMOUNT[key]):
                 if name.lower() not in text.lower():
                     raise SystemExit("STOP: %s %s: %r not named in the basis or citation"
                                      % (key[0], key[1], name))

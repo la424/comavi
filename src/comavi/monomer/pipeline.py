@@ -367,6 +367,26 @@ def _parse_variant_rows(variants: str | Path | list[dict[str, Any]]) -> list[dic
     return parsed
 
 
+def _parse_buildmodel_average_fxout(path: Path) -> tuple[float, float] | None:
+    """Parse (total_energy, sd) from a FoldX BuildModel ``Average_*.fxout`` file.
+
+    FoldX 5.1 writes the ``Pdb`` column without a ``.pdb`` extension
+    (e.g. ``znf292_stripped_apo_Repair_1``), whereas older fixtures used
+    ``<stem>.pdb``. Identify the data row by its numeric ``SD`` and
+    ``total energy`` columns rather than a filename suffix.
+    """
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        parts = line.rstrip("\n").split("\t")
+        if len(parts) < 3 or parts[0].strip().lower() == "pdb":
+            continue
+        try:
+            sd, total = float(parts[1]), float(parts[2])
+        except ValueError:
+            continue
+        return total, sd
+    return None
+
+
 def _run_foldx_monomer_buildmodel(
     structure_path: Path,
     chain_id: str,
@@ -442,11 +462,9 @@ def _run_foldx_monomer_buildmodel(
             )
             avg_files = sorted(vdir.glob("Average_*.fxout"))
             if avg_files:
-                for ln in avg_files[0].read_text(encoding="utf-8", errors="replace").splitlines():
-                    parts = ln.split("\t")
-                    if len(parts) >= 3 and parts[0].endswith(".pdb"):
-                        out_energies[var["variant_id"]] = (float(parts[2]), float(parts[1]))
-                        break
+                parsed = _parse_buildmodel_average_fxout(avg_files[0])
+                if parsed is not None:
+                    out_energies[var["variant_id"]] = parsed
     return out_energies
 
 

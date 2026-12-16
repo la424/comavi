@@ -72,6 +72,7 @@ jobs:
           python scripts/curate_evidence_types.py
           python scripts/analyze_evidence_stratified_agreement.py
           python verification/verify_evidence_ledger.py
+          python scripts/check_citation_provenance.py --check --ledger reference_outputs/COMAVI_evidence_ledger.csv --registry reference_outputs/citation_registry.csv
           git diff --exit-code -- \
             reference_outputs/COMAVI_evidence_ledger.csv \
             reference_outputs/COMAVI_evidence_ledger_summary.json \

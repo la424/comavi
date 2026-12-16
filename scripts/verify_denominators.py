@@ -47,8 +47,8 @@ def main():
     check("benchmark rows", len(df), 61)
     check("systems", int(df.system.nunique()), 14)
     check("BRCT rows", int(brct.sum()), 12)
-    check("graded variants", int(graded.sum()), 56)
-    check("graded interaction", int((graded & ~brct).sum()), 46)
+    check("graded variants", int(graded.sum()), 54)
+    check("graded interaction", int((graded & ~brct).sum()), 44)
     check("graded BRCT", int((graded & brct).sum()), 10)
 
     print("\n[2] Mechanism-consistency by population")
@@ -65,8 +65,8 @@ def main():
             # in complexes (docs/audit/COMAVI_v11_evidence_resolution.csv):
             # interaction 27.0 + 3.0 = 30.0/46, all 34.0 + 3.0 = 37.0/56.
             # Previous pins 0.6071 and 0.5870.
-            ("all gradeable n=56", graded, 0.6607),
-            ("interaction n=46", graded & ~brct, 0.6522),
+            ("all gradeable n=54", graded, 0.6852),
+            ("interaction n=44", graded & ~brct, 0.6818),
             ("BRCT core/fold n=10", graded & brct, 0.7000)]:
         s = df.loc[mask, "mech_consistency_t25"].map(GMAP)
         check(label, round(float(s.mean()), 4), want)
@@ -91,22 +91,22 @@ def main():
     check("all-row structural agreement",
           (sum(v[0] for v in t_all.values()),
            sum(v[1] for v in t_all.values())),
-          (89, 126))
-    check("primary 56-variant structural agreement",
+          (87, 122))
+    check("primary 54-variant structural agreement",
           (sum(v[0] for v in t_primary.values()),
            sum(v[1] for v in t_primary.values())),
-          (89, 125))
+          (87, 121))
     check("interaction-only structural agreement",
           (sum(v[0] for v in t_int.values()),
            sum(v[1] for v in t_int.values())),
-          (82, 115))   # v11 joint complex-amount row: 79/113 -> 82/115; BRCT 7/10 unchanged
+          (80, 111))   # v14.0: 87/121 minus BRCT 7/10 = 80/111
 
     expected_primary_axes = {
         "monomer": (19, 26),
-        "fold": (17, 22),
-        "binding": (19, 25),
+        "fold": (17, 21),
+        "binding": (18, 24),
         "assembled_either": (4, 6),
-        "tier": (30, 46),
+        "tier": (29, 44),
     }
 
     for axis, expected in expected_primary_axes.items():

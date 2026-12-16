@@ -332,5 +332,47 @@ class TestMonomerAndFeatures(unittest.TestCase):
             self.assertEqual(v9_eval, plddt >= 50.0)
 
 
+    def test_parse_buildmodel_average_fxout_real_foldx51_no_pdb_suffix(self) -> None:
+        """Regression test for FoldX 5.1 Average_*.fxout rows lacking a .pdb suffix."""
+        from comavi.monomer.pipeline import _parse_buildmodel_average_fxout
+
+        # Real FoldX 5.1 row: validation/zn_pilot/af3_outputs/foldx_work/arm2a/ZNF292_A_F4G/strip/Average_znf292_stripped_apo_Repair.fxout
+        real_foldx51_fxout = (
+            "FoldX 5.1 (2011)\n"
+            "by the FoldX Consortium \n"
+            "Jesper Borg, Frederic Rousseau, Joost Schymkowitz,\n"
+            "Luis Serrano and Francois Stricher\n"
+            "------------------------------------------------------\n"
+            "\n"
+            "PDB file analysed: batch\n"
+            "Output type: BuildModel\n"
+            "Pdb\tSD\ttotal energy\tBackbone Hbond\tSidechain Hbond\tVan der Waals\n"
+            "znf292_stripped_apo_Repair_1\t0.0157476\t2.61849\t0.0680823\t0.0456917\t1.75101\n"
+        )
+        legacy_pdb_fxout = (
+            "Pdb\tSD\ttotal energy\n"
+            "monomer_Repair_1.pdb\t0.125\t1.842\n"
+        )
+        header_only_fxout = "Pdb\tSD\ttotal energy\n"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            p_real = root / "Average_znf292_stripped_apo_Repair.fxout"
+            p_real.write_text(real_foldx51_fxout, encoding="utf-8")
+            parsed = _parse_buildmodel_average_fxout(p_real)
+            self.assertIsNotNone(parsed)
+            total, sd = parsed
+            self.assertAlmostEqual(total, 2.61849, places=5)
+            self.assertAlmostEqual(sd, 0.0157476, places=7)
+
+            p_legacy = root / "Average_legacy.fxout"
+            p_legacy.write_text(legacy_pdb_fxout, encoding="utf-8")
+            self.assertEqual(_parse_buildmodel_average_fxout(p_legacy), (1.842, 0.125))
+
+            p_empty = root / "Average_empty.fxout"
+            p_empty.write_text(header_only_fxout, encoding="utf-8")
+            self.assertIsNone(_parse_buildmodel_average_fxout(p_empty))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -60,8 +60,11 @@ def _cell(v) -> str:
     """Dtype-insensitive scalar rendering, so float 1.0 == int 1 == '1'."""
     if v is None:
         return ""
-    if isinstance(v, float) and np.isnan(v):
-        return ""
+    try:
+        if pd.isna(v):
+            return ""
+    except (TypeError, ValueError):
+        pass
     if isinstance(v, (int, float, np.integer, np.floating)):
         return f"{float(v):.9g}"
     s = str(v).strip()

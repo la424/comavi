@@ -101,15 +101,15 @@ def panel_a_data():
     mc, sa, sp, am = (u["MC_n56"], u["SA_foldx_matched_n79"], u["nondisruptive_specificity_n27"],
                       u["AM39_max_abs_ddg_auroc"])
     rows = [
-        ("Mechanism\nscore\n(n = 56)", mc["foldx51"]["value"], mc["foldx51"]["ci95_cluster"],
+        ("Mechanism\nscore\n(n = %d)" % mc["n"], mc["foldx51"]["value"], mc["foldx51"]["ci95_cluster"],
          mc["mit_uniform2x"]["value"], mc["mit_uniform2x"]["ci95_cluster"], mc["paired_permutation_p"]),
-        ("Direction\nagree.\n(n = 79)", sa["foldx51"]["value"], sa["foldx51"]["ci95_exact"],
+        ("Direction\nagree.\n(n = %d)" % sa["n_axes"], sa["foldx51"]["value"], sa["foldx51"]["ci95_exact"],
          sa["mit_uniform2x"]["value"], sa["mit_uniform2x"]["ci95_exact"], sa["paired_permutation_p"]),
-        ("Specificity\n(n = 27)", sp["foldx51"]["value"], sp["foldx51"]["ci95_exact"],
+        ("Specificity\n(n = %d)" % sp["n"], sp["foldx51"]["value"], sp["foldx51"]["ci95_exact"],
          sp["mit_uniform2x"]["value"], sp["mit_uniform2x"]["ci95_exact"], sp["paired_permutation_p"]),
-        ("Pathogenicity\nmax |ΔΔG|\n(n = 39)", am["foldx51"]["value"], am["foldx51"]["ci95_cluster"],
+        ("Pathogenicity\nmax |ΔΔG|\n(n = %d)" % am["n"], am["foldx51"]["value"], am["foldx51"]["ci95_cluster"],
          am["mit_uniform2x"]["value"], am["mit_uniform2x"]["ci95_cluster"], am["paired_permutation_p"]),
-        ("Complex\npriority\n(n = 46)", a24["FoldX_ISDS_v1"]["p46"]["auroc"], a24["FoldX_ISDS_v1"]["p46"]["ci95"],
+        ("Complex\npriority\n(n = %d)" % a24["FoldX_ISDS_v1"]["p46"]["n"], a24["FoldX_ISDS_v1"]["p46"]["auroc"], a24["FoldX_ISDS_v1"]["p46"]["ci95"],
          a24["V2-Primary"]["p46"]["auroc"], a24["V2-Primary"]["p46"]["ci95"], a24["V2-Primary"]["p46"]["perm_p_vs_foldx"]),
     ]
     ben = u["benign_specificity"]["n14_ledger"]
@@ -129,19 +129,20 @@ def panel_b_data():
     m = p46.merge(df[["system", "variant", "isds_v2"]], on=["system", "variant"], how="left")
     y = m.structural_ground_truth.astype(int).to_numpy()
     ref = a24["V2-Primary"]
-    assert len(m) == 46 and y.sum() == 21 and m.isds_v2.notna().all()
-    assert round(roc_auc_score(y, m.isds_v2), 4) == ref["p46"]["auroc"], "ISDS-v2 P46 AUROC does not reproduce"
+    assert len(m) == ref["p46"]["n"] and y.sum() == ref["p46"]["n_pos"] and m.isds_v2.notna().all()
+    assert round(roc_auc_score(y, m.isds_v2), 4) == ref["p46"]["auroc"], "ISDS-v2 P44 AUROC does not reproduce"
     assert round(roc_auc_score(y, m.isds_v1), 4) == a24["FoldX_ISDS_v1"]["p46"]["auroc"]
     assert round(spearmanr(m.isds_v2, m.isds_v1)[0], 4) == ref["p46"]["spearman_rho_vs_foldx"]
-    k = df[(df.system == "mlh1_pms2") & (df.variant == "K618E")].iloc[0]
-    assert round(float(k.isds_v2), 4) == ref["benign"]["max_score"] == ref["benign"]["mlh1_k618e_score"]
-    kin = m[(m.system == "mlh1_pms2") & (m.variant == "K618E")]
-    k618 = (float(kin.isds_v1.iloc[0]) if len(kin) else float(df[(df.system == "mlh1_pms2") & (df.variant == "K618E")].isds_v1.iloc[0]),
-            float(k.isds_v2), len(kin) == 1)
+    top_b = ref["benign"]["top3_benign"][0]
+    k = df[(df.system == top_b["system"]) & (df.variant == top_b["variant"])].iloc[0]
+    assert round(float(k.isds_v2), 4) == ref["benign"]["max_score"]
+    kin = m[(m.system == top_b["system"]) & (m.variant == top_b["variant"])]
+    top_ben = (float(kin.isds_v1.iloc[0]) if len(kin) else float(k.isds_v1),
+               float(k.isds_v2), len(kin) == 1, "%s %s" % (top_b["gene"].upper(), top_b["variant"]))
     stats = dict(rho=ref["p46"]["spearman_rho_vs_foldx"], auc_v2=ref["p46"]["auroc"],
                  auc_v1=a24["FoldX_ISDS_v1"]["p46"]["auroc"], p=ref["p46"]["perm_p_vs_foldx"],
                  n_ben=ref["benign"]["n_tier_bearing"], ben_ge=ref["benign"]["count_ge_0p65"])
-    return m, y, k618, stats
+    return m, y, top_ben, stats
 
 
 def panel_c_data():
@@ -199,17 +200,17 @@ def draw_a(ax, rows, benign):
             bbox=dict(boxstyle="round,pad=0.3", facecolor="#F2F3F4", edgecolor=SLATE, linewidth=0.6))
 
 
-def draw_b(ax, m, y, k618, st):
+def draw_b(ax, m, y, top_ben, st):
     ax.plot([0, 1], [0, 1], ls=(0, (4, 2)), color=CHARCOAL, lw=0.8, zorder=1)
     ax.axhline(0.65, ls=(0, (1, 1.5)), color=SLATE, lw=0.9, zorder=1)
     neg, pos = m[y == 0], m[y == 1]
     ax.scatter(neg.isds_v1, neg.isds_v2, s=16, facecolors="white", edgecolors=INDIGO, linewidths=0.9, zorder=3)
     ax.scatter(pos.isds_v1, pos.isds_v2, s=16, color=VERMILION, edgecolors="none", zorder=4)
-    kx, ky, in_p46 = k618
-    if not in_p46:
+    kx, ky, in_p44, blab = top_ben
+    if not in_p44:
         ax.scatter([kx], [ky], s=16, facecolors="white", edgecolors=INDIGO, linewidths=0.9, zorder=3)
     ax.scatter([kx], [ky], s=48, facecolors="none", edgecolors=CHARCOAL, linewidths=0.8, zorder=5)
-    ax.annotate("MLH1 K618E (%.3f)" % ky, xy=(kx, ky), xytext=(0.985, 0.415), fontsize=8,
+    ax.annotate("%s (%.3f)" % (blab, ky), xy=(kx, ky), xytext=(0.985, 0.415), fontsize=8,
                 color=CHARCOAL, ha="right", va="center",
                 arrowprops=dict(arrowstyle="-", color=CHARCOAL, lw=0.6, shrinkA=1, shrinkB=3))
     ax.set_xlim(0, 1)

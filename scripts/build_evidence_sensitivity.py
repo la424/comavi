@@ -171,7 +171,9 @@ def build(digits=4):
     # strategy's grade; the contributions add up to the margin times 56. The
     # leave-one-system-out margin re-selects the strongest constant without the
     # system, as the views above do.
-    j0 = labels.index("No structural effect detected")
+    full = out["views"]["full_benchmark"]
+    best_label = full["strongest_constant_labels"][0]
+    j0 = labels.index(best_label)
     allidx = np.arange(len(g))
     by_system = {}
     for s in pd.unique(systems):
@@ -180,16 +182,15 @@ def build(digits=4):
         lo = stats(keep, silent, labels, m, comavi)
         by_system[s] = {
             "variants": int(sel.sum()), "non_disruptive": int(silent[sel].sum()),
-            "contribution_vs_calling_nothing": R((comavi[sel] - m[sel, j0]).sum()),
+            "contribution_vs_strongest_constant": R((comavi[sel] - m[sel, j0]).sum()),
             "margin_without_system": R(lo["margin"]),
             "strongest_constant_without_system": lo["best_labels"][0],
         }
     out["by_system"] = dict(sorted(by_system.items(),
-                                   key=lambda kv: kv[1]["contribution_vs_calling_nothing"]))
-    total = sum(v["contribution_vs_calling_nothing"] for v in by_system.values())
-    full = out["views"]["full_benchmark"]
+                                   key=lambda kv: kv[1]["contribution_vs_strongest_constant"]))
+    total = sum(v["contribution_vs_strongest_constant"] for v in by_system.values())
     assert abs(total / len(g) - full["margin"]) < 1e-3, (total, full["margin"])
-    assert full["n"] == 56 and full["non_disruptive"] == 27, full
+    assert full["n"] == 54 and full["non_disruptive"] == 23, full
     stress = json.loads((REPO / "reference_outputs" / "stress_tests"
                          / "COMAVI_stress_verified_statistics.json").read_text())
     ref = [round(float(x), 4) for x in stress["system_cluster_ci95"]["mc"]["full_precision"]]

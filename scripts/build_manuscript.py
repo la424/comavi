@@ -33,12 +33,15 @@ import sys
 import tempfile
 
 import pandas as pd
-from docx import Document
-from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.oxml import parse_xml
-from docx.oxml.ns import nsdecls, qn
-from docx.shared import Inches, Pt
+try:
+    from docx import Document
+    from docx.enum.table import WD_TABLE_ALIGNMENT
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import nsdecls, qn
+    from docx.shared import Inches, Pt
+except ImportError:  # allow parse_source / number_citations without python-docx
+    Document = WD_TABLE_ALIGNMENT = WD_ALIGN_PARAGRAPH = parse_xml = nsdecls = qn = Inches = Pt = None
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 MS = REPO / "docs" / "manuscript"

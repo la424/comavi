@@ -29,3 +29,28 @@ Wu / Jaiswal 2009,wu2009
 Zhao & Vogt 2008 PNAS,zhao2008
 gnomAD (rs3730089),karczewski2020
 gnomAD; ClinVar BA1,karczewski2020
+Bonaventura & Riggs 1968 JBC 243:980 (doi:10.1016/s0021-9258(18)93612-4),bonaventura1968
+Brzovic et al. 2001 JBC 276:41399 (doi:10.1074/jbc.M106551200); Roehm & Berg 1997 Biochemistry 36:10240 (doi:10.1021/bi970863d; PMID 9254622),brzovic2001;roehm1997
+"Clark et al. 2022 Am J Hum Genet 109:1153 (doi:10.1016/j.ajhg.2022.05.004; PMID 35659930; PMC9247830), mammalian two-hybrid",clark2022
+"ClinVar VCV000036691 (Benign, expert panel; retrieved 2026-11-10, checked 2026-12-16); gnomAD BA1",landrum2018;karczewski2020
+"ClinVar VCV000041632 (InSiGHT expert-panel Benign; retrieved 2026-11-10, checked 2026-12-16); rs63750447 AF ~8.9% EAS",thompson2014;landrum2018
+"ClinVar VCV000135039 (Benign, expert panel; retrieved 2026-11-10, checked 2026-12-16); gnomAD rs3730089",landrum2018;karczewski2020
+"De Bosscher, Hill & Nicolas 2004 Biochem J 379:209 (doi:10.1042/BJ20031886; PMID 14715079; PMC1224058), co-IP",debosscher2004
+Eaton & Hofrichter 1990 Adv Protein Chem 40:63 (doi:10.1016/s0065-3233(08)60287-9),eaton1990
+"Frazier et al. 2008 Pediatr Cardiol 29:846 (doi:10.1007/s00246-007-9177-9; PMID 18175163); ClinVar VCV000012421 (Benign/Likely benign; retrieved 2026-11-10, checked 2026-12-16)",frazier2008;landrum2018
+Kiger et al. 1998 Biochemistry 37:4336 (doi:10.1021/bi970868a; PMID 9521754); Kwiatkowski et al. 1998 Biochemistry 37:4325 (doi:10.1021/bi970866q; PMID 9521753),kiger1998;kwiatkowski1998
+Kosinski et al. 2010 Hum Mutat 31:975 (doi:10.1002/humu.21301),kosinski2010
+Lanauze et al. 2021 Mol Cancer Res 19:823 (doi:10.1158/1541-7786.mcr-20-0721); Lindsay et al. 2025 J Allergy Clin Immunol 155:107 (doi:10.1016/j.jaci.2024.08.024),lanauze2021;lindsay2025
+"Larsen-Ledet, Panfilova & Stein 2025 PLOS Genet 21(4):e1011681 (doi:10.1371/journal.pgen.1011681; MaveDB urn:mavedb:00001218-a); Kosinski et al. 2010 Hum Mutat 31:975 (doi:10.1002/humu.21301)",larsenledet2025;kosinski2010
+Lindhout et al. 2002 Biochemistry 41:7267 (doi:10.1021/bi020100c),
+Mandelker et al. 2009 PNAS 106:16996 (doi:10.1073/pnas.0908444106),mandelker2009
+Miled et al. 2007 Science 317:239 (doi:10.1126/science.1135394); Zhao & Vogt 2008 PNAS 105:2652 (doi:10.1073/pnas.0712169105),zhao2008
+Miled et al. 2007 Science 317:239 (doi:10.1126/science.1135394; PMID 17626883); Zhao & Vogt 2008 PNAS 105:2652 (doi:10.1073/pnas.0712169105),zhao2008
+Ohh et al. 2000 Nat Cell Biol 2:423 (doi:10.1038/35017054; PMID 10878807),ohh2000
+Ollila et al. 2008 Hum Mutat 29:1355 (doi:10.1002/humu.20893; PMID 18951462); Ollila et al. 2006 Gastroenterology 131:1408 (doi:10.1053/j.gastro.2006.08.044; PMID 17101317),ollila2006;ollila2008
+"Pechtl et al. 2011 JBC 286:11082 (doi:10.1074/jbc.M110.211839; PMID 21270465), SPR",pechtl2011
+"Rowling, Cook & Itzhaki 2010 JBC 285:20080 (doi:10.1074/jbc.M109.088922; PMID 20378548; PMC2888420), Table S1",rowling2010
+"Starita et al. 2015 Genetics 200:413 (doi:10.1534/genetics.115.175802; PMID 25823446; PMC4492368), Y2H interaction panel",starita2015
+"Stebbins, Kaelin & Pavletich 1999 Science 284:455 (doi:10.1126/science.284.5413.455); Ohh et al. 1999 J Clin Invest 104:1583 (doi:10.1172/JCI8161)",stebbins1999
+"Tischer, Moon-Tasson & Auton 2025 J Thromb Haemost 23(4):1215 (doi:10.1016/j.jtha.2024.12.026; PMID 39756657); CD/DSC + SPR + shear-flow",tischer2025
+Wu et al. 2009 PNAS 106:20258 (doi:10.1073/pnas.0902369106); Jaiswal et al. 2009 Cancer Cell 16:463 (doi:10.1016/j.ccr.2009.10.016),wu2009;jaiswal2009

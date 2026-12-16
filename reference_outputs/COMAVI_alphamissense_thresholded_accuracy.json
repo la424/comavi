@@ -2,33 +2,26 @@
  "ground_truth": "curated clinical annotation (phenotype); gain-of-function counted as pathogenic",
  "note": "Clinical ground truth, not the structural ground truth used for COMAVI's mechanism metrics. Unaffected by the v7.6 ledger correction, which changed structural labels only.",
  "population": {
-  "with_am_class": 39,
-  "clinically_pathogenic": 28,
-  "clinically_benign": 11,
+  "with_am_class": 37,
+  "clinically_pathogenic": 27,
+  "clinically_benign": 10,
   "am_class_counts": {
-   "likely_pathogenic": 25,
+   "likely_pathogenic": 23,
    "likely_benign": 11,
    "ambiguous": 3
   }
  },
  "confident_calls": {
-  "n": 36,
-  "correct": 31,
-  "cell": "31/36",
-  "accuracy": 0.861,
+  "n": 34,
+  "correct": 30,
+  "cell": "30/34",
+  "accuracy": 0.882,
   "errors": [
    {
     "gene": "MLH1",
     "variant": "V384D",
     "am_class": "likely_pathogenic",
     "am_pathogenicity": 0.998,
-    "clinical_annotation": "benign"
-   },
-   {
-    "gene": "MLH1",
-    "variant": "K618E",
-    "am_class": "likely_pathogenic",
-    "am_pathogenicity": 0.649,
     "clinical_annotation": "benign"
    },
    {
@@ -55,10 +48,10 @@
   ]
  },
  "thresholded_all": {
-  "n": 39,
-  "correct": 33,
-  "cell": "33/39",
-  "accuracy": 0.846,
+  "n": 37,
+  "correct": 32,
+  "cell": "32/37",
+  "accuracy": 0.865,
   "threshold": 0.5,
   "ambiguous_resolved": [
    {

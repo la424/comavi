@@ -17,6 +17,8 @@ FoldX 5.1 benchmark (ISDS-v1)
                           without importing any generator
   ledger_token_basis      scripts/verify_ledger_token_basis.py: every curated expectation agrees with
                           its written evidence basis
+  citation_provenance     scripts/check_citation_provenance.py --check: every evidence-ledger citation
+                          resolves against reference_outputs/citation_registry.csv
   tier_construction       scripts/verify_tier_construction.py, and its committed JSON must not drift
   denominators            scripts/verify_denominators.py
   frozen_v7_boundary      scripts/verify_frozen_v7_boundary.py: protected Paper 1 inputs, scorer and
@@ -127,7 +129,7 @@ def _s4_builds() -> tuple[bool, str]:
         )
         if proc.returncode != 0 or not out.is_file():
             return False, (proc.stderr.strip().splitlines() or ["builder failed"])[-1][:160]
-        # the built document must carry Tables A-G in order and every pinned value it is built from
+        # the built document must carry Tables A-H in order and every pinned value it is built from
         paras = [re.sub(r"<[^>]+>", "", x) for x in
                  zipfile.ZipFile(out).read("word/document.xml").decode("utf-8").split("</w:p>")]
         text = "\n".join(paras)
@@ -135,12 +137,12 @@ def _s4_builds() -> tuple[bool, str]:
         pins = re.findall(r'^(?:THERMOMPNN|STABDDG)_\w*(?:COMMIT|SHA256) = "([0-9a-f]+)"', sdg, re.M)
         dois = re.findall(r"10\.5281/zenodo\.\d+", (REPO / "README.md").read_text(encoding="utf-8"))
         caps = [m.group(1) for m in (re.match(r"Table ([A-Z])\. ", x) for x in paras) if m]
-        missing = [v for v in pins + sorted(set(dois)) + ["Operating-point cutoff sweep", "Pinned model checkpoints"]
+        missing = [v for v in pins + sorted(set(dois)) + ["Operating-point cutoff sweep", "Pinned model checkpoints", "Thermodynamic antisymmetry audit"]
                    if v not in text]
-        if caps != list("ABCDEFG") or len(pins) != 5 or len(set(dois)) < 2 or missing:
+        if caps != list("ABCDEFGH") or len(pins) != 5 or len(set(dois)) < 2 or missing:
             return False, f"S4_Text.docx content check failed: tables {caps}, {len(pins)} pins, missing {missing[:3]}"
         return True, (f"built S4_Text.docx ({out.stat().st_size} bytes, sha256 "
-                      f"{hashlib.sha256(out.read_bytes()).hexdigest()[:12]}; Tables A-G, {len(pins)} pins, "
+                      f"{hashlib.sha256(out.read_bytes()).hexdigest()[:12]}; Tables A-H, {len(pins)} pins, "
                       f"{len(set(dois))} DOIs)")
 
 
@@ -157,6 +159,11 @@ CHECKS: list[Check] = [
           _cmd("verification/rederive_headlines_v11.py", must_contain="PASS")),
     Check("ledger_token_basis", "FoldX 5.1 benchmark (ISDS-v1)",
           _cmd("scripts/verify_ledger_token_basis.py", must_contain="PASS")),
+    Check("citation_provenance", "FoldX 5.1 benchmark (ISDS-v1)",
+          _cmd("scripts/check_citation_provenance.py", "--check",
+               "--ledger", "reference_outputs/COMAVI_evidence_ledger.csv",
+               "--registry", "reference_outputs/citation_registry.csv",
+               must_contain="PASS")),
     Check("tier_construction", "FoldX 5.1 benchmark (ISDS-v1)",
           _no_drift(_cmd("scripts/verify_tier_construction.py"), "reference_outputs/COMAVI_tier_construction.json")),
     Check("denominators", "FoldX 5.1 benchmark (ISDS-v1)",

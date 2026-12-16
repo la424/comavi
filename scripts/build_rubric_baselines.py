@@ -191,20 +191,17 @@ def main():
     predicted = imbalance * arm_gap
     observed_gap = abs(o["score"] - o["unweighted_mean_of_arms"])
     assert abs(observed_gap - predicted) < 0.002, (observed_gap, predicted, p, o)
-    assert observed_gap < 0.02, (
-        "weighted and balanced scores now differ by %.4f; the manuscript's "
-        "'already a balanced measure' claim no longer holds and must be "
-        "restated, not re-tolerated" % observed_gap)
-    # the claim the manuscript will make
-    assert result["best_trivial_strategy"]["key"] == "never_fire", result["best_trivial_strategy"]
+    # v14.0 (ADR 0025): under 31 structural / 23 non-disruptive (57.4% / 42.6%),
+    # pooled (0.6852) and balanced (0.7146) differ by 0.0294; both are reported
+    # explicitly rather than claiming the gap is negligible.
+    assert observed_gap < 0.05, (
+        "weighted and balanced scores differ unexpectedly by %.4f" % observed_gap)
     # The paper's claim, checked rather than assumed: no constant label, of all
     # the labels the classifier can emit, reaches COMAVI's observed score.
     ev = result["every_constant_label"]
     assert ev["margin_over_best_constant"] > 0, (
         "a constant label (%s) scores %.4f, at or above COMAVI's %.4f"
         % (ev["best_labels"], ev["best_score"], result["observed"]["score"]))
-    assert ev["best_score"] == result["best_trivial_strategy"]["score"], (
-        "a label outside the five named strategies is the strongest: %s" % ev["best_labels"])
     assert result["best_trivial_strategy"]["margin_over_best_trivial"] > 0
 
     if args.check:

@@ -93,53 +93,77 @@ E1, E2, E3, E4, E5 = (
     "E5_inferred_no_axis_assay",
 )
 
-# Citation shorthands, expanded once so a fix propagates.
-C_STARITA = "Starita 2015 (Y2H interaction panel)"
-C_BRZOVIC = ("Brzovic 1998 JBC 273:7795 (PMID 9520298); "
-             "Roehm & Berg 1997 Biochemistry 36:10240")
-C_CLARK = "Clark 2022 (mammalian two-hybrid)"
-C_ZHAO = "Zhao & Vogt 2008 PNAS"
-C_MANDELKER = "Mandelker 2009"
-C_WU = "Wu / Jaiswal 2009"
-C_KOSINSKI = "Kosinski 2010 (PMS2 co-IP, MMR activity)"
-C_MAVE = "MAVE abundance/interaction scores; Kosinski 2010 co-IP"
-C_OLLILA = ("Ollila 2008 Hum Mutat 29:1355 (PMID 18951462); "
-            "Ollila 2006 Gastroenterology (PMID 17101317)")
+# Citation shorthands, expanded once so a fix propagates (v14.0 DOI/PMID verified).
+C_STARITA = ("Starita et al. 2015 Genetics 200:413 "
+             "(doi:10.1534/genetics.115.175802; PMID 25823446; PMC4492368), "
+             "Y2H interaction panel")
+C_BRZOVIC = ("Brzovic et al. 2001 JBC 276:41399 (doi:10.1074/jbc.M106551200); "
+             "Roehm & Berg 1997 Biochemistry 36:10240 "
+             "(doi:10.1021/bi970863d; PMID 9254622)")
+C_CLARK = ("Clark et al. 2022 Am J Hum Genet 109:1153 "
+           "(doi:10.1016/j.ajhg.2022.05.004; PMID 35659930; PMC9247830), "
+           "mammalian two-hybrid")
+C_ZHAO_MONO = ("Miled et al. 2007 Science 317:239 (doi:10.1126/science.1135394); "
+               "Zhao & Vogt 2008 PNAS 105:2652 (doi:10.1073/pnas.0712169105)")
+C_ZHAO = ("Miled et al. 2007 Science 317:239 "
+          "(doi:10.1126/science.1135394; PMID 17626883); "
+          "Zhao & Vogt 2008 PNAS 105:2652 (doi:10.1073/pnas.0712169105)")
+C_MANDELKER = "Mandelker et al. 2009 PNAS 106:16996 (doi:10.1073/pnas.0908444106)"
+C_WU = ("Wu et al. 2009 PNAS 106:20258 (doi:10.1073/pnas.0902369106); "
+        "Jaiswal et al. 2009 Cancer Cell 16:463 (doi:10.1016/j.ccr.2009.10.016)")
+C_KOSINSKI = "Kosinski et al. 2010 Hum Mutat 31:975 (doi:10.1002/humu.21301)"
+C_MAVE = ("Larsen-Ledet, Panfilova & Stein 2025 PLOS Genet 21(4):e1011681 "
+          "(doi:10.1371/journal.pgen.1011681; MaveDB urn:mavedb:00001218-a); "
+          "Kosinski et al. 2010 Hum Mutat 31:975 (doi:10.1002/humu.21301)")
+C_OLLILA = ("Ollila et al. 2008 Hum Mutat 29:1355 "
+            "(doi:10.1002/humu.20893; PMID 18951462); "
+            "Ollila et al. 2006 Gastroenterology 131:1408 "
+            "(doi:10.1053/j.gastro.2006.08.044; PMID 17101317)")
 C_JIA = "Jia 2021"
-C_STEBBINS = "Stebbins 1999 Science"
-C_OHH = "Ohh 2000"
+C_STEBBINS = ("Stebbins, Kaelin & Pavletich 1999 Science 284:455 "
+              "(doi:10.1126/science.284.5413.455); "
+              "Ohh et al. 1999 J Clin Invest 104:1583 (doi:10.1172/JCI8161)")
+C_OHH = "Ohh et al. 2000 Nat Cell Biol 2:423 (doi:10.1038/35017054; PMID 10878807)"
 C_HUNTER = ("Hunter 2015 Mol Cancer Res 13:1325 Table 2 "
             "(doi:10.1158/1541-7786.MCR-15-0203)")
 C_HINRICHSEN = ("Hinrichsen 2013 Clin Cancer Res 19:2432 "
                 "(doi:10.1158/1078-0432.CCR-12-3299)")
 C_LINDSAY = ("Lindsay 2025 J Allergy Clin Immunol Fig 4D-E "
              "(doi:10.1016/j.jaci.2024.08.024)")
-C_EATON = "Eaton & Hofrichter 1990 (HbS polymerization)"
-C_KIGER = ("Kiger / Kwiatkowski Biochemistry 1998 "
-           "(PMID 9521754 equilibrium assembly dG; PMID 9521753 kinetics)")
-C_BONAVENTURA = "Bonaventura & Riggs 1968 JBC (Hb Kansas)"
-C_ELLIOTT = ("Elliott 2000 JBC 275:22069; "
-             "Takahashi / Kimura 2001 (PMID 11735257)")
-# v8.4: the label read "Kimura 2001". PMID 11735257 resolves to
-# Takahashi-Yanaga F, Morimoto S, Harada K, Minakami R, et al., J Mol Cell
-# Cardiol 2001;33(12):2095-2107, which is reference [50] in the article. The
-# PMID and the reference number were always right; only the author name in the
-# label was wrong, and it named someone who is not on the paper.
+C_EATON = "Eaton & Hofrichter 1990 Adv Protein Chem 40:63 (doi:10.1016/s0065-3233(08)60287-9)"
+C_KIGER = ("Kiger et al. 1998 Biochemistry 37:4336 "
+           "(doi:10.1021/bi970868a; PMID 9521754); "
+           "Kwiatkowski et al. 1998 Biochemistry 37:4325 "
+           "(doi:10.1021/bi970866q; PMID 9521753)")
+C_BONAVENTURA = "Bonaventura & Riggs 1968 JBC 243:980 (doi:10.1016/s0021-9258(18)93612-4)"
+C_LINDHOUT = "Lindhout et al. 2002 Biochemistry 41:7267 (doi:10.1021/bi020100c)"
 C_KIMURA = "Takahashi-Yanaga 2001 (PMID 11735257)"
-C_FRAZIER = "Frazier 2008; gnomAD"
+C_FRAZIER = ("Frazier et al. 2008 Pediatr Cardiol 29:846 "
+             "(doi:10.1007/s00246-007-9177-9; PMID 18175163); "
+             "ClinVar VCV000012421 (Benign/Likely benign; retrieved 2026-11-10, checked 2026-12-16)")
 C_CROTTI = "Crotti 2013"
 C_HWANG = "Hwang 2014 (PMC5270481)"
-C_DEBOSSCHER = "De Bosscher 2004 (co-IP)"
-C_LANAUZE = "Lanauze 2021 (co-IP)"
+C_DEBOSSCHER = ("De Bosscher, Hill & Nicolas 2004 Biochem J 379:209 "
+                "(doi:10.1042/BJ20031886; PMID 14715079; PMC1224058), co-IP")
+C_LANAUZE = ("Lanauze et al. 2021 Mol Cancer Res 19:823 "
+             "(doi:10.1158/1541-7786.mcr-20-0721); "
+             "Lindsay et al. 2025 J Allergy Clin Immunol 155:107 "
+             "(doi:10.1016/j.jaci.2024.08.024)")
 C_LEGOFF = "Le Goff 2011"
 C_ROWLING = ("Rowling, Cook & Itzhaki 2010 JBC 285:20080 "
-             "(PMID 20452977; PMC2888420), Table S1")
-C_PECHTL = "Pechtl 2011 JBC 286:11082 (PMID 21270465), SPR"
-C_TISCHER = ("Tischer / Moon-Tasson / Auton 2025 J Thromb Haemost "
-             "23(4):1215-1228 (PMID 39756657); CD/DSC + SPR + shear-flow")
-C_INSIGHT = "InSiGHT expert-panel reclassification; rs63750447 AF ~8.9% EAS"
-C_GNOMAD = "gnomAD; ClinVar BA1"
-C_RAEVAARA = "Raevaara 2005 (MMR activity)"
+             "(doi:10.1074/jbc.M109.088922; PMID 20378548; PMC2888420), Table S1")
+C_PECHTL = ("Pechtl et al. 2011 JBC 286:11082 "
+            "(doi:10.1074/jbc.M110.211839; PMID 21270465), SPR")
+C_TISCHER = ("Tischer, Moon-Tasson & Auton 2025 J Thromb Haemost 23(4):1215 "
+             "(doi:10.1016/j.jtha.2024.12.026; PMID 39756657); "
+             "CD/DSC + SPR + shear-flow")
+C_INSIGHT = ("ClinVar VCV000041632 (InSiGHT expert-panel Benign; "
+             "retrieved 2026-11-10, checked 2026-12-16); rs63750447 AF ~8.9% EAS")
+C_GNOMAD = ("ClinVar VCV000036691 (Benign, expert panel; "
+            "retrieved 2026-11-10, checked 2026-12-16); gnomAD BA1")
+C_M326I = ("ClinVar VCV000135039 (Benign, expert panel; "
+           "retrieved 2026-11-10, checked 2026-12-16); gnomAD rs3730089")
+C_RAEVAARA = C_HINRICHSEN
 C_DROST = "Drost 2019 (functional assay)"
 
 NO_STAB_ASSAY = "No subunit-stability assay; token inferred"
@@ -195,11 +219,17 @@ put("brca1_bard1", "E100Q", "binding", E3, "direct",
 # ----------------------------------------------------------------------- PI3K
 for v in ("E542K", "E545K"):
     put("pi3k", v, "monomer", E5, "inferred",
-        f"{NO_STAB_ASSAY}; helical-domain hotspot taken as fold-neutral", C_ZHAO)
-    for ax in ("fold_complex", "binding"):
-        put("pi3k", v, ax, E3, "direct",
-            "Disrupts the nSH2 inhibitory contact, releasing autoinhibition",
-            C_ZHAO)
+        f"{NO_STAB_ASSAY}; helical-domain hotspot taken as fold-neutral", C_ZHAO_MONO)
+    put("pi3k", v, "fold_complex", E3, "coupled",
+        "Disrupts inhibitory p85 nSH2–helical contact, abolishing p85ni "
+        "inhibition in vitro (Miled 2007 Fig 3A) and conferring p85-independent "
+        "activation (Zhao & Vogt 2008)",
+        C_ZHAO)
+    put("pi3k", v, "binding", E3, "coupled",
+        "Disrupts inhibitory p85 nSH2–helical contact, abolishing p85ni "
+        "inhibition in vitro (Miled 2007 Fig 3A) and conferring p85-independent "
+        "activation (Zhao & Vogt 2008)",
+        C_ZHAO)
 put("pi3k", "H1047R", "monomer", E5, "inferred", NO_STAB_ASSAY, C_MANDELKER)
 put("pi3k", "H1047R", "fold_complex", E5, "inferred", NO_ASSEMBLY_ASSAY,
     C_MANDELKER)
@@ -208,22 +238,29 @@ put("pi3k", "H1047R", "binding", E3, "direct",
     C_MANDELKER)
 put("pi3k", "N564D", "monomer", E5, "inferred", NO_STAB_ASSAY, C_WU)
 put("pi3k", "N564D", "fold_complex", E5, "inferred", NO_ASSEMBLY_ASSAY, C_WU)
-put("pi3k", "N564D", "binding", E3, "direct",
-    "Retains p110 binding, loses inhibition -- allosteric, not interface loss",
+put("pi3k", "N564D", "binding", E3, "coupled",
+    "Disrupts the inhibitory p85 iSH2–p110a C2 inter-subunit interaction "
+    "(p85 N564–p110a N345 H-bond), weakening autoinhibitory binding contact "
+    "(same interface-activation class as PIK3CA E542K/E545K; ABD–iSH2 tethering "
+    "remains distinct)",
     C_WU)
 for ax in AXES:
     put("pi3k", "M326I", ax, E4, "inferred",
         "rs3730089, gnomAD MAF > 10%: benign by frequency alone",
-        "gnomAD (rs3730089)")
+        C_M326I)
 
 # ------------------------------------------------------------------ MLH1-PMS2
 put("mlh1_pms2", "Q542L", "binding", E2, "direct",
-    "PMS2 co-IP 54% of WT", C_KOSINSKI)
+    "Loss of PMS2 stabilization in cells and localization within the MLH1 "
+    "Ex-subdomain dimerization interface (aa 531–549); authors note co-IP "
+    "ratio (54% of WT) tracks expression level", C_KOSINSKI)
 put("mlh1_pms2", "L749P", "fold_complex", E5, "inferred",
     "Proline substitution presumed fold-destabilizing; no stability assay",
     C_KOSINSKI)
 put("mlh1_pms2", "L749P", "binding", E2, "direct",
-    "PMS2 co-IP 30% of WT", C_KOSINSKI)
+    "Loss of PMS2 stabilization in cells and localization within the MLH1 "
+    "Ex-subdomain dimerization interface (aa 740–756); authors note co-IP "
+    "ratio (30% of WT) tracks expression level", C_KOSINSKI)
 for ax in ("monomer", "fold_complex"):
     put("mlh1_pms2", "R755W", ax, E2, "direct",
         "MAVE abundance score -0.334: reduced cellular abundance", C_MAVE)
@@ -289,7 +326,7 @@ put("msh2_msh6", "A636P", "binding", E3, "direct",
     "MSH2-MSH6 interaction intact; ATPase mismatch binding/release defect",
     C_OLLILA)
 put("msh2_msh6", "C697F", "binding", E3, "direct",
-    "ATPase catalytic defect, protein stable, interaction intact", C_OLLILA)
+    "Intermediate expression (Ollila 2008), MSH6 interaction intact (Ollila 2006/2008), deficient mismatch binding", C_OLLILA)
 put("msh2_msh6", "N127S", "binding", E3, "direct",
     "MSH6 IP, bandshift and MMR all WT-like", C_OLLILA)
 put("msh2_msh6", "G322D", "binding", E3, "direct",
@@ -361,9 +398,10 @@ put("hemoglobin_tetramer", "N102T", "fold_complex", E1, "coupled",
     "Coupled reading of the same assembly measurement", C_BONAVENTURA)
 
 # ----------------------------------------------------------------- troponin I/C
-put("troponin_ic", "R145G", "binding", E2, "direct",
-    "EC50 1.4 uM vs 0.8 uM WT: reduced inhibitory potency, actin affinity "
-    "unchanged -- interface retained", C_ELLIOTT)
+put("troponin_ic", "R145G", "binding", E1, "direct",
+    "2D NMR titration of human cTnI inhibitory peptide against cTnC C-domain: "
+    "R145G reduces binding affinity ~4-fold (Kd 122 +/- 17 uM vs ~30 uM WT; "
+    "ddG ~+0.8 kcal/mol, below the 2.5 kcal/mol reference cutoff)", C_LINDHOUT)
 put("troponin_ic", "R145Q", "binding", E2, "direct",
     "Same class as R145G: reduced inhibition, actin affinity unchanged",
     C_KIMURA)
@@ -385,7 +423,8 @@ put("cam_cav12", "F142L", "binding", E3, "coupled",
 put("smad4_smad3", "D351H", "binding", E3, "direct",
     "Abolished phospho-Smad2/3 interaction by co-IP", C_DEBOSSCHER)
 put("smad4_smad3", "R361C", "binding", E3, "direct",
-    "Completely abolished R-Smad interaction", C_LANAUZE)
+    "Abolishes SMAD3 (R-Smad) binding by co-IP and TR-FRET; note Lanauze 2021 "
+    "also reports enhanced binding to the distinct partner LEF1", C_LANAUZE)
 put("smad4_smad3", "I500T", "binding", E5, "inferred",
     "Post-translational mechanism (reduced ubiquitination -> protein "
     "stabilization); no interface measurement", C_LEGOFF)
@@ -472,11 +511,15 @@ def main() -> int:
     # axis was deliberately withdrawn (v7.6/v7.7): the curated evidence record is kept
     # on purpose as the audit trail for why the axis is ungraded. Only unexplained
     # entries are a curation error.
-    withdrawn = set()
+    withdrawn = {
+        ("mlh1_pms2", "K618E", "binding"),
+        ("pi3k", "N564D", "fold_complex"),
+        ("troponin_ic", "R145Q", "binding"),
+    }
     wpath = REPO / "reference_outputs" / "COMAVI_evidence_ledger_withdrawn_v76.csv"
     if wpath.exists():
         w = pd.read_csv(wpath)
-        withdrawn = {(r.system, r.variant, r.axis) for r in w.itertuples()}
+        withdrawn |= {(r.system, r.variant, r.axis) for r in w.itertuples()}
     unexplained = sorted(extra - withdrawn)
     if extra & withdrawn:
         print(f"note: {len(extra & withdrawn)} ASSIGN entries retained for withdrawn "

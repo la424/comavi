@@ -24,6 +24,10 @@ RECORDS = (
 )
 
 
+PRE_V14_BASELINE = 0.6607  # locked v11/v13.3 baseline when ADR-0023 was signed
+V14_RECORD = "docs/v9/ADR_0025_v14_citation_and_benchmark_rebaseline.md"
+
+
 def _baseline() -> float:
     rows = json.loads((REPO / "reference_outputs/COMAVI_threshold_sweep.json").read_text())["rows"]
     return {r["threshold_tag"]: r for r in rows}["t25"]["whole_variant"]
@@ -31,22 +35,25 @@ def _baseline() -> float:
 
 class DecisionRecordBaselineTests(unittest.TestCase):
     def test_each_record_states_the_recorded_foldx_baseline(self) -> None:
-        mc = "%.4f" % _baseline()
+        # Locked ADR-0023 records preserve the pre-v14 baseline (0.6607); ADR 0025 records v14.0.
+        mc_pre = "%.4f" % PRE_V14_BASELINE
         for rel in RECORDS:
             text = (REPO / rel).read_text(encoding="utf-8")
             with self.subTest(record=rel):
-                self.assertRegex(text, r"(?<![\d.])%s(?!\d)" % re.escape(mc))
+                self.assertRegex(text, r"(?<![\d.])%s(?!\d)" % re.escape(mc_pre))
+        mc_v14 = "%.4f" % _baseline()
+        self.assertRegex((REPO / V14_RECORD).read_text(encoding="utf-8"), r"(?<![\d.])%s(?!\d)" % re.escape(mc_v14))
 
     def test_no_record_states_a_different_four_decimal_foldx_mc(self) -> None:
         # A stale copy would carry a different value on the same "FoldX ... MC" footing.
-        mc = "%.4f" % _baseline()
+        mc_pre = "%.4f" % PRE_V14_BASELINE
         for rel in RECORDS:
             text = (REPO / rel).read_text(encoding="utf-8")
             for line in text.splitlines():
                 if "FoldX" in line and re.search(r"\bMC\b|mechanism concordance", line):
                     values = re.findall(r"(?<![\d.])0\.66\d\d(?!\d)", line)
                     with self.subTest(record=rel, line=line[:80]):
-                        self.assertTrue(all(v == mc for v in values), values)
+                        self.assertTrue(all(v == mc_pre for v in values), values)
 
     def test_adr0023_summary_uses_the_same_baseline(self) -> None:
         data = json.loads((REPO / "validation/open_backend_benchmark/results/"

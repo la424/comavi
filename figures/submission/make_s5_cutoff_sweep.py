@@ -58,7 +58,8 @@ def frac(s):
 
 
 def sweep():
-    ts = json.loads(U2X_JSON.read_text(encoding="utf-8"))["threshold_sweep"]
+    u = json.loads(U2X_JSON.read_text(encoding="utf-8"))
+    ts = u["threshold_sweep"]
     pts = ts["points"]
     cut = [k for k in pts if k != PI_KEY]
     xs = [float(k) for k in cut]
@@ -66,18 +67,22 @@ def sweep():
     for k in cut:
         assert set(pts[k]["cutoffs_kcal_mol"].values()) == {float(k)}, k
     n23 = ts["measured_destab_set"]["non1BRS_n"]
-    d = {"x": xs, "n_rec": n23, "pi": {}}
+    n_mc = u["MC_n56"]["n"]
+    n_nd = u["nondisruptive_specificity_n27"]["n"]
+    n_ben = u["benign_specificity"]["n14_ledger"]["n"]
+    n_pos = n_mc - n_nd
+    d = {"x": xs, "n_rec": n23, "n_mc": n_mc, "n_pos": n_pos, "n_nd": n_nd, "n_ben": n_ben, "pi": {}}
     for key, _, _ in ENGINES:
         rows = [pts[k][key] for k in cut]
         tp = [frac(r["sensitivity_TP_n29"]) for r in rows]
-        assert {n for _, n in tp} == {29}
+        assert {n for _, n in tp} == {n_pos}
         rec = [frac(r["measured_destab_recovery_non1BRS"]) for r in rows]
         assert {n for _, n in rec} == {n23}
         d[key] = {
             "mc": [r["MC_n56"] for r in rows],
             "rec": [r["measured_destab_recovery_non1BRS_value"] for r in rows],
             "tp": [k for k, _ in tp],
-            "fp": [27 - r["nondisruptive_TN_n27"] for r in rows],
+            "fp": [n_nd - r["nondisruptive_TN_n27"] for r in rows],
             "benign": [r["benign14_false_positives"] for r in rows],
         }
         pr = pts[PI_KEY][key]
@@ -116,7 +121,7 @@ def draw_a(ax, d):
     eng = [Line2D([], [], color=c, lw=1.3, label=lab) for _, lab, c in ENGINES]
     leg1 = ax.legend(handles=eng, loc="upper right", bbox_to_anchor=(1.0, 1.0), handlelength=1.4)
     ax.add_artist(leg1)
-    met = [Line2D([], [], color=CHARCOAL, lw=1.3, marker="o", ms=4.2, label="Mechanism score (n = 56)"),
+    met = [Line2D([], [], color=CHARCOAL, lw=1.3, marker="o", ms=4.2, label="Mechanism score (n = %d)" % d["n_mc"]),
            Line2D([], [], color=CHARCOAL, lw=1.1, ls=(0, (4, 2)), marker="s", ms=4.0, mfc="white",
                   label="Held-out recovery (n = %d)" % d["n_rec"])]
     ax.legend(handles=met, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2, handlelength=2.2,
@@ -126,7 +131,7 @@ def draw_a(ax, d):
 def draw_b(ax, d):
     for x, lab, ha in REFS:
         ax.axvline(x, color=SLATE, lw=0.8, ls=(0, (1, 1.5)), zorder=0)
-        ax.text(x + (0.04 if ha == "left" else -0.04), 30.8, lab, ha=ha, va="top", fontsize=8, color=CHARCOAL,
+        ax.text(x + (0.04 if ha == "left" else -0.04), d["n_pos"] + 1.8, lab, ha=ha, va="top", fontsize=8, color=CHARCOAL,
                 linespacing=1.1)
     for key, _, col in ENGINES:
         e = d[key]
@@ -140,16 +145,16 @@ def draw_b(ax, d):
                 color=col, fontweight="bold")
     ax.set_xlim(0.8, 3.7)
     ax.set_xticks(d["x"], ["%.1f" % v for v in d["x"]])
-    ax.set_ylim(0, 31)
-    ax.set_yticks([0, 5, 10, 15, 20, 25, 29])
+    ax.set_ylim(0, d["n_pos"] + 2)
+    ax.set_yticks([0, 5, 10, 15, 20, 25, d["n_pos"]])
     ax.set_xlabel("Energy cutoff (kcal/mol)")
     ax.set_ylabel("Variants (count)")
-    h = [Line2D([], [], color=CHARCOAL, lw=1.3, marker="o", ms=4.2, label="Disruptive detected (of 29)"),
+    h = [Line2D([], [], color=CHARCOAL, lw=1.3, marker="o", ms=4.2, label="Disruptive detected (of %d)" % d["n_pos"]),
          Line2D([], [], color=CHARCOAL, lw=1.0, ls=(0, (4, 2)), marker="o", ms=3.6, mfc="white", alpha=0.75,
-                label="Non-disruptive FP (of 27)")]
+                label="Non-disruptive FP (of %d)" % d["n_nd"])]
     ax.legend(handles=h, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2, handlelength=2.2,
               columnspacing=1.2, borderaxespad=0.0)
-    ax.text(3.66, 25.8, "Benign FP 0/14 (both)\nat ≥ %.1f kcal/mol" % d["benign_zero_from"], ha="right",
+    ax.text(3.66, 26.8, "Benign FP 0/%d (both)\nat ≥ %.1f kcal/mol" % (d["n_ben"], d["benign_zero_from"]), ha="right",
             va="top", fontsize=8, color=CHARCOAL,
             bbox=dict(boxstyle="round,pad=0.3", facecolor="#F2F3F4", edgecolor=SLATE, linewidth=0.6))
 

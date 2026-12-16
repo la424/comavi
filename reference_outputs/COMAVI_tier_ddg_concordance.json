@@ -1,31 +1,31 @@
 {
- "n_variants": 45,
+ "n_variants": 43,
  "threshold": 2.5,
  "strata": {
   "both agree (tier 1-2 + \u0394\u0394G fires)": {
    "n": 15,
-   "structural": 13,
-   "silent": 2,
-   "precision": 0.867,
+   "structural": 14,
+   "silent": 1,
+   "precision": 0.933,
    "pathogenic": 10,
    "pathogenic_frac": 0.667,
-   "mech_consistency": 0.667
+   "mech_consistency": 0.733
   },
   "tier only (\u0394\u0394G silent)": {
-   "n": 14,
+   "n": 13,
    "structural": 4,
-   "silent": 10,
-   "precision": 0.286,
+   "silent": 9,
+   "precision": 0.308,
    "pathogenic": 8,
-   "pathogenic_frac": 0.571,
-   "mech_consistency": 0.714
+   "pathogenic_frac": 0.615,
+   "mech_consistency": 0.692
   },
   "\u0394\u0394G only (tier 3-4)": {
-   "n": 3,
-   "structural": 0,
-   "silent": 3,
-   "precision": 0.0,
-   "pathogenic": 3,
+   "n": 2,
+   "structural": 1,
+   "silent": 1,
+   "precision": 0.5,
+   "pathogenic": 2,
    "pathogenic_frac": 1.0,
    "mech_consistency": 0.0
   },
@@ -40,15 +40,15 @@
   }
  },
  "gate_among_ddg_firing": {
-  "strong_structural": 13,
+  "strong_structural": 14,
   "strong_total": 15,
-  "weak_structural": 0,
-  "weak_total": 3,
-  "fisher_p": 0.0123
+  "weak_structural": 1,
+  "weak_total": 2,
+  "fisher_p": 0.2279
  },
  "gate_among_ddg_silent": {
   "strong_structural": 4,
-  "strong_total": 14,
+  "strong_total": 13,
   "weak_structural": 3,
   "weak_total": 13,
   "fisher_p": 1.0
@@ -60,18 +60,18 @@
    "structural": 3
   },
   "1": {
-   "n": 17,
-   "pathogenic": 11,
-   "structural": 4
+   "n": 15,
+   "pathogenic": 10,
+   "structural": 5
   },
   "2": {
    "n": 15,
    "pathogenic": 10,
-   "structural": 13
+   "structural": 14
   }
  },
  "streams_vs_pathogenic": {
-  "spearman_rho": 0.1596,
-  "p": 0.29495
+  "spearman_rho": 0.1627,
+  "p": 0.29721
  }
 }

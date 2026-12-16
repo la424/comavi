@@ -1,0 +1,21 @@
+stratum,engine,scale,n,r_pearson,r_spearman,bias_mean,bias_median,ci95_low,ci95_high,t_p,wilcoxon_p,mean_mc_or_rep_sd,max_abs_sum
+Monomer fold (1JNX),FoldX 5.1,raw (kcal/mol),10,-0.9979,-0.9879,0.0682,0.0268,-0.0181,0.1545,0.1075,0.1934,0.0642,0.2832
+Monomer fold (1JNX),ThermoMPNN,raw,10,-0.9016,-0.903,0.5216,0.5918,0.2533,0.7899,0.0017,0.0039,,0.9623
+Monomer fold (1JNX),ThermoMPNN,2x-scaled (ADR 0023),10,-0.9016,-0.903,1.0432,1.1837,0.5066,1.5799,0.0017,0.0039,,1.9247
+Monomer fold (1JNX),StaB-ddG (fold),raw,10,-1.0,-1.0,0.0,0.0,0.0,0.0,,,0.1583,0.0
+Monomer fold (1JNX),StaB-ddG (fold),2x-scaled (ADR 0023),10,-1.0,-1.0,0.0,0.0,0.0,0.0,,,0.3166,0.0
+"Binding, all (1BRS+2HHB+1JTG)",FoldX 5.1,raw (kcal/mol),53,-0.976,-0.9765,0.0566,0.0427,-0.0507,0.164,0.2948,0.0716,0.181,1.9199
+"Binding, all (1BRS+2HHB+1JTG)",StaB-ddG (bind),raw,53,-0.9986,-0.9974,-0.0049,0.0,-0.0222,0.0125,0.5755,0.5838,0.4885,0.202
+"Binding, all (1BRS+2HHB+1JTG)",StaB-ddG (bind),2x-scaled (ADR 0023),53,-0.9986,-0.9974,-0.0097,0.0,-0.0444,0.0249,0.5755,0.5838,0.977,0.4041
+"Binding, non-1BRS held out (2HHB+1JTG)",FoldX 5.1,raw (kcal/mol),29,-0.988,-0.9852,0.1013,0.0898,-0.0013,0.2039,0.0529,0.0025,0.139,0.9405
+"Binding, non-1BRS held out (2HHB+1JTG)",StaB-ddG (bind),raw,29,-0.9968,-0.9975,-0.0089,0.0,-0.0414,0.0236,0.5797,0.5838,0.4394,0.202
+"Binding, non-1BRS held out (2HHB+1JTG)",StaB-ddG (bind),2x-scaled (ADR 0023),29,-0.9968,-0.9975,-0.0178,0.0,-0.0828,0.0472,0.5797,0.5838,0.8788,0.4041
+"Binding: Barnase-barstar (1BRS, SKEMPI train)",FoldX 5.1,raw (kcal/mol),24,-0.9555,-0.9652,0.0026,0.0024,-0.208,0.2133,0.9795,0.7257,0.2317,1.9199
+"Binding: Barnase-barstar (1BRS, SKEMPI train)",StaB-ddG (bind),raw,24,-1.0,-1.0,0.0,0.0,0.0,0.0,,,0.5478,0.0
+"Binding: Barnase-barstar (1BRS, SKEMPI train)",StaB-ddG (bind),2x-scaled (ADR 0023),24,-1.0,-1.0,0.0,0.0,0.0,0.0,,,1.0957,0.0
+Binding: Hb tetramer (2HHB),FoldX 5.1,raw (kcal/mol),5,-0.997,-1.0,0.352,0.3895,0.0847,0.6192,0.0217,0.125,0.0489,0.5688
+Binding: Hb tetramer (2HHB),StaB-ddG (bind),raw,5,-1.0,-1.0,0.0,0.0,0.0,0.0,,,0.4752,0.0
+Binding: Hb tetramer (2HHB),StaB-ddG (bind),2x-scaled (ADR 0023),5,-1.0,-1.0,0.0,0.0,0.0,0.0,,,0.9504,0.0
+"Binding: TEM1-BLIP (1JTG, SKEMPI test)",FoldX 5.1,raw (kcal/mol),24,-0.9807,-0.9817,0.049,0.056,-0.0578,0.1559,0.3522,0.0179,0.1578,0.9405
+"Binding: TEM1-BLIP (1JTG, SKEMPI test)",StaB-ddG (bind),raw,24,-0.9959,-0.9957,-0.0107,-0.0083,-0.0505,0.029,0.5816,0.5838,0.4319,0.202
+"Binding: TEM1-BLIP (1JTG, SKEMPI test)",StaB-ddG (bind),2x-scaled (ADR 0023),24,-0.9959,-0.9957,-0.0215,-0.0165,-0.101,0.0581,0.5816,0.5838,0.8639,0.4041

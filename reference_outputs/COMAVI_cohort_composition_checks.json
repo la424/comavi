@@ -20,9 +20,9 @@
   "mechanism_pattern_score_at_2.5": {
    "AlphaFold 3": {
     "systems": 7,
-    "variants": 28,
+    "variants": 26,
     "score_total": 17.0,
-    "score": 0.6071
+    "score": 0.6538
    },
    "experimental": {
     "systems": 7,
@@ -32,19 +32,19 @@
    }
   },
   "difference_experimental_minus_af3": {
-   "value": 0.1072,
+   "value": 0.0605,
    "ci95_system_resampling": [
-    -0.099,
-    0.2778
+    -0.1377,
+    0.218
    ],
    "draws": 2000,
    "seed": 20260923
   },
   "prioritization": {
    "AlphaFold 3": {
-    "variants": 28,
-    "structural": 10,
-    "roc_auc": 0.7778
+    "variants": 26,
+    "structural": 12,
+    "roc_auc": 0.7619
    },
    "experimental": {
     "variants": 18,
@@ -55,16 +55,16 @@
   "note": "Seven systems per source: model quality cannot be separated from system difficulty. Isolated-subunit stability uses single-chain AlphaFold 3 models in 11 systems whatever the complex source."
  },
  "clinical_label_by_curated_class": {
-  "population": "AlphaMissense comparison set (39 variants)",
+  "population": "AlphaMissense comparison set (37 variants)",
   "table": {
    "pathogenic": {
-    "structural": 14,
-    "no_lesion": 14,
+    "structural": 16,
+    "no_lesion": 11,
     "ungraded": 0
    },
    "benign": {
     "structural": 1,
-    "no_lesion": 10,
+    "no_lesion": 9,
     "ungraded": 0
    }
   },
