@@ -220,7 +220,7 @@
  "stress_noise_label_identical_frac": 0.3,
  "stress_noise_sd": 0.0105,
  "stress_permutation": {
-  "MC_null_mean": 0.3375,
+  "MC_null_mean": 0.343,
   "MC_observed": 0.6852,
   "p": 0.0005
  },

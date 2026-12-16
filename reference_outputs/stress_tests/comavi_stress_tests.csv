@@ -1,6 +1,6 @@
 test,observed,null_mean,null_sd,p_value
-permutation null (MC),0.6852,0.3375,0.0567,0.0005
-permutation null (SA),0.719,0.5373,0.0473,0.0005
+permutation null (MC),0.6852,0.343,0.0557,0.0005
+permutation null (SA),0.719,0.5325,0.0466,0.0005
 leave-one-system-out (MC range),0.6852,0.6667-0.7083,,
 leave-one-system-out (SA range),0.719,0.7000-0.7328,,
 replicate noise (MC),0.6852,0.6774,0.0105,

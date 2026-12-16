@@ -172,12 +172,14 @@ def main():
 
     canon = pd.read_csv(args.canonical, low_memory=False)
     partners = clean_partners(canon, ac)
-    # v11: optional annotations (assembled_expectation_scope) describe the
-    # evidence behind a ground-truth profile, so they move with it. One
-    # permutation is applied to all columns at once, so adding a column does not
+    # v11/v14: optional annotations (assembled_expectation_scope, evidence_axes)
+    # describe the evidence behind a ground-truth profile (including whole-variant
+    # silent controls whose class depends on evidence_axes), so they move with it.
+    # One permutation is applied to all columns at once, so adding a column does not
     # change the random stream.
     gt_cols = list(ac.GROUND_TRUTH_COLS) + [
-        c for c in getattr(ac, "GROUND_TRUTH_ANNOTATION_COLS", []) if c in canon.columns]
+        c for c in list(getattr(ac, "GROUND_TRUTH_ANNOTATION_COLS", [])) + ["evidence_axes"]
+        if c in canon.columns and c not in ac.GROUND_TRUTH_COLS]
     sub = interaction_rows(canon)
     pairs = sd_pairs(canon)
 

@@ -7,9 +7,9 @@
  },
  "files": {
   "canonical_sha256": "1499dc9beef59b8b5285497e6749e9fca3731890e5a40f0cee0945a7f1449295",
-  "stress_draws_sha256": "3ed810df5009ed4e3a5c7b07fbd83be378470a97df8cf0bddfde2cbd4f2859cd",
-  "stress_script_sha256": "1d705bcb483e21d705b06a6f00ff6e96a4f89ad8197ece8b810047d69fdbb72d",
-  "stress_summary_sha256": "746b9e028e350987d63dd7586518181a863866a4615d3946b245dc855c517357"
+  "stress_draws_sha256": "0af6a4e22fa1caf2aa7cf458a390c3fc4d85a0f33b4084e5e2989bae17e9d954",
+  "stress_script_sha256": "df7eb854a77adfe59334c8130429b4f63ad3c985122ea75c31d987c7028c146d",
+  "stress_summary_sha256": "6255f5b18ebfc57e0a5488cd840ea8f3d4f7346a7a423202c3744dca88c6a5b1"
  },
  "observed": {
   "mechanism_consistency": 0.6851851851851852,
