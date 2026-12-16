@@ -7,19 +7,19 @@
   "benchmark_execution_surface_changed": false,
   "branch": "rebaseline/v14-audit-remediation",
   "category_counts": {
-    "benchmark_analysis_or_results": 109,
+    "benchmark_analysis_or_results": 113,
     "benchmark_execution_surface": 0,
     "chd_public_execution_surface": 0,
-    "documentation_or_release": 6,
-    "other": 30,
+    "documentation_or_release": 8,
+    "other": 36,
     "shared_calculation_engine": 0,
     "v8_active_development": 6
   },
   "chd_public_execution_surface_changed": false,
-  "committed_change_count": 151,
+  "committed_change_count": 163,
   "conclusion": "Changes are confined to benchmark analysis/results and do not directly alter CHD/public structural calculations.",
   "decision_record": "docs/v9/ADR_0025_v14_citation_and_benchmark_rebaseline.md",
-  "head_commit": "3433e683f2ef9a50d70c57ebd246ea63a2c32e62",
+  "head_commit": "ff25736e98ec166059100ed883f93b0653794630",
   "historical_archives_untouched": {
     "v3_0_1_methods": "63c67fe33b6983d9e76b464a3ee12223dd98a9ff",
     "v7_7_finalize": "7f60a4e93576591b16734ac8c9c61a7786e27c20"
