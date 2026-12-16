@@ -278,17 +278,17 @@ def main() -> int:
           "on every axis",
           "scored_61var_canonical.csv energy columns", reverse_controls_small)
 
-    # ---- "the positive class is the 21 structural-mechanism variants and the
-    #       negative class the 25 non-disruptive variants in the 46-variant population"
+    # ---- "the positive class is the 23 structural-mechanism variants and the
+    #       negative class the 21 non-disruptive variants in the 44-variant population"
     def prioritization_population():
         pv = pd.read_csv(RO / "isds_v1" / "ISDS_v1_per_variant.csv")
         pos = int(pv.structural_ground_truth.astype(bool).sum())
         neg = len(pv) - pos
-        assert (len(pv), pos, neg) == (46, 21, 25), \
+        assert (len(pv), pos, neg) == (44, 23, 21), \
             "population is %d = %d + %d" % (len(pv), pos, neg)
-        return "46 = 21 positives + 25 negatives, as the Methods states"
+        return "44 = 23 positives + 21 negatives, as the Methods states"
 
-    check("The prioritization population is 46 variants: 21 positive, 25 negative",
+    check("The prioritization population is 44 variants: 23 positive, 21 negative",
           "ISDS_v1_per_variant.csv", prioritization_population)
 
     # ---- "the six HBB variants use mature-chain numbering, so HBB E6V is p.Glu7Val"

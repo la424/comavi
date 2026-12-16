@@ -1335,7 +1335,19 @@ def build_manuscript():
         "metal-coordinating and disordered residues."
     ))
     add_raw(114)
-    add_raw(115)
+    add_p(body_t, (
+        "Scoring and statistics for the FoldX benchmark used Python 3.11 with pandas 2.3.3, NumPy 2.4.6, SciPy "
+        "1.17.1, and scikit-learn 1.9.0. All code, benchmark reference outputs, figure scripts, validation records, "
+        "and regression tests are available at https://github.com/la424/comavi (release v1.1.0, archived at Zenodo "
+        "DOI 10.5281/zenodo.21284083; the original FoldX-only benchmark baseline is preserved at branch v7.7-finalize, "
+        "commit 7f60a4e). All AlphaFold 3 benchmark and zinc-coordination input structures, together with the complete "
+        "list of experimental RCSB PDB accessions and checksums, are publicly archived at Zenodo (DOI "
+        "10.5281/zenodo.25200570). A free public web workbench providing instant structural-context and metal-binding "
+        "triage alongside on-demand GPU scoring with ThermoMPNN, StaB-ddG, and ISDS-v2—complete with interactive "
+        "3Dmol.js visualization, a configurable 1.0–3.5 kcal/mol energy-cutoff slider (default 2.5 kcal/mol), and "
+        "bundled 2OCJ and 1BRS examples—is live at https://huggingface.co/spaces/la424/comavi-workbench. FoldX 5.1 "
+        "is licensed separately and is not redistributed."
+    ), resolve=False)
     add_raw(116)
     add_raw(117)
 

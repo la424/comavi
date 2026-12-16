@@ -196,7 +196,7 @@ CT = {(r["Gene"].lower(), r["Variant"]): r for r in
       csv.DictReader((RO / "cohort_tables" / "COMAVI_TableS1_variants.csv").open())}
 PV = pd.read_csv(RO / "isds_v1" / "ISDS_v1_per_variant.csv")
 NUMBERS = bm.number_citations(bm.parse_source(bm.SOURCE.read_text()))
-KEYS = {r["evidence_citation"]: r["reference_keys"].split(";")
+KEYS = {r["evidence_citation"]: [k for k in r["reference_keys"].split(";") if k]
         for r in csv.DictReader((REPO / "data" / "analysis_inputs" / "si" / "ledger_citation_keys.csv").open())}
 
 
@@ -409,9 +409,9 @@ def check_operating_point_sweep(book):
     for t, label in OP_ROW.items():
         am = sum(grades(t, MECH)) / int(MECH.sum())
         asl = sum(grades(t, ~MECH)) / int((~MECH).sum())
-        c.num(label, "Mechanism arm (n = 29)", am, *map(F, opd["recovery"][t]["ci95"]))
-        c.num(label, "Non-disruptive arm (n = 27)", asl, *map(F, opd["correct_rejection"][t]["ci95"]))
-        c.num(label, "Pooled score (n = 56)", sum(grades(t)), len(B), sum(grades(t)) / len(B))
+        c.num(label, "Mechanism arm (n = %d)" % int(MECH.sum()), am, *map(F, opd["recovery"][t]["ci95"]))
+        c.num(label, "Non-disruptive arm (n = %d)" % int((~MECH).sum()), asl, *map(F, opd["correct_rejection"][t]["ci95"]))
+        c.num(label, "Pooled score (n = %d)" % len(B), sum(grades(t)), len(B), sum(grades(t)) / len(B))
         c.num(label, "Balanced score", (am + asl) / 2)
         m = rec[{"t10": "1.0", "t15": "1.5", "t20": "2.0", "t25": "2.5", "tSAP": "tSAP"}[t]]
         c.num(label, "Measured destabilizations recovered (n = 42)", m["recovered"], m["n"])

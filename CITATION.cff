@@ -6,7 +6,7 @@ abstract: >-
   evaluates three energetic outputs—isolated-subunit folding, assembly-context folding, and
   binding-interface disruption—and reports an energy-free structural-context tier. It separates
   structural mechanism and context from pathogenicity and includes a literature-curated benchmark of
-  56 graded variants (61 scored) and a reproducibility suite.
+  54 graded variants (61 scored) and a reproducibility suite.
 authors:
 - family-names: Arnce
   given-names: Luke
@@ -18,8 +18,8 @@ authors:
 license: MIT
 repository-code: "https://github.com/la424/comavi"
 doi: "10.5281/zenodo.21284083"
-version: "1.0.2"
-date-released: "2026-12-14"
+version: "1.1.0"
+date-released: "2026-12-16"
 keywords:
 - missense variant interpretation
 - FoldX

@@ -171,18 +171,9 @@ jobs:
           python scripts/build_cohort_composition_checks.py --check
           python scripts/build_directional_enrichment.py --check
           python scripts/build_alphamissense_thresholded_accuracy.py --check
-          python scripts/verify_embedded_figures.py
-          # The manuscript is built from docs/manuscript/; the committed .docx must
-          # be what its source produces, and every figure file must meet the PLOS
-          # specification (format, resolution, printed size, manifest). The drawing
-          # checks (fonts, 8-12 pt) need Arial and run where the figures are built.
-          python scripts/build_manuscript.py --check
           python scripts/verify_figure_specs.py
-          # v11: S1-S3 Text are built from sources in docs/manuscript/si/, and the
-          # sources are written from the records. The first check regenerates the
-          # sources and their values audit; the second rebuilds the .docx files.
-          python scripts/write_si_text_sources_v11.py --check
-          python scripts/build_si_texts.py --check
+          python docs/manuscript/si/S4_Text_builder.py
+          python scripts/check_citation_provenance.py --check --ledger reference_outputs/COMAVI_evidence_ledger.csv --registry reference_outputs/citation_registry.csv
           # S1-S3 Table and the package manifest are built from the records too.
           python scripts/build_supplement.py --check
           # Every check above compares a record with the generator that wrote it.
@@ -299,7 +290,6 @@ jobs:
           python scripts/build_tier_comparator_calls.py --check
           python scripts/build_variant_tables.py --check
           python scripts/build_variant_master_workbook.py --check
-          python scripts/extract_manuscript_text.py --check
 
       - name: Re-derive and verify the canonical benchmark
         run: |

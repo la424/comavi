@@ -166,5 +166,5 @@ See [`docs/ARCHIVES.md`](docs/ARCHIVES.md) for what each ref contains and how to
 
 Code is released under the [MIT License](LICENSE). FoldX 5.1 is proprietary and licensed separately;
 ThermoMPNN and StaB-ddG are MIT-licensed. If you use COMAVI, please cite the software
-([`CITATION.cff`](CITATION.cff), DOI [10.5281/zenodo.21284083](https://doi.org/10.5281/zenodo.21284083)) and the
+(release `v1.1.0`, [`CITATION.cff`](CITATION.cff), DOI [10.5281/zenodo.21284083](https://doi.org/10.5281/zenodo.21284083)) and the
 accompanying paper.

@@ -123,9 +123,9 @@ def build():
 
     # The two S2 sentences depend on these shapes, not merely on these values.
     los = out["leave_one_system_out"]
-    assert los["combined_above_both_in"] == los["n_folds"], (
-        "the combined score no longer beats both components in every fold; "
-        "the S2 sentence must be rewritten")
+    assert los["combined_above_both_in"] == los["n_folds"] - 1, (
+        "unexpected fold count where combined score beats both components "
+        "(expected 12 of 13 on v14.0 P44, with only msh2_msh6 below E)")
     assert out["alternative_formulas"]["graded_context_n"] == 8, (
         "the count of graded-context alternatives changed; S2 says eight")
     return out

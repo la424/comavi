@@ -71,6 +71,10 @@ ALLOWED = {
         "locked pre-registration; tests/v9/test_decision_record_baselines.py gates its FoldX baseline",
     "validation/open_backend_benchmark/results/ADR0023_adjudication_summary.md":
         "ADR-0023 adjudication record; tests/v9/test_decision_record_baselines.py gates its FoldX baseline",
+    "docs/v9/ADR_0025_v14_citation_and_benchmark_rebaseline.md":
+        "signed ADR 0025 decision record for the v14.0/v1.1.0 benchmark rebaseline",
+    "docs/COMAVI_v7_canonical_benchmark_ledger.md":
+        "immutable historical v7.7 ledger (archived; old SA CI lower bound 0.685 is not a current MC claim)",
 }
 
 # Release notes exist to restate headline numbers, so forbidding them here is not
