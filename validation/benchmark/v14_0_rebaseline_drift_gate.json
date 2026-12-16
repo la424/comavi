@@ -1,0 +1,32 @@
+{
+  "accepted_at_engine_version": "1.0.2-v14.0",
+  "audit_specification": "COMAVI-benchmark-drift-audit-v1",
+  "baseline_commit": "e4cc57787bc38bb032e613d040358533de457b70",
+  "baseline_ref": "e4cc57787bc38bb032e613d040358533de457b70",
+  "benchmark_analysis_or_results_changed": true,
+  "benchmark_execution_surface_changed": false,
+  "branch": "rebaseline/v14-audit-remediation",
+  "category_counts": {
+    "benchmark_analysis_or_results": 101,
+    "benchmark_execution_surface": 0,
+    "chd_public_execution_surface": 0,
+    "documentation_or_release": 3,
+    "other": 39,
+    "shared_calculation_engine": 0,
+    "v8_active_development": 1
+  },
+  "chd_public_execution_surface_changed": false,
+  "committed_change_count": 144,
+  "conclusion": "Changes are confined to benchmark analysis/results and do not directly alter CHD/public structural calculations.",
+  "decision_record": "docs/v9/ADR_0025_v14_citation_and_benchmark_rebaseline.md",
+  "head_commit": "a174c6af6fdf00f8041406b4ca31f5f07fa4fcff",
+  "historical_archives_untouched": {
+    "v3_0_1_methods": "63c67fe33b6983d9e76b464a3ee12223dd98a9ff",
+    "v7_7_finalize": "7f60a4e93576591b16734ac8c9c61a7786e27c20"
+  },
+  "isds_v1_modified_by_v8": false,
+  "repository_name": "comavi",
+  "shared_calculation_engine_changed": false,
+  "status": "pass",
+  "working_tree_dirty": false
+}

@@ -1,13 +1,17 @@
 {
-  "baseline_ref": "7f60a4e93576591b16734ac8c9c61a7786e27c20",
-  "baseline_commit_prefix": "7f60a4e",
-  "baseline_label": "v7.7-finalize @ 7f60a4e, cleared by the benchmark drift audit",
-  "baseline_evidence": "validation/benchmark/v7_7_finalize_drift_gate.json",
+  "baseline_ref": "a174c6af6fdf00f8041406b4ca31f5f07fa4fcff",
+  "baseline_commit_prefix": "a174c6a",
+  "baseline_label": "v14.0 (ADR 0025) @ a174c6a, cleared by the benchmark drift audit",
+  "baseline_evidence": "validation/benchmark/v14_0_rebaseline_drift_gate.json",
   "historical_methods_baseline": {
-    "ref": "v3.0.1-methods",
-    "commit": "63c67fe33b6983d9e76b464a3ee12223dd98a9ff"
+    "ref": "e4cc57787bc38bb032e613d040358533de457b70",
+    "commit": "e4cc57787bc38bb032e613d040358533de457b70",
+    "v7_7_finalize_ref": "v7.7-finalize",
+    "v7_7_finalize_commit": "7f60a4e93576591b16734ac8c9c61a7786e27c20",
+    "v3_0_1_methods_ref": "v3.0.1-methods",
+    "v3_0_1_methods_commit": "63c67fe33b6983d9e76b464a3ee12223dd98a9ff"
   },
-  "decision_record": "docs/v8/adr/0019-rebaseline-frozen-v7-guard.md",
+  "decision_record": "docs/v9/ADR_0025_v14_citation_and_benchmark_rebaseline.md",
   "protected_paths": [
     "scripts/comavi_v7/",
     "scripts/run_live.py",
@@ -21,7 +25,7 @@
   ],
   "archived_deletions": {
     "archive_ref": "chd-study-archive",
-    "note": "CHD application study (Paper 2) removed from the Paper 1 release; preserved on branch research/chd-study. v7.7-finalize (7f60a4e) remains the immutable FoldX baseline.",
+    "note": "CHD application study (Paper 2) removed from the Paper 1 release; preserved on branch research/chd-study. v7.7-finalize (7f60a4e) remains the immutable FoldX historical archive.",
     "paths": [
       "reference_outputs/chd_isds_v1/",
       "reference_outputs/chd_concordance_collapsed.csv",
