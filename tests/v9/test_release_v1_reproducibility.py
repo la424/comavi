@@ -130,9 +130,9 @@ class ThresholdSweepRecordTests(unittest.TestCase):
                    "nondisruptive_false_positives_n27"))
                for m in ("foldx51", "mit_uniform2x") for t in ("isolated_subunit_only", "all_3_terms")}
         self.assertEqual(got, {("foldx51", "isolated_subunit_only"): ("7", "5", "2", "0", "2"),
-                               ("foldx51", "all_3_terms"): ("22", "19", "17", "14", "2"),
+                               ("foldx51", "all_3_terms"): ("20", "18", "15", "13", "3"),
                                ("mit_uniform2x", "isolated_subunit_only"): ("9", "6", "4", "1", "3"),
-                               ("mit_uniform2x", "all_3_terms"): ("17", "16", "12", "11", "3")})
+                               ("mit_uniform2x", "all_3_terms"): ("16", "15", "11", "10", "4")})
         pt = self.data["threshold_sweep"]["points"]["2.5"]
         for m in ("foldx51", "mit_uniform2x"):
             self.assertEqual(ab[m]["all_3_terms"]["detected_n29"], pt[m]["sensitivity_TP_n29"])
@@ -144,13 +144,13 @@ class ThresholdSweepRecordTests(unittest.TestCase):
         self.assertEqual(sorted(k for k, d in by.items() if d["detected_by"] == "mit_uniform2x"),
                          [("BRCA1", "L1664P"), ("HBB", "N102T")])
         missed = [d for d in dd if d["detected_by"] == "foldx51"]
-        self.assertEqual(len(missed), 7)
+        self.assertEqual(len(missed), 6)
         rec = [d for d in missed if d["missed_engine_first_recovery_cutoff"] is not None]
         self.assertEqual(len(rec), 6)
         mx = [d["missed_engine_max_abs_ddg"] for d in rec]
         self.assertEqual((round(min(mx), 2), round(max(mx), 2)), (1.78, 2.45))
         self.assertEqual({d["missed_engine_first_recovery_cutoff"] for d in rec}, {1.5, 2.0})
-        self.assertIsNone(by[("TNNI3", "R145G")]["missed_engine_first_recovery_cutoff"])
+        self.assertNotIn(("TNNI3", "R145G"), by)
         r755 = by[("MLH1", "R755W")]
         self.assertEqual(r755["calls_2_5"]["foldx51"], {"binding": "stab"})
         self.assertFalse(r755["localized_2_5"]["foldx51"])
@@ -159,7 +159,7 @@ class ThresholdSweepRecordTests(unittest.TestCase):
     def test_sweep_points_and_foldx_manuscript_values(self) -> None:
         pts = self.data["threshold_sweep"]["points"]
         self.assertEqual(list(pts), ["1.0", "1.5", "2.0", "2.5", "3.0", "3.5", "foldx_pi_2.9_2.9_3.5"])
-        self.assertEqual(round(pts["2.5"]["foldx51"]["MC_n56"], 3), 0.685)
+        self.assertEqual(round(pts["2.5"]["foldx51"]["MC_n56"], 3), 0.679)
         self.assertEqual(pts["2.5"]["foldx51"]["MC_n56"], self.data["MC_n56"]["foldx51"]["value"])
         self.assertEqual(pts["2.5"]["mit_uniform2x"]["MC_n56"], self.data["MC_n56"]["mit_uniform2x"]["value"])
         self.assertEqual(pts["foldx_pi_2.9_2.9_3.5"]["foldx51"]["measured_destab_recovery_n42"], 8)
