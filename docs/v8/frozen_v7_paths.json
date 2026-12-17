@@ -1,7 +1,7 @@
 {
-  "baseline_ref": "b3732c7d1f981fadd6fe900e6efd864e8082c6c7",
-  "baseline_commit_prefix": "b3732c7",
-  "baseline_label": "v14.0 / v1.1.1 (ADR 0025) @ b3732c7, cleared by the benchmark drift audit",
+  "baseline_ref": "2cd5cd3ed430dd3d7cac7ab766d5080c9c6994e8",
+  "baseline_commit_prefix": "2cd5cd3",
+  "baseline_label": "v14.1 / v1.1.2 (ADR 0025 Addendum) @ 2cd5cd3, cleared by the benchmark drift audit",
   "baseline_evidence": "validation/benchmark/v14_0_rebaseline_drift_gate.json",
   "historical_methods_baseline": {
     "ref": "e4cc57787bc38bb032e613d040358533de457b70",
