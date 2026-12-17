@@ -1,5 +1,5 @@
 descriptor,n,n_pathogenic,pathogenicity_auc
-AM pathogenicity,37,27,0.8814814814814815
-isds_v1,37,27,0.8111111111111111
-isds_energy_component,37,27,0.8185185185185185
-isds_context_component,37,27,0.7092592592592593
+AM pathogenicity,36,26,0.8807692307692309
+isds_v1,36,26,0.8115384615384615
+isds_energy_component,36,26,0.8115384615384615
+isds_context_component,36,26,0.7192307692307692

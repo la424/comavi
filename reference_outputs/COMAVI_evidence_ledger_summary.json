@@ -1,38 +1,38 @@
 {
  "n_committed_axes": 96,
- "n_variants": 52,
+ "n_variants": 51,
  "n_systems": 13,
  "by_evidence_type": {
-  "E1_quantitative_energetic": 32,
+  "E1_quantitative_energetic": 31,
   "E3_qualitative_experimental": 29,
-  "E5_inferred_no_axis_assay": 17,
+  "E5_inferred_no_axis_assay": 18,
   "E2_quantitative_functional": 9,
   "E4_population_frequency": 9
  },
  "by_directness": {
-  "direct": 60,
-  "inferred": 26,
-  "coupled": 10
+  "direct": 58,
+  "inferred": 29,
+  "coupled": 9
  },
  "by_axis": {
-  "binding": 40,
+  "binding": 39,
   "monomer": 32,
-  "fold_complex": 24
+  "fold_complex": 25
  },
- "n_energetic_direct": 27,
- "frac_energetic": 0.3333,
- "frac_quantitative": 0.4271,
- "frac_direct": 0.625,
- "frac_inferred": 0.1771,
+ "n_energetic_direct": 26,
+ "frac_energetic": 0.3229,
+ "frac_quantitative": 0.4167,
+ "frac_direct": 0.6042,
+ "frac_inferred": 0.1875,
  "type_by_axis": {
   "binding": {
    "E3_qualitative_experimental": 18,
-   "E1_quantitative_energetic": 13,
+   "E1_quantitative_energetic": 12,
    "E2_quantitative_functional": 6,
    "E4_population_frequency": 3
   },
   "fold_complex": {
-   "E5_inferred_no_axis_assay": 10,
+   "E5_inferred_no_axis_assay": 11,
    "E3_qualitative_experimental": 5,
    "E1_quantitative_energetic": 5,
    "E4_population_frequency": 3,

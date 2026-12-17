@@ -261,7 +261,7 @@ def draw_c(ax, c):
     ax.plot([an, aa], [Y["r2"]] * 2, color=SLATE, lw=0.9, zorder=2)
     ax.plot([an], [Y["r2"]], ls="none", marker="o", ms=ms, mfc="white", mec=PLUM, mew=1.2, zorder=3)
     ax.plot([aa], [Y["r2"]], ls="none", marker="o", ms=ms, color=PLUM, zorder=4)
-    ax.text(an, Y["r2"] - 0.5, "Non-Ala missense (n = %d, ρ = %.3f)" % (nn, rn), ha="center", va="center",
+    ax.text(an - 0.012, Y["r2"] - 0.5, "Non-Ala missense (n = %d, ρ = %.3f)" % (nn, rn), ha="left", va="center",
             fontsize=8, color=CHARCOAL, bbox=WHITE)
     ax.text(aa + 0.014, Y["r2"], "Ala scans (n = %d, ρ = %.3f)" % (na, ra), ha="left", va="center",
             fontsize=8, color=CHARCOAL)

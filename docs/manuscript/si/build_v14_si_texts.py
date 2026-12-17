@@ -224,7 +224,7 @@ def build_s1():
             f"{sc_lab}, {f3(sc_exact)}",
             f"{f3(v['margin'])} ({f3(v['margin_ci95'][0])} to {f3(v['margin_ci95'][1])})",
             f3(v["margin_p_at_or_below_zero"]),
-            f"{f3(v['comavi_balanced'])} ({f3(v['comavi_balanced_ci95'][0])}–{f3(v['comavi_balanced_ci95'][1])})",
+            f"{v['comavi_balanced']:.3f} ({f3(v['comavi_balanced_ci95'][0])}–{f3(v['comavi_balanced_ci95'][1])})",
         ])
     out.append(table(data_tbl, [1500, 1050, 620, 1450, 1080, 1520, 660, 1480],
                      ["Subset", "Variants (D / ND)", "Targets", "COMAVI (95% CI)", "Strongest blind",
@@ -299,7 +299,7 @@ def build_s2():
     isds = J("isds_v1/ISDS_v1_summary.json")
     est = J("isds_v1/ISDS_v1_evidence_state_tables.json")
     stc = pd.read_csv(RO / "stress_tests/comavi_stress_tests.csv").set_index("test")
-    ea = pd.read_csv(RO / "either_axis_sensitivity_n54.csv").set_index("threshold")
+    ea = pd.read_csv(RO / "either_axis_sensitivity_n53.csv").set_index("threshold")
     fs = pd.read_csv(RO / "isds_v1/ISDS_v1_formula_sensitivities.csv")
     es = J("COMAVI_evidence_sensitivity.json")
 
@@ -418,15 +418,15 @@ def build_s2():
         f"A mechanism is detected when any axis reaches the threshold, and localized when an axis the literature "
         f"implicates reaches it; whether the predicted change has the expected direction is assessed by the grade. "
         f"At 2.5 kcal/mol COMAVI detected {dva['detection']['k']} of the {n_d} mechanisms and localized "
-        f"{dva['attribution']['k']}. The three detected but not localized are PIK3CA E542K and TNNI3 R145G "
-        f"(interface destabilizers that reach the threshold only on assembled-complex stability) and MLH1 R755W "
+        f"{dva['attribution']['k']}. The two detected but not localized are PIK3CA E542K "
+        f"(an interface destabilizer that reaches the threshold only on assembled-complex stability) and MLH1 R755W "
         f"(a fold mechanism that reaches it only on binding, where it is called as strengthened binding). Table C "
         f"repeats the analysis with axes removed. The isolated subunit alone detects {ad['isolated_subunit']['detection']} "
         f"mechanisms ({ad['isolated_subunit']['false_calls']} false calls among {n_nd} non-disruptive controls); "
         f"isolated subunit plus binding (the two-axis analogue of existing tools) detects "
         f"{ad['isolated_subunit_and_binding']['detection']} and localizes {ad['isolated_subunit_and_binding']['attribution']}; "
         f"all three axes together detect {ad['all_three']['detection']} and localize {ad['all_three']['attribution']} "
-        f"with {ad['all_three']['false_calls']} false calls. Six mechanisms are detected only through assembled-complex "
+        f"with {ad['all_three']['false_calls']} false calls. Five mechanisms are detected only through assembled-complex "
         f"stability: {', '.join(only_cx[:-1])} and {only_cx[-1]}. Resampling whole systems puts a 95% interval of "
         f"{f2(sc['detection_gain']['ci95'][0])}–{f2(sc['detection_gain']['ci95'][1])} on the gain in detection rate "
         f"(point {f3(sc['detection_gain']['point'])}, P(≤0) = {f3(sc['detection_gain']['p_at_or_below_zero'])}), "
@@ -446,6 +446,8 @@ def build_s2():
                      rowsC))
     out.append(spacer)
     ea25 = ea.loc["t25"]
+    pts_off_25 = round(ea25["mc_either_off"] * n_b * 2) / 2
+    pts_on_25 = round(ea25["mc_either_on"] * n_b * 2) / 2
     out.append(like(body_t, (
         f"Ten binding expectations rest on assays that measure how much complex forms rather than binding itself: "
         f"immunoprecipitation, pull-down, two-hybrid, TR-FRET and multiplexed interaction assays (S1 Table). A change "
@@ -456,12 +458,12 @@ def build_s2():
         f"because a normal amount of complex cannot show that the assembled complex is stable. The rule is fixed by "
         f"the assay recorded for each expectation and applies equally to COMAVI and to every structure-blind strategy. "
         f"At 2.5 kcal/mol it changes three grades from inconsistent to consistent (BRCA1 V11G, MLH1 L749P and SMAD4 "
-        f"D351H), raising the canonical n = {n_b} grade total from 34.0 to 37.0 ({f3(ea25['mc_either_off'])} to "
+        f"D351H), raising the canonical n = {n_b} grade total from {f1(pts_off_25)} to {f1(pts_on_25)} ({f3(ea25['mc_either_off'])} to "
         f"{f3(ea25['mc_either_on'])}, Δ = +{f3(ea25['delta_mc'])}). Across all five prespecified cutoffs (1.0, 1.5, "
         f"2.0, 2.5 kcal/mol and the prediction-interval limit), the rule shifts the mechanism-pattern score by "
         f"+{f3(ea.loc['t10','delta_mc'])}, +{f3(ea.loc['t15','delta_mc'])}, +{f3(ea.loc['t20','delta_mc'])}, "
         f"+{f3(ea.loc['t25','delta_mc'])}, and +{f3(ea.loc['tSAP','delta_mc'])} (2.0, 1.0, 2.0, 3.0 and 3.0 grade "
-        f"points). Without the rule, 16 of the {n_d} mechanisms would be localized rather than {dva['attribution']['k']}, "
+        f"points). Without the rule, {dva['attribution']['k'] - 3} of the {n_d} mechanisms would be localized rather than {dva['attribution']['k']}, "
         f"and four-output graded agreement at 2.5 kcal/mol would be {ea25['sa_graded_off']} rather than "
         f"{ea25['sa_graded_on']}. In direction agreement the six are scored as one joint row, and 4 of them are met."
     )))
@@ -476,12 +478,12 @@ def build_s2():
     out.append(like(body_t, (
         f"The primary grading treats a call that recovers no expected effect as inconsistent even when every change "
         f"it asserts lies on an axis the literature never tested. As a sensitivity analysis only, such a call was "
-        f"credited 0.5 if it contradicted nothing measured. Two grades change at 2.5 kcal/mol (PIK3CA E542K and "
-        f"TNNI3 R145G), and the score rises from {f3(rs25['primary_score'])} to {f3(rs25['sensitivity_score'])} "
+        f"credited 0.5 if it contradicted nothing measured. One grade changes at 2.5 kcal/mol (PIK3CA E542K), "
+        f"and the score rises from {f3(rs25['primary_score'])} to {f3(rs25['sensitivity_score'])} "
         f"(95% interval {f3(rs_ci[0])}–{f3(rs_ci[1])}). The margin over the strongest structure-blind strategy, "
         f"re-selected under the same rule, becomes {f3(rs25['margin_over_strongest_constant'])} "
         f"({f3(rs_mci[0])} to {f3(rs_mci[1])}), and {f1(rs_p * 100)}% of resamples give a margin of zero or less. "
-        f"PIK3CA E542K and TNNI3 R145G are credited at every operating point, and KRAS G12D also at 1.0, 1.5 and "
+        f"PIK3CA E542K is credited at every operating point, and KRAS G12D also at 1.0, 1.5 and "
         f"2.0 kcal/mol."
     )))
 
@@ -578,8 +580,8 @@ def build_s2():
     e_only, conv = dm25["any_energetic_firing"], dm25["convergent_energy_and_tier"]
     out.append(like(body_t, (
         f"Crossing the energy calls with the tier (Tier 1–2 against Tier 3–4) gives four descriptive evidence states "
-        f"(Table F). At 2.5 kcal/mol, requiring the tier to agree with an energy call lowers sensitivity by one "
-        f"variant ({e_only['tp']} to {conv['tp']} of {n_pd}, because TNNI3 R145G is Tier 3) and raises specificity "
+        f"(Table F). At 2.5 kcal/mol, requiring the tier to agree with an energy call preserves sensitivity "
+        f"({e_only['tp']} to {conv['tp']} of {n_pd}) and raises specificity "
         f"from {f3(e_only['tn'] / n_pnd)} ({e_only['tn']} of {n_pnd}) to {f3(conv['tn'] / n_pnd)} ({conv['tn']} of "
         f"{n_pnd}; MSH2 A636P is called by energy alone in Tier 3). Resampling whole systems puts a 95% interval of "
         f"{f2(sg_ci[0])}–{f2(sg_ci[1])} on that specificity gain, and {sg_pct}% of resamples show no gain. The states "
@@ -626,8 +628,7 @@ def build_s2():
         f"The reported priority score reaches an AUC of {f3(obs_auc)} ({obs_pairs} of the {n_pairs} "
         f"mechanism–non-disruptive pairs ordered correctly; 95% interval {f3(bci[0])}–{f3(bci[1])} from resampling "
         f"whole systems, 10,000 draws). Leaving one system out gives {f3(loso['roc_auc_min'])} to "
-        f"{f3(loso['roc_auc_max'])}, and the score exceeds both of its components in 12 of the 13 folds (omitting "
-        f"MSH2–MSH6, the energy component alone reaches 0.895 against 0.888 for the combined score). Table G compares "
+        f"{f3(loso['roc_auc_max'])}, and the score exceeds both of its components in all 13 of the 13 folds. Table G compares "
         f"nine alternative formulas, all computed on the same population. {n_higher} order slightly more pairs than "
         f"the reported score; the largest excess is {max_excess} pairs ({fs_labels[max_fs.formula][0].lower()}, "
         f"AUC {f3(max_fs.roc_auc)}), small against the width of the interval on the reported AUC. The alternatives "
@@ -801,24 +802,28 @@ def build_s3():
     out.extend(X[17:22])  # Existing Sec 5 heading + v7.6/v7.9/v8.0 history paragraphs
     out.append(like(body_t, (
         "Pre-submission citation and provenance audit. An end-to-end primary-source audit of all "
-        "committed expectations identified five additional ground-truth repairs and installed an automated citation "
+        "committed expectations identified three ungradeable candidate withdrawals and installed an automated citation "
         "provenance gate (scripts/check_citation_provenance.py --check against reference_outputs/citation_registry.csv) "
-        "in continuous integration alongside verify_ledger_token_basis.py: (i) MLH1 K618E binding was withdrawn "
+        "in continuous integration alongside verify_ledger_token_basis.py (note that check_citation_provenance.py "
+        "verifies bibliographic DOI and PubMed identifier resolution rather than biological claim content or "
+        "unregistered journal errata): (i) MLH1 K618E binding was withdrawn "
         "(neutral → unknown) because MLH1 K618E lacks a direct human MLH1–PMS2 binding assay (earlier citations "
         "characterized K618T and K618A rather than K618E), removing K618E from the graded cohort and benign controls "
-        "(14 → 13); (ii) PIK3R1 N564D complex-fold was withdrawn (neutral → unknown) and binding was corrected to "
-        "destabilizing based on structural and biochemical evidence that N564D disrupts the autoinhibitory p85 "
-        "iSH2–p110α C2 contact [6,7]; (iii) TNNI3 R145G binding was corrected from neutral to destabilizing based on "
-        "2D NMR titration showing ~4-fold weaker cTnI–cTnC binding (Kd 122 ± 17 μM vs. ~30 μM wild type) [8]; "
-        "(iv) TNNI3 R145Q binding was withdrawn (neutral → unknown) because no direct binding or stability assay "
-        "exists for R145Q; and (v) assay labels for MLH1 L749P and Q542L were clarified to PMS2 stabilization / co-IP, "
-        "while zero-score-impact DOI/PMID repairs and ClinVar VCV accessions were applied across the ledger (96 "
-        "committed rows total, 94 on the 54-variant graded benchmark)."
+        "(14 → 13); (ii) TNNI3 R145Q binding was withdrawn (neutral → unknown) because no direct binding or stability "
+        "assay exists for R145Q, and TNNI3 R145G binding was likewise withdrawn after erratum verification established "
+        "that the 2002 NMR peptide study carried a published 2003 erratum (Biochemistry 42:238) stating the mutated "
+        "residue was UniProt R146G rather than clinical R145G (treating R145G and R145Q symmetrically); (iii) PIK3R1 "
+        "N564D was retained as neutral on binding and assembled-complex stability because it retains p110α tethering "
+        "while relieving C2–iSH2 autoinhibition [6,7] (with the 3-state vocabulary gap for relief of autoinhibition "
+        "noted explicitly in Discussion); and (iv) assay labels for MLH1 L749P and Q542L were clarified to PMS2 "
+        "stabilization / co-IP, VHL L158Q directness was updated to inferred, and gnomAD v4.1.0 allele frequencies, "
+        "ClinVar VCV accessions, and zero-score-impact DOI/PMID repairs were applied across the ledger (96 "
+        "committed rows total, 94 on the 53-variant graded benchmark)."
     )))
     d_first, d_last = drift.iloc[0], drift.iloc[-1]
     out.append(like(body_t, (
         f"Frozen-formula ground-truth drift (Table C). To verify that curation revisions did not inflate performance "
-        f"toward COMAVI's predictions, all five archived evidence-ledger snapshots were re-evaluated with FoldX 5.1 "
+        f"toward COMAVI's predictions, all six archived evidence-ledger snapshots were re-evaluated with FoldX 5.1 "
         f"energies and the current grading formula held strictly fixed. Across the full curation history from "
         f"pre-v7.6 ({f3(d_first['mc_t25'])}, {f1(d_first['mc_points'])}/{int(d_first['mc_n'])}; all-row agreement "
         f"{d_first['SA_allrow']} = {f3(d_first['SA_allrow_frac'])}) through the pre-audit snapshot "
@@ -828,7 +833,7 @@ def build_s3():
         f"{d_last['SA_allrow']} = {f3(d_last['SA_allrow_frac'])}), net drift was downward "
         f"({sg(d_last['mc_t25'] - d_first['mc_t25'], 4)} on mechanism-pattern score; "
         f"{sg(d_last['SA_allrow_frac'] - d_first['SA_allrow_frac'], 4)} on all-row directional agreement). The same "
-        f"downward trajectory holds with the evidence-resolution rule disabled across all snapshots (0.684 to 0.630). "
+        f"downward trajectory holds with the evidence-resolution rule disabled across all snapshots (0.684 to 0.623). "
         f"Note that SMAD4 I500V (allosteric stabilization of SMAD3 binding) remains unrepresented by static FoldX "
         f"energies (predicted 0.00 kcal/mol) and is retained in the denominator as a miss."
     )))
@@ -838,7 +843,8 @@ def build_s3():
         "pre_v79_20260918": "Pre-v7.9 (2026-09-18)",
         "pre_v80_20261005": "Pre-v8.0 (2026-10-05)",
         "pre_v14_v13_3": "Pre-audit snapshot (2026-12-16)",
-        "v14_0_current": "Current benchmark (post-audit)",
+        "v1_1_1_pre_v112": "Audit pass 1 snapshot (2026-12-16)",
+        "v1_1_2_current": "Current benchmark (post-audit)",
     }
     rowsC = [
         [
@@ -856,11 +862,10 @@ def build_s3():
                       "Mechanism-pattern score", "Graded agreement", "All-row agreement"], rowsC, sz=16))
     out.append(spacer)
 
-    # References (existing 1-5 + new 6-8) + trailing
+    # References (existing 1-5 + new 6-7) + trailing
     out.extend(X[22:28])
     out.append(like(ref_t, "6. Wu H, Shekar SC, Flinn RJ, El-Sibai M, Jaiswal BS, Sen KI, et al. Regulation of Class IA PI 3-kinases: C2 domain–iSH2 domain contacts inhibit p85/p110α and are disrupted in oncogenic p85 mutants. Proc Natl Acad Sci U S A. 2009;106(48):20258–20263. doi:10.1073/pnas.0902369106"))
     out.append(like(ref_t, "7. Jaiswal BS, Janakiraman V, Kljavin NM, Chaudhuri S, Stern HM, Wang W, et al. Somatic mutations in p85α promote tumorigenesis through class IA PI3K activation. Cancer Cell. 2009;16(6):463–474. doi:10.1016/j.ccr.2009.10.016"))
-    out.append(like(ref_t, "8. Lindhout DA, Li MX, Schieve D, Sykes BD. Effects of T142 phosphorylation and mutation R145G on the interaction of the inhibitory region of human cardiac troponin I with the C-domain of human cardiac troponin C. Biochemistry. 2002;41(23):7267–7274. doi:10.1021/bi020100c"))
     out.extend(X[28:])
 
     dst = OUT_DIR / "S3_Text.docx"

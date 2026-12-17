@@ -190,7 +190,7 @@ def build(digits=4):
                                    key=lambda kv: kv[1]["contribution_vs_strongest_constant"]))
     total = sum(v["contribution_vs_strongest_constant"] for v in by_system.values())
     assert abs(total / len(g) - full["margin"]) < 1e-3, (total, full["margin"])
-    assert full["n"] == 54 and full["non_disruptive"] == 23, full
+    assert full["n"] == 53 and full["non_disruptive"] == 24, full
     stress = json.loads((REPO / "reference_outputs" / "stress_tests"
                          / "COMAVI_stress_verified_statistics.json").read_text())
     ref = [round(float(x), 4) for x in stress["system_cluster_ci95"]["mc"]["full_precision"]]

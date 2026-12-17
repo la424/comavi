@@ -69,14 +69,14 @@ def main():
     pop["strong_tier"] = pop.comavi_tier.isin(ac.FOOTPRINT_TIERS)
 
     print("population")
-    check("n", len(pop), 44)
-    # v14.0 (ADR 0025): K618E/R145Q withdrawn, N564D/R145G re-graded as structural.
-    check("structural", int(pop.structural_gt.sum()), 23)
-    check("silent", int((~pop.structural_gt).sum()), 21)
+    check("n", len(pop), 43)
+    # v14.1 (ADR 0025 Addendum): K618E/R145G/R145Q withdrawn, N564D neutral.
+    check("structural", int(pop.structural_gt.sum()), 21)
+    check("silent", int((~pop.structural_gt).sum()), 22)
 
     print("\ntier reconstruction (gate: reimplementation must match shipped tiers)")
     rebuilt = pop.apply(lambda r: rebuild_tier(r, partners, True), axis=1)
-    check("shipped tiers reproduced", int((rebuilt == pop.comavi_tier).sum()), 44)
+    check("shipped tiers reproduced", int((rebuilt == pop.comavi_tier).sum()), 43)
     if FAILS:
         print("\nABORT: a check above failed; "
               "the ablation below would be uninterpretable. "
@@ -96,7 +96,7 @@ def main():
         return compute_disruption_score(row, partners)["comavi_score"]
 
     n_bonus = sum(score_of(r, True) != score_of(r, False) for _, r in struct.iterrows())
-    check("structural variants receiving interface bonus", int(n_bonus), 17)
+    check("structural variants receiving interface bonus", int(n_bonus), 15)
 
     def screen(col):
         a = int((pop[col] & pop.structural_gt).sum())
@@ -108,8 +108,8 @@ def main():
     # Fisher p compared to the full double, not a rounded literal: the manuscript
     # quotes 6.9e-05 and 0.0065, and rounding here before comparing would make the
     # check pass for any nearby value.
-    for lab, col, sens, spec, fp in [("full", "strong_tier", 0.7826, 0.5238, 0.059173095834489944),
-                                     ("ablated", "strong_no_iface", 0.6522, 0.5714, 0.22527738519768487)]:
+    for lab, col, sens, spec, fp in [("full", "strong_tier", 0.8095, 0.5000, 0.05461385122153972),
+                                     ("ablated", "strong_no_iface", 0.6667, 0.5455, 0.22314250965168952)]:
         a, b, c, d, s, sp, p = screen(col)
         print(f"\ntier screen ({lab})")
         check(f"{lab} sensitivity", round(s, 4), sens)
@@ -136,15 +136,15 @@ def main():
     # is kept, with the count it should now have, because a change in it is
     # exactly what a reader of the comparator claim needs to know about.
     print("\nsensitivity-equality identity (weak-tier structural cell)")
-    check("weak-tier structural variants", int((~pop.strong_tier & pop.structural_gt).sum()), 5)
+    check("weak-tier structural variants", int((~pop.strong_tier & pop.structural_gt).sum()), 4)
 
     print("\nfour-state sweep")
     expect = {
-        "t10":  (17, 6, 3, 4, 1, 4, 2, 7),
-        "t15":  (16, 4, 2, 3, 2, 6, 3, 8),
-        "t20":  (16, 2, 2, 2, 2, 8, 3, 9),
-        "t25":  (16, 1, 1, 1, 2, 9, 4, 10),
-        "tSAP": (12, 1, 1, 1, 6, 9, 4, 10),
+        "t10":  (16, 7, 2, 4, 1, 4, 2, 7),
+        "t15":  (15, 5, 1, 3, 2, 6, 3, 8),
+        "t20":  (15, 3, 1, 2, 2, 8, 3, 9),
+        "t25":  (15, 2, 0, 1, 2, 9, 4, 10),
+        "tSAP": (11, 2, 0, 1, 6, 9, 4, 10),
     }
     for tag, _ in ac.THRESHOLD_SPECS:
         f = pop[f"p1_ddg_concordance_{tag}"].isin(FIRING)
@@ -159,7 +159,7 @@ def main():
     sil = pop[~pop.structural_gt]
     fires = sil[f"p1_ddg_concordance_t25"].isin(FIRING)
     point = float((~(fires & sil.strong_tier)).mean() - (~fires).mean())
-    check("point specificity gain at t=2.5", round(point, 4), 0.0476)
+    check("point specificity gain at t=2.5", round(point, 4), 0.0455)
 
     groups = [g.index.values for _, g in pop.groupby("system")]
     keep = {i: (bool(fires[i]), bool(sil.strong_tier[i])) for i in sil.index}
@@ -175,9 +175,9 @@ def main():
         if n:
             gains.append((n - s_) / n - (n - f_) / n)
     gains = np.array(gains)
-    check("bootstrap median", round(float(np.median(gains)), 5), 0.04545)
+    check("bootstrap median", round(float(np.median(gains)), 5), 0.04348)
     check("bootstrap CI low", round(float(np.percentile(gains, 2.5)), 5), 0.0)
-    check("bootstrap CI high", round(float(np.percentile(gains, 97.5)), 5), 0.125)
+    check("bootstrap CI high", round(float(np.percentile(gains, 97.5)), 5), 0.12)
     check("fraction zero-or-negative gain", round(float((gains <= 0).mean()), 5), 0.3503)
     # These 5-dp values are an exact-reproduction check on THIS script's pinned
     # seed and draw count -- they are not reportable precision and must never be
@@ -202,11 +202,11 @@ def main():
             axis_d[k] = axis_d.get(k, 0) + v[1]
     # v11 evidence resolution: the six complex-amount expectations leave the
     # binding row (20/29 -> 19/25) and are scored jointly (4/6).
-    for k, want in [("tier", (29, 44)), ("monomer", (19, 27)),
-                    ("fold", (17, 21)), ("binding", (18, 24)),
+    for k, want in [("tier", (28, 43)), ("monomer", (19, 27)),
+                    ("fold", (17, 22)), ("binding", (17, 23)),
                     ("assembled_either", (4, 6))]:
         check(f"{k} axis", (axis_n[k], axis_d[k]), want)
-    check("all-rows four-output", (sum(axis_n.values()), sum(axis_d.values())), (87, 122))
+    check("all-rows four-output", (sum(axis_n.values()), sum(axis_d.values())), (85, 121))
 
     unobs = set(ac.unobservable_variants())
     graded = df[~df.variant.isin(unobs)]
@@ -215,12 +215,12 @@ def main():
         got = ac.compute_structural_agreement(r, partners, 2.5, 2.5, 2.5)
         if got:
             gn += got[0]; gd += got[1]
-    check("primary four-output (unobservable excluded)", (gn, gd), (87, 121))
+    check("primary four-output (unobservable excluded)", (gn, gd), (85, 120))
 
     gmap = {"consistent": 1.0, "partial": 0.5, "inconsistent": 0.0}
     mc = graded.mech_consistency_t25.map(lambda v: gmap.get(str(v).lower())).dropna()
-    # v14.0 (ADR 0025): 37.0/54 = 0.6852.
-    check("mechanism consistency", (round(float(mc.sum()), 1), len(mc)), (37.0, 54))
+    # v14.1 (ADR 0025 Addendum): 36.0/53 = 0.6792.
+    check("mechanism consistency", (round(float(mc.sum()), 1), len(mc)), (36.0, 53))
 
     print("\n" + "=" * 62)
     if FAILS:

@@ -1,11 +1,11 @@
 test,observed,null_mean,null_sd,p_value
-permutation null (MC),0.6852,0.343,0.0557,0.0005
-permutation null (SA),0.719,0.5325,0.0466,0.0005
-leave-one-system-out (MC range),0.6852,0.6667-0.7083,,
-leave-one-system-out (SA range),0.719,0.7000-0.7328,,
-replicate noise (MC),0.6852,0.6774,0.0105,
-replicate noise (SA),0.719,0.7164,0.0041,
-bootstrap 95% CI (MC),0.6852,"[0.565, 0.806]",,
-bootstrap 95% CI (SA),0.719,"[0.628, 0.798]",,
-cluster bootstrap 95% CI (MC),0.6852,"[0.603, 0.780]",,
-cluster bootstrap 95% CI (SA),0.719,"[0.638, 0.790]",,
+permutation null (MC),0.6792,0.3594,0.0566,0.0005
+permutation null (SA),0.7083,0.535,0.0465,0.001
+leave-one-system-out (MC range),0.6792,0.6600-0.7083,,
+leave-one-system-out (SA range),0.7083,0.6881-0.7217,,
+replicate noise (MC),0.6792,0.6718,0.0105,
+replicate noise (SA),0.7083,0.7057,0.0042,
+bootstrap 95% CI (MC),0.6792,"[0.557, 0.793]",,
+bootstrap 95% CI (SA),0.7083,"[0.616, 0.795]",,
+cluster bootstrap 95% CI (MC),0.6792,"[0.583, 0.788]",,
+cluster bootstrap 95% CI (SA),0.7083,"[0.638, 0.780]",,

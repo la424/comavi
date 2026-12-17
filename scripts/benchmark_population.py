@@ -52,9 +52,15 @@ EXCLUDED_CANDIDATES = (
      "Disrupts phosphopeptide recognition; the phosphopeptide partner is absent "
      "from the supplied single-chain structure (Rowling et al. 2010)."),
     ("mlh1_pms2", "K618E", "no_committed_expectation",
-     "Primary functional sources report conflicting/reduced expression and "
-     "partially reduced PMS2 interaction rather than intact binding; neutral "
+     "MLH1 K618E lacks a direct human MLH1-PMS2 binding assay (earlier "
+     "citations characterized K618T and K618A rather than K618E); neutral "
      "binding commitment withdrawn in v14.0 (ADR 0025, F13)."),
+    ("troponin_ic", "R145G", "no_committed_expectation",
+     "No direct cTnI-cTnC binding affinity or subunit-stability assay exists "
+     "for clinical R145G: Lindhout et al. 2002 carried a 2003 erratum "
+     "(Biochemistry 42(1):238; doi:10.1021/bi0251788) clarifying that the "
+     "assayed peptide carried UniProt R146G rather than R145G; binding "
+     "commitment withdrawn in v14.1 (ADR 0025 Addendum)."),
     ("troponin_ic", "R145Q", "no_committed_expectation",
      "No direct cTnI-cTnC binding affinity or subunit-stability assay exists "
      "for R145Q; prior neutral commitment conflated R145Q with R145G and was "
@@ -62,7 +68,7 @@ EXCLUDED_CANDIDATES = (
 )
 
 N_SCORED = 61
-N_BENCHMARK = 54
+N_BENCHMARK = 53
 
 
 def excluded_keys():

@@ -13,5 +13,4 @@ H1047R,pi3k,structurally_silent,False,2.321,False,0.0,0.0,0.0,1.0,1.0
 W37Y,hemoglobin_tetramer,mixed_structural,True,2.8501,True,1.0,1.0,0.5,0.5,0.0
 M1783T,brca1_brct,fold_mechanism,True,2.8551,True,1.0,1.0,1.0,1.0,0.0
 L158Q,vhl_elonginc,mixed_structural,True,2.9118,True,1.0,1.0,1.0,1.0,0.5
-N564D,pi3k,ppi_destab_mechanism,True,3.7317,False,0.5,0.5,0.5,1.0,0.0
 C61G,brca1_bard1,fold_mechanism,True,6.782,True,1.0,1.0,1.0,0.5,0.5

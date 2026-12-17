@@ -55,7 +55,7 @@ REPO = pathlib.Path(__file__).resolve().parents[1]
 RO = REPO / "reference_outputs"
 sys.path[:0] = [str(REPO / "scripts"), str(REPO)]
 import benchmark_population as bp  # noqa: E402
-import build_manuscript as bm  # noqa: E402
+from manuscript_ref_resolver import ManuscriptRefResolver  # noqa: E402
 
 TAGS = ("t10", "t15", "t20", "t25", "tSAP")
 GM = {"consistent": Fraction(1), "partial": Fraction(1, 2), "inconsistent": Fraction(0)}
@@ -195,18 +195,12 @@ LB = LED[[k in BK for k in zip(LED.system, LED.variant)]]
 CT = {(r["Gene"].lower(), r["Variant"]): r for r in
       csv.DictReader((RO / "cohort_tables" / "COMAVI_TableS1_variants.csv").open())}
 PV = pd.read_csv(RO / "isds_v1" / "ISDS_v1_per_variant.csv")
-NUMBERS = bm.number_citations(bm.parse_source(bm.SOURCE.read_text()))
-KEYS = {r["evidence_citation"]: [k for k in r["reference_keys"].split(";") if k]
-        for r in csv.DictReader((REPO / "data" / "analysis_inputs" / "si" / "ledger_citation_keys.csv").open())}
+REF_RESOLVER = ManuscriptRefResolver()
 
 
 def grades(tag, mask=None):
     g = B["mech_consistency_%s" % tag].map(GM)
     return list(g if mask is None else g[mask])
-
-
-def refnums(keys):
-    return sorted(NUMBERS[k] for k in keys)
 
 
 # ================================================================ S1 Table
@@ -219,7 +213,7 @@ def check_evidence_ledger(book):
         for col in ("expected_token", "evidence_type", "evidence_directness", "evidence_basis", "evidence_citation"):
             c.text(k, col, getattr(r, col))
         c.text(k, "complex_amount_assay", r.complex_amount_assay or "-")
-        c.num(k, "reference", *refnums(KEYS[r.evidence_citation]))
+        c.num(k, "reference", *REF_RESOLVER.resolve_ledger_citation(r.evidence_citation))
     c.rows_exactly(keys)
     return c
 
@@ -236,7 +230,7 @@ def check_whole_variant_negatives(book):
         k = (d["system"], gene[(d["system"], d["variant"])], d["variant"])
         keys.append(k)
         c.text(k, "evidence_basis", d["evidence_basis"])
-        c.num(k, "reference", *refnums(d["reference_keys"].split(";")))
+        c.num(k, "reference", *REF_RESOLVER.resolve_author_year(d["evidence_citation"]))
         row = B[(B.system == d["system"]) & (B.variant == d["variant"])].iloc[0]
         if row.expected_mech_class != "structurally_silent":
             c.fail.append("whole_variant_negatives: %s %s is not curated non-disruptive" % k[1:])

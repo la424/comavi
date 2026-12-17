@@ -2,20 +2,20 @@
  "ground_truth": "curated clinical annotation (phenotype); gain-of-function counted as pathogenic",
  "note": "Clinical ground truth, not the structural ground truth used for COMAVI's mechanism metrics. Unaffected by the v7.6 ledger correction, which changed structural labels only.",
  "population": {
-  "with_am_class": 37,
-  "clinically_pathogenic": 27,
+  "with_am_class": 36,
+  "clinically_pathogenic": 26,
   "clinically_benign": 10,
   "am_class_counts": {
-   "likely_pathogenic": 23,
+   "likely_pathogenic": 22,
    "likely_benign": 11,
    "ambiguous": 3
   }
  },
  "confident_calls": {
-  "n": 34,
-  "correct": 30,
-  "cell": "30/34",
-  "accuracy": 0.882,
+  "n": 33,
+  "correct": 29,
+  "cell": "29/33",
+  "accuracy": 0.879,
   "errors": [
    {
     "gene": "MLH1",
@@ -48,10 +48,10 @@
   ]
  },
  "thresholded_all": {
-  "n": 37,
-  "correct": 32,
-  "cell": "32/37",
-  "accuracy": 0.865,
+  "n": 36,
+  "correct": 31,
+  "cell": "31/36",
+  "accuracy": 0.861,
   "threshold": 0.5,
   "ambiguous_resolved": [
    {

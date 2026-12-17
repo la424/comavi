@@ -1,42 +1,42 @@
 {
  "population": {
-  "n_graded": 54,
-  "n_structural": 31,
-  "n_silent": 23,
-  "structural_fraction": 0.5741,
+  "n_graded": 53,
+  "n_structural": 29,
+  "n_silent": 24,
+  "structural_fraction": 0.5472,
   "n_systems": 14
  },
  "point_estimates": {
   "t10": {
    "threshold_kcal_mol": "1.0",
-   "recovery": 0.5968,
-   "correct_rejection": 0.5217
+   "recovery": 0.6207,
+   "correct_rejection": 0.5
   },
   "t15": {
    "threshold_kcal_mol": "1.5",
-   "recovery": 0.5323,
-   "correct_rejection": 0.6522
+   "recovery": 0.5517,
+   "correct_rejection": 0.625
   },
   "t20": {
    "threshold_kcal_mol": "2.0",
-   "recovery": 0.5161,
-   "correct_rejection": 0.8261
+   "recovery": 0.5345,
+   "correct_rejection": 0.7917
   },
   "t25": {
    "threshold_kcal_mol": "2.5",
-   "recovery": 0.5161,
-   "correct_rejection": 0.913
+   "recovery": 0.5172,
+   "correct_rejection": 0.875
   },
   "tSAP": {
    "threshold_kcal_mol": "2.9/2.9/3.5",
-   "recovery": 0.4194,
-   "correct_rejection": 0.913
+   "recovery": 0.4483,
+   "correct_rejection": 0.875
   }
  },
  "class_reweighting": {
-  "t25_optimal_for_structural_weight_below": 0.829,
+  "t25_optimal_for_structural_weight_below": 0.783,
   "t25_optimal_for_structural_weight_above": 0.0,
-  "benchmark_structural_fraction": 0.5741,
+  "benchmark_structural_fraction": 0.5472,
   "note": "The weight at which 2.5 stops being the pooled argmax, compared against the benchmark's own structural fraction. Both are computed here; neither is typed."
  },
  "paired_bootstrap": {
@@ -45,79 +45,79 @@
   "unit": "protein system",
   "recovery": {
    "t10": {
-    "mean": 0.5869,
+    "mean": 0.6107,
     "ci95": [
-     0.379,
-     0.739
+     0.391,
+     0.762
     ]
    },
    "t15": {
-    "mean": 0.5257,
+    "mean": 0.5454,
     "ci95": [
-     0.32,
-     0.7
+     0.323,
+     0.722
     ]
    },
    "t20": {
-    "mean": 0.5102,
+    "mean": 0.5288,
     "ci95": [
-     0.315,
-     0.667
+     0.316,
+     0.695
     ]
    },
    "t25": {
-    "mean": 0.5097,
+    "mean": 0.5101,
     "ci95": [
-     0.339,
-     0.643
+     0.308,
+     0.66
     ]
    },
    "tSAP": {
-    "mean": 0.414,
+    "mean": 0.4437,
     "ci95": [
-     0.237,
-     0.554
+     0.276,
+     0.574
     ]
    }
   },
   "correct_rejection": {
    "t10": {
-    "mean": 0.5298,
+    "mean": 0.5082,
     "ci95": [
-     0.31,
-     0.75
+     0.3,
+     0.727
     ]
    },
    "t15": {
-    "mean": 0.6597,
+    "mean": 0.6334,
     "ci95": [
-     0.48,
-     0.85
+     0.457,
+     0.833
     ]
    },
    "t20": {
-    "mean": 0.8351,
+    "mean": 0.8023,
     "ci95": [
-     0.615,
+     0.581,
      1.0
     ]
    },
    "t25": {
-    "mean": 0.9192,
+    "mean": 0.8816,
     "ci95": [
-     0.769,
+     0.741,
      1.0
     ]
    },
    "tSAP": {
-    "mean": 0.9192,
+    "mean": 0.8816,
     "ci95": [
-     0.769,
+     0.741,
      1.0
     ]
    }
   },
-  "p_recovery_fell_t10_to_tSAP": 0.9994,
+  "p_recovery_fell_t10_to_tSAP": 0.9981,
   "p_rejection_rose_t10_to_tSAP": 1.0
  }
 }

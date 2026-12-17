@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build COMAVI_manuscript_v14.0.docx, docs/COMAVI_manuscript_current.txt, and PLOS_submission_v14.0/.
+"""Build COMAVI_manuscript_v14.1.docx, docs/COMAVI_manuscript_current.txt, and PLOS_submission_v14.1/.
 
 Clones exact Word XML styles/formatting from PLOS_submission_v13.3/COMAVI_manuscript_v13.3.docx
 (read-only, never modified) using stdlib XML helpers (docs/manuscript/si/docx_tools/).
@@ -26,7 +26,7 @@ from scipy import stats
 REPO = Path(__file__).resolve().parents[1]
 RO = REPO / "reference_outputs"
 V13_DIR = REPO.parent / "PLOS_submission_v13.3"
-V14_DIR = REPO.parent / "PLOS_submission_v14.0"
+V14_DIR = REPO.parent / "PLOS_submission_v14.1"
 
 sys.path.insert(0, str(REPO / "docs" / "manuscript" / "si" / "docx_tools"))
 sys.path.insert(0, str(REPO / "scripts"))
@@ -120,7 +120,6 @@ REF_CATALOG: dict[str, str] = {
     "legoff2012": "Le Goff C, Mahaut C, Abhyankar A, Le Goff W, Serre V, Afenjar A, et al. Mutations at a single codon in Mad homology 2 domain of SMAD4 cause Myhre syndrome. Nat Genet. 2012;44(1):85–88. doi:10.1038/ng.1016",
     "lindsay2025": "Lindsay ME, Scimone ER, Lawton J, Richa R, Yonker LM, Di YP, et al. Gain-of-function variants in SMAD4 compromise respiratory epithelial function. J Allergy Clin Immunol. 2025;155(1):107–119.e2. doi:10.1016/j.jaci.2024.08.024",
     "lanauze2021": "Lanauze CB, Sehgal P, Hayer K, Torres-Diz M, Pippin JA, Grant SFA, et al. Colorectal cancer-associated Smad4 R361 hotspot mutations boost Wnt/β-catenin signaling through enhanced Smad4-LEF1 binding. Mol Cancer Res. 2021;19(5):823–833. doi:10.1158/1541-7786.MCR-20-0721",
-    "lindhout2002": "Lindhout DA, Li MX, Schieve D, Sykes BD. Effects of T142 phosphorylation and mutation R145G on the interaction of the inhibitory region of human cardiac troponin I with the C-domain of human cardiac troponin C. Biochemistry. 2002;41(23):7267–7274. doi:10.1021/bi020100c",
     "frazier2008": "Frazier A, Judge DP, Schulman SP, Johnson N, Holmes KW, Murphy AM. Familial hypertrophic cardiomyopathy associated with cardiac β-myosin heavy chain and troponin I mutations. Pediatr Cardiol. 2008;29(4):846–850. doi:10.1007/s00246-007-9177-9",
     "stebbins1999": "Stebbins CE, Kaelin WG Jr, Pavletich NP. Structure of the VHL-ElonginC-ElonginB complex: implications for VHL tumor suppressor function. Science. 1999;284(5413):455–461. doi:10.1126/science.284.5413.455",
     "ohh1999": "Ohh M, Takagi Y, Aso T, Stebbins CE, Pavletich NP, Zbar B, et al. Synthetic peptides define critical contacts between elongin C, elongin B, and the von Hippel-Lindau protein. J Clin Invest. 1999;104(11):1583–1591. doi:10.1172/JCI8161",
@@ -142,7 +141,7 @@ REF_CATALOG: dict[str, str] = {
     "dumas2004": "Dumas JJ, Kumar R, McDonagh T, Sullivan F, Stahl ML, Somers WS, et al. Crystal structure of the wild-type von Willebrand factor A1-glycoprotein Ibα complex reveals conformation differences with a complex bearing von Willebrand disease mutations. J Biol Chem. 2004;279(22):23327–23334. doi:10.1074/jbc.M401659200",
     "jankauskaite2019": "Jankauskaitė J, Jiménez-García B, Dapkūnas J, Fernández-Recio J, Moal IH. SKEMPI 2.0: an updated benchmark of changes in protein–protein binding energy, kinetics and thermodynamics upon mutation. Bioinformatics. 2019;35(3):462–469. doi:10.1093/bioinformatics/bty635",
     "dieckhaus2024": "Dieckhaus H, Brocidiacono M, Randolph NZ, Kuhlman B. Transfer learning to leverage larger datasets for improved prediction of protein stability changes. Proc Natl Acad Sci U S A. 2024;121(6):e2314853121. doi:10.1073/pnas.2314853121",
-    "deng2025": "Deng A, Householder K, Wu F, Thrun S, Garcia KC, Trippe B. Predicting mutational effects on protein binding from folding energy. In: Proceedings of the 42nd International Conference on Machine Learning (ICML), PMLR 267; 2025. arXiv:2507.05502.",
+    "deng2025": "Deng A, Householder K, Wu F, Thrun S, Garcia KC, Trippe B. Predicting mutational effects on protein binding from folding energy. In: Proceedings of the 42nd International Conference on Machine Learning (ICML), PMLR 267:13129–13151; 2025. arXiv:2507.05502.",
     "wang2007": "Wang Y, Rosengarth A, Luecke H. Structure of the human p53 core domain in the absence of DNA. Acta Crystallogr D Biol Crystallogr. 2007;63(Pt 3):276–281. doi:10.1107/S0907444906048499",
     "bullock1997": "Bullock AN, Henckel J, DeDecker BS, Johnson CM, Nikolova PV, Proctor MR, et al. Thermodynamic stability of wild-type and mutant p53 core domain. Proc Natl Acad Sci U S A. 1997;94(26):14338–14342. doi:10.1073/pnas.94.26.14338",
     "pancotti2022": "Pancotti C, Benevenuta S, Birolo G, Alberini V, Repetto V, Sanavia T, et al. Predicting protein stability changes upon single-point mutation: a thorough comparison of the available tools on a new dataset. Brief Bioinform. 2022;23(2):bbab555. doi:10.1093/bib/bbab555",
@@ -216,7 +215,7 @@ def build_manuscript():
     stc = pd.read_csv(RO / "stress_tests/comavi_stress_tests.csv").set_index("test")
     loso = pd.read_csv(RO / "stress_tests/comavi_leave_one_system_out.csv")
     nf = pd.read_csv(RO / "stress_tests/comavi_noise_fragility.csv")
-    ea = pd.read_csv(RO / "either_axis_sensitivity_n54.csv").set_index("threshold")
+    ea = pd.read_csv(RO / "either_axis_sensitivity_n53.csv").set_index("threshold")
     drift = pd.read_csv(RO / "ground_truth_drift_v14.csv")
     am = pd.read_csv(RO / "isds_v1/ISDS_v1_alphamissense_common_set.csv")
     pv = pd.read_csv(RO / "isds_v1/ISDS_v1_per_variant.csv")
@@ -328,7 +327,7 @@ def build_manuscript():
             else:
                 rr = [cr.sub(c) for c in row]
                 res_rows.append(rr)
-                plain_lines.append(" | ".join(plain(c) for c in rr))
+                plain_lines.append(" | ".join(plain(c) for c in rr).rstrip())
         entries.append((table(tbl_tmpl, widths, header, res_rows, sz=sz), "\n".join(plain_lines)))
 
     # Title block (verbatim from v13.3)
@@ -379,8 +378,8 @@ def build_manuscript():
         f"scoring the assembled complex detected {ad['all_three']['detection']}, named the published process in "
         f"{dva['attribution']['k']} cases, and ranked {v1_p['top20']['hits']} of {n_pd} complex disruptions in the "
         f"top 20 of {n_p} candidates. Open-source predictors matched directional agreement and benign specificity "
-        f"while closely tracking FoldX rankings, though FoldX retained a modest prioritization edge and 9 disruptive "
-        f"variants were missed overall. Testing protein–DNA and zinc-binding sites showed that DNA interfaces are "
+        f"while closely tracking FoldX priority rankings, though 9 disruptive variants were missed overall at the "
+        f"default cutoff. Testing protein–DNA and zinc-binding sites showed that DNA interfaces are "
         f"best summarized by contact geometry, whereas zinc sites require explicit metal awareness."
     )
     add_p(body_t, author_summary_text, resolve=False)
@@ -461,7 +460,7 @@ def build_manuscript():
     bench_cites = (
         "@clark2022,@starita2015,@brzovic2001jbc,@roehm1997,@crotti2013,@nyegaard2012,@hunter2015,@kosinski2010,"
         "@hinrichsen2013,@thompson2014,@larsenledet2025,@ollila2006,@ollila2008,@jia2021,@miled2007,@zhao2008,"
-        "@mandelker2009,@wu2009,@jaiswal2009,@debosscher2004,@legoff2012,@lindsay2025,@lanauze2021,@lindhout2002,"
+        "@mandelker2009,@wu2009,@jaiswal2009,@debosscher2004,@legoff2012,@lindsay2025,@lanauze2021,"
         "@frazier2008,@stebbins1999,@ohh1999,@ohh2000,@pechtl2011,@tischer2025,@eaton1990,@kiger1998,"
         "@kwiatkowski1998,@bonaventura1968,@karczewski2020,@landrum2018"
     )
@@ -542,12 +541,13 @@ def build_manuscript():
         f"controls), whereas including assembled-complex stability and partner binding detected "
         f"{ad['all_three']['detection']} of {n_d} ({ad['all_three']['detection']} TP, {ad['all_three']['false_calls']} "
         f"FP; Fig 2B). Whole-target bootstrap resampling (Methods; S1 Text, Section 4) indicated a 95% confidence "
-        f"interval (CI) of {f2(sc['detection_gain']['ci95'][0])} to {f2(sc['detection_gain']['ci95'][1])} on both "
-        f"this detection gain (point {f3(sc['detection_gain']['point'])}) and the net gain after subtracting the "
-        f"added FP rate (zero added FPs at 2.5 kcal/mol). The {n_only_cx} disruptive variants found only through the "
-        f"assembled-complex disruption types are 8 of the 13 interface destabilizers, 5 of the 6 mixed disruptive "
-        f"variants and two of the 11 fold disruptive variants, drawn from 8 of the 13 complexes, and including the "
-        f"assembled complex improved performance at each of the 5 prespecified cutoffs (Fig 2C; S2 Table; S3 Table, "
+        f"interval (CI) of {f2(sc['detection_gain']['ci95'][0])} to {f2(sc['detection_gain']['ci95'][1])} on "
+        f"this detection gain (point {f3(sc['detection_gain']['point'])}) and {f2(sc['net_gain']['ci95'][0])} to "
+        f"{f2(sc['net_gain']['ci95'][1])} on the net gain after subtracting the added FP rate (point "
+        f"{f3(sc['net_gain']['point'])}; 1 added FP at 2.5 kcal/mol). The {n_only_cx} disruptive variants found only "
+        f"through the assembled-complex disruption types are 6 of the 11 interface destabilizers, 5 of the 6 mixed "
+        f"disruptive variants and two of the 11 fold disruptive variants, drawn from 7 of the 13 complexes, and including "
+        f"the assembled complex improved performance at each of the 5 prespecified cutoffs (Fig 2C; S2 Table; S3 Table, "
         f"threshold_sweep sheet)."
     ))
     add_p(body_t, (
@@ -556,7 +556,7 @@ def build_manuscript():
         f"{ad['isolated_subunit_and_binding']['attribution']} of {n_d} localized, "
         f"{ad['isolated_subunit_and_binding']['false_calls']} FP), adding assembled-complex stability—the quantity "
         f"neither ELASPIC nor MAVISp computes—raised detection from {ad['isolated_subunit_and_binding']['detection']} "
-        f"to {ad['all_three']['detection']} TP and nearly doubled correct assignment to the literature-implicated "
+        f"to {ad['all_three']['detection']} TP and doubled correct assignment to the literature-implicated "
         f"disruption type, from {ad['isolated_subunit_and_binding']['attribution']} to "
         f"{ad['all_three']['attribution']} of {n_d} variants, with no additional false positives at 2.5 kcal/mol "
         f"(Fig 2D; S2 Text, Table C)."
@@ -619,8 +619,9 @@ def build_manuscript():
         f"{f3(sc_full_exact)} ({f1(sc_full_pts)} of {n_b}), whereas calling no variant disrupted scores "
         f"{f3(n_nd / n_b)} ({n_nd}.0 of {n_b}), and permuting the ground truth gives a mean of "
         f"{f3(perm_mc['null_mean'])} (standard deviation {f3(perm_mc['null_sd'])}; p = {pfmt(perm_mc['p_value'])}; "
-        f"Fig 3A). COMAVI exceeds the best structure-blind strategy by {f3(v_full['margin'])} (11.0 grade points; "
-        f"14.0 points over calling no variant disrupted), a margin that remained positive across all 5 cutoffs and "
+        f"Fig 3A). COMAVI exceeds the best structure-blind strategy by {f3(v_full['margin'])} "
+        f"({f1(dva['headline_score']['total'] - sc_full_pts)} grade points; "
+        f"{f1(dva['headline_score']['total'] - n_nd)} points over calling no variant disrupted), a margin that remained positive across all 5 cutoffs and "
         f"whenever any single target was omitted (leaving out one protein target at a time gave values from "
         f"{f3(loso.mc.min())} to {f3(loso.mc.max())}; Fig 3C; S1 Text, Section 6). Resampling whole protein targets "
         f"gave a 95% interval of {f3(v_full['comavi_score_ci95'][0])}–{f3(v_full['comavi_score_ci95'][1])} for the "
@@ -647,10 +648,10 @@ def build_manuscript():
         f"{n_d} disruptive variants (detection, {f3(dva['detection']['rate'])}), and an implicated disruption type "
         f"reached it for {dva['attribution']['k']} (attribution, {f3(dva['attribution']['rate'])}). No disruption type "
         f"reached it for {dva['correct_rejection']['k']} of the {n_nd} non-disruptive variants (correct rejection, "
-        f"{f3(dva['correct_rejection']['rate'])}), leaving {n_nd - dva['correct_rejection']['k']} FP (MSH2 A636P and "
-        f"C697F) and mean grades of {f3(v_full['arm_mechanism'])} for disruptive variants and "
-        f"{f3(v_full['arm_non_disruptive'])} for non-disruptive controls. Only 3 detected variants were assigned an "
-        f"incorrect disruption type: PIK3CA E542K and TNNI3 R145G (curated to disrupt the interface but detected as "
+        f"{f3(dva['correct_rejection']['rate'])}), leaving {n_nd - dva['correct_rejection']['k']} FP (MSH2 A636P, "
+        f"MSH2 C697F, and PIK3R1 N564D) and mean grades of {f3(v_full['arm_mechanism'])} for disruptive variants and "
+        f"{f3(v_full['arm_non_disruptive'])} for non-disruptive controls. Only 2 detected variants were assigned an "
+        f"incorrect disruption type: PIK3CA E542K (curated to disrupt the interface but detected as "
         f"assembled-complex instability) and MLH1 R755W (curated to disrupt folding but detected as strengthened "
         f"binding). Of the 9 FN missed at 2.5 kcal/mol, 4 had measured experimental effects below 2.5 kcal/mol "
         f"(0.93–1.57 kcal/mol: KRAS G12D and G12V, BRCA1 R1751Q and L1664P), 2 had larger measured effects that FoldX "
@@ -658,6 +659,9 @@ def build_manuscript():
         f"measurements (S3 Table, missed_mechanisms sheet)."
     ))
     ea25 = ea.loc["t25"]
+    pts_off_25 = round(ea25["mc_either_off"] * n_b * 2) / 2
+    pts_on_25 = round(ea25["mc_either_on"] * n_b * 2) / 2
+    cx_mc_pts = float(B[B.system != "brca1_brct"].mech_consistency_t25.map({"consistent": 1.0, "partial": 0.5, "inconsistent": 0.0}).sum())
     sw25 = sw["t25"]
     af3 = ccc["structure_source"]["mechanism_pattern_score_at_2.5"]["AlphaFold 3"]
     exp_s = ccc["structure_source"]["mechanism_pattern_score_at_2.5"]["experimental"]
@@ -670,8 +674,8 @@ def build_manuscript():
         f"assembled-complex term, and COMAVI met 4 of them. This criterion was determined strictly from the recorded "
         f"assay before inspecting predictions and was applied identically to COMAVI and all 31 baselines. On the "
         f"canonical n = {n_b} benchmark at 2.5 kcal/mol, it shifts the headline mechanism-pattern score from "
-        f"{f3(ea25['mc_either_off'])} (34.0 of {n_b}) to {f3(ea25['mc_either_on'])} (37.0 of {n_b}; Δ = "
-        f"+{f3(ea25['delta_mc'])}, +3.0 grade points; S2 Text, Section 3) and raises attribution from 16 to "
+        f"{f3(ea25['mc_either_off'])} ({f1(pts_off_25)} of {n_b}) to {f3(ea25['mc_either_on'])} ({f1(pts_on_25)} of {n_b}; Δ = "
+        f"+{f3(ea25['delta_mc'])}, +3.0 grade points; S2 Text, Section 3) and raises attribution from {dva['attribution']['k'] - 3} to "
         f"{dva['attribution']['k']} of {n_d} (crediting BRCA1 V11G, MLH1 L749P, and SMAD4 D351H). Across all "
         f"{sa77['n_axes']} directional expectations passing the replicate-uncertainty filter (S1 Text, Section 5), "
         f"predicted directions agreed with curated expectations for {sa77['foldx51']['k']} of the {sa77['n_axes']} "
@@ -679,7 +683,7 @@ def build_manuscript():
         f"expectations for isolated-subunit stability, {sw25['axis_fold_k']} of {sw25['axis_fold_n']} for "
         f"assembled-complex stability, {sw25['axis_binding_k']} of {sw25['axis_binding_n']} for binding, and 4 of 6 "
         f"for complex abundance. The mechanism-pattern score was comparable between the 13 complexes "
-        f"({f3(30.0 / n_p)}) and the single-chain BRCT domain (0.700), and between experimental structures "
+        f"({f3(cx_mc_pts / n_p)}) and the single-chain BRCT domain (0.700), and between experimental structures "
         f"({f1(exp_s['score_total'])}/{exp_s['variants']} = {f3(exp_s['score'])}) and AlphaFold 3 models "
         f"({f1(af3['score_total'])}/{af3['variants']} = {f3(af3['score'])}; whole-target resampling 95% CI on "
         f"difference {f3(diff_ci[0])} to {f3(diff_ci[1])}). Additional sensitivity analyses restricting expectations "
@@ -758,13 +762,12 @@ def build_manuscript():
         f"20). The context component alone reached {f3(isds['observed']['context_roc_auc'])} ({c_top20} of {n_pd} in "
         f"the top 20), with Tier 1–2 recovering {ft['tp']} of {n_pd} disruptive variants together with {ft['fp']} of "
         f"the {n_pnd} non-disruptive variants (specificity {f3(ft['specificity'])}; Fisher p = {f3(ft_fp)}, "
-        f"within-target permutation p = {f3(ft['within_system_permutation_p'])}; S2 Text, Section 6). As illustrated "
-        f"N102T and MLH1 Q542L (ranked 34th and 30th by energy alone, but placed in Tier 1 context), the two "
+        f"within-target permutation p = {f3(ft['within_system_permutation_p'])}; S2 Text, Section 6). As illustrated by "
+        f"HBB N102T and MLH1 Q542L (ranked 33rd and 29th by energy alone, but placed in Tier 1 context), the two "
         f"components failed on different variants, so combining them improved recovery overall. Crossing energy calls "
         f"with Tier 1–2 versus Tier 3–4 context also defined 4 descriptive categories of supporting evidence (Methods; "
-        f"S2 Text, Section 7; S3 Table, evidence_states sheet). At 2.5 kcal/mol, 16 of 17 energetically detected "
-        f"complex disruptions were supported by Tier 1–2 context (only TNNI3 R145G sat in Tier 3), while 1 of 2 "
-        f"energetic FPs (MSH2 A636P) fell in Tier 3."
+        f"S2 Text, Section 7; S3 Table, evidence_states sheet). At 2.5 kcal/mol, all 15 energetically detected "
+        f"complex disruptions were supported by Tier 1–2 context, while 1 of 3 energetic FPs (MSH2 A636P) fell in Tier 3."
     ))
     add_p2(fig_t, "Fig 6. Distribution and top-k recovery of priority scores. ", (
         f"(A) Priority scores for the {n_pd} variants curated as structurally disruptive (vermilion) and {n_pnd} "
@@ -779,8 +782,8 @@ def build_manuscript():
         f"received full credit, {gb_in['partial']} partial credit, and {gb_in['inconsistent']} no credit. Two of "
         f"those 5 (PIK3CA E545K and MLH1 R755W) were predicted to have strongly favorable binding energies (−4.6 and "
         f"−9.7 kcal/mol), failing to capture release of an inhibitory contact [@miled2007,@zhao2008] and monomer fold "
-        f"destabilization [@kosinski2010,@larsenledet2025], respectively. Details of the 5 disruptive variants ranked "
-        f"28th to 36th are given in S3 Text."
+        f"destabilization [@kosinski2010,@larsenledet2025], respectively. Details of the "
+        f"{rgo['recovery']['structural_outside_top_k']} disruptive variants ranked 29th to 35th are given in S3 Text."
     ))
 
     # Results 7: Pathogenicity (AM37)
@@ -847,10 +850,10 @@ def build_manuscript():
         f"and correctly localized {ab_ml['all_3_terms']['localized_n29'].split('/')[0]} of those "
         f"{ab_ml['all_3_terms']['detected_n29'].split('/')[0]} with no added false positives "
         f"({ab_ml['all_3_terms']['nondisruptive_false_positives_n27'].replace('/', ' of ')}). Compared with FoldX's "
-        f"22 of {n_d} detections (19 localized) at 2.5 kcal/mol, the two methods disagreed on 9 disruptive variants: "
-        f"the machine-learning predictors uniquely detected 2 (HBB N102T and BRCA1 L1664P) and missed 7—6 whose "
-        f"scaled energies sat just below the cutoff (1.78 to 2.45 kcal/mol, all recovered at 1.5 to 2.0 kcal/mol) "
-        f"plus TNNI3 R145G (largest scaled energy 0.77 kcal/mol; S4 Text, Section 1 and Table C). Across the full "
+        f"{ad['all_three']['detection']} of {n_d} detections ({ad['all_three']['attribution']} localized) at 2.5 kcal/mol, "
+        f"the two methods disagreed on 8 disruptive variants: the machine-learning predictors uniquely detected 2 "
+        f"(HBB N102T and BRCA1 L1664P) and missed 6, all 6 of whose scaled energies sat just below the cutoff "
+        f"(1.78 to 2.45 kcal/mol, all recovered at 1.5 to 2.0 kcal/mol; S4 Text, Section 1 and Table C). Across the full "
         f"1.0 to 3.5 kcal/mol cutoff sweep (S5 Fig; S4 Text, Table B), both engines traced the same "
         f"sensitivity-versus-specificity trade-off: at 1.0 kcal/mol both detected "
         f"{sw10['mit_uniform2x']['sensitivity_TP_n29'].replace('/', ' of ')} disruptions with fewer benign false "
@@ -907,11 +910,11 @@ def build_manuscript():
         f"We also defined a matching open-source priority score (ISDS-v2) using the same equal-weight "
         f"energy-and-context formula with a uniform 2.5 kcal/mol reference constant on the 2×-scaled machine-learning "
         f"energies (Methods). Across the {n_p} complex variants, ISDS-v2 showed strong ranking concordance with "
-        f"ISDS-v1 (Spearman ρ = {f3(v2_p['spearman_rho_vs_foldx'])}; Fig 8B) and nearly matched average precision "
+        f"ISDS-v1 (Spearman ρ = {f3(v2_p['spearman_rho_vs_foldx'])}; Fig 8B), matched average precision "
         f"({f3(v2_p['ap'])} vs. {f3(v1_p['ap'])}; {v2_p['top10']['hits']} vs. {v1_p['top10']['hits']} disruptive "
-        f"variants in top 10, {v2_p['top20']['hits']} vs. {v1_p['top20']['hits']} in top 20), while FoldX 5.1 "
-        f"retained a modest but statistically resolved prioritization AUC advantage (ISDS-v1 {f3(v1_p['auroc'])} vs. "
-        f"ISDS-v2 {f3(v2_p['auroc'])}, ΔAUC = {sg(v2_p['delta_auroc_vs_foldx'], 3)}, paired permutation p = "
+        f"variants in top 10, {v2_p['top20']['hits']} vs. {v1_p['top20']['hits']} in top 20), and achieved comparable "
+        f"prioritization AUC (ISDS-v2 {f3(v2_p['auroc'])} vs. ISDS-v1 {f3(v1_p['auroc'])}, "
+        f"ΔAUC = {sg(v2_p['delta_auroc_vs_foldx'], 3)}, paired permutation p = "
         f"{f3(v2_p['perm_p_vs_foldx'])}; Table 3). Combining structural context with machine-learning energies again "
         f"outperformed energy alone (ΔAUC = {sg(v2_p['delta_auroc_isds_minus_E'], 3)}), placed 0 of "
         f"{v2_ben['n_tier_bearing']} benign complex controls at or above 0.65 (highest benign control "
@@ -1061,7 +1064,7 @@ def build_manuscript():
         f"stability and partner binding for per-axis mechanism attribution. In our ablation analysis, adding "
         f"stability to the two-axis isolated-plus-binding analogue yielded "
         f"{ad['all_three']['detection'] - ad['isolated_subunit_and_binding']['detection']} additional true positives "
-        f"({ad['isolated_subunit_and_binding']['detection']} to {ad['all_three']['detection']} of {n_d}) and nearly "
+        f"({ad['isolated_subunit_and_binding']['detection']} to {ad['all_three']['detection']} of {n_d}) and "
         f"doubled correct mechanism attribution ({ad['isolated_subunit_and_binding']['attribution']} to "
         f"{ad['all_three']['attribution']} of {n_d}) with no added false positives at 2.5 kcal/mol. Second, COMAVI "
         f"is a standalone pipeline that runs directly on any user-supplied complex structure and variant list rather "
@@ -1076,7 +1079,7 @@ def build_manuscript():
         "AlphaFold monomer models), only 3 carry partner-binding energies, and 0 carry assembled-complex stability. "
         "Across the 31 shared monomer predictions, COMAVI and MAVISp agree closely (Spearman ρ = 0.743, Pearson r = "
         "0.794, mean |Δ| = 0.97 kcal/mol) and grade comparably against curated monomer expectations at 2.5 kcal/mol "
-        "(13/20 vs. 12/20 overall; 12/18 vs. 11/18 on the 54-variant graded benchmark). Because MAVISp evaluates "
+        f"(13/20 vs. 12/20 overall; 12/18 vs. 11/18 on the {n_b}-variant graded benchmark). Because MAVISp evaluates "
         "AlphaFold monomer models whereas COMAVI uses experimental and AlphaFold 3 complex models, structures are "
         "unmatched and MAVISp provides orthogonal modules COMAVI omits (such as long-range allostery and "
         "post-translational modifications); COMAVI's distinct contribution is therefore assembled-complex stability "
@@ -1086,9 +1089,9 @@ def build_manuscript():
         f"Beyond its benchmark and pipeline design, COMAVI separates its three-term structural framework from the "
         f"underlying energy calculator. Because MIT-licensed machine-learning predictors (ThermoMPNN and StaB-ddG) "
         f"and the open priority score (ISDS-v2) transfer the three-term architecture with matched directional "
-        f"agreement, 0/{bs['n14_ledger']['n']} benign false positives, and strong ranking concordance (ρ = "
-        f"{f3(v2_p['spearman_rho_vs_foldx'])}) despite a modest prioritization AUC advantage for FoldX 5.1 "
-        f"({f3(v1_p['auroc'])} vs. {f3(v2_p['auroc'])}, p = {f3(v2_p['perm_p_vs_foldx'])}), users are not restricted "
+        f"agreement, 0/{bs['n14_ledger']['n']} benign false positives, strong ranking concordance (ρ = "
+        f"{f3(v2_p['spearman_rho_vs_foldx'])}), and comparable prioritization AUC "
+        f"({f3(v2_p['auroc'])} vs. {f3(v1_p['auroc'])}, p = {f3(v2_p['perm_p_vs_foldx'])}), users are not restricted "
         f"to proprietary academic software and can run COMAVI directly in a browser through the public web workbench "
         f"(https://huggingface.co/spaces/la424/comavi-workbench)."
     ))
@@ -1116,21 +1119,25 @@ def build_manuscript():
         f"calibration anchors. On the {v_e12['n']} variants whose every expectation is quantitative, only two of them "
         f"non-disruptive, calling every variant destabilized on all three disruption types scores "
         f"{f3(e12_const_exact)} against {f3(e12_comavi_exact)} for COMAVI, and the balanced score "
-        f"is {f3(v_e12['comavi_balanced'])} against a ceiling of 0.5 for any structure-blind strategy; of the 14.0 "
-        f"grade points by which COMAVI exceeds calling no variant disrupted, the BRCT domain contributes 5.0 and the "
-        f"hemoglobin tetramer 3.5 (S1 Text). Localization also depends on how the six expectations of a change measured "
-        f"only as an amount of complex are scored: without the evidence-resolution rule, 16 rather than "
+        f"is {v_e12['comavi_balanced']:.3f} against a ceiling of 0.5 for any structure-blind strategy; of the "
+        f"{f1(dva['headline_score']['total'] - n_nd)} grade points by which COMAVI exceeds calling no variant "
+        f"disrupted, the BRCT domain contributes 5.0 and the hemoglobin tetramer 3.5 (S1 Text). Localization also "
+        f"depends on how the six expectations of a change measured only as an amount of complex are scored: without "
+        f"the evidence-resolution rule, {dva['attribution']['k'] - 3} rather than "
         f"{dva['attribution']['k']} of the {n_d} disruptive variants are localized, and the canonical "
-        f"mechanism-pattern score shifts from {f3(ea25['mc_either_on'])} (37.0 of {n_b}) to "
-        f"{f3(ea25['mc_either_off'])} (34.0 of {n_b}, Δ = +{f3(ea25['delta_mc'])}; S2 Text, Section 3)."
+        f"mechanism-pattern score shifts from {f3(ea25['mc_either_on'])} ({f1(pts_on_25)} of {n_b}) to "
+        f"{f3(ea25['mc_either_off'])} ({f1(pts_off_25)} of {n_b}, Δ = +{f3(ea25['delta_mc'])}; S2 Text, Section 3). "
+        f"In addition, a three-state directional scheme (destabilizing, neutral, or stabilizing) has no separate "
+        f"category for relief of autoinhibition in multi-interface complexes—illustrated by PIK3CA E542K/E545K and "
+        f"PIK3R1 N564D, which disrupt an inhibitory inter-subunit contact while retaining global subunit tethering."
     ))
     add_p(body_t, (
         f"Testing COMAVI across different energy predictors and non-protein interactions clarified practical limits. "
         f"Fixed-backbone machine-learning predictors omit metal ions (causing ThermoMPNN to miss the zinc-binding "
         f"variant C242S in p53), exhibit a destabilizing antisymmetry bias on monomer folding (ThermoMPNN raw "
         f"{sg(as_tm_raw.bias_mean, 3)}, 2× {sg(as_tm_2x.bias_mean, 3)} kcal/mol on 1JNX; S4 Text, Section 6), yield "
-        f"a modestly lower prioritization AUC than FoldX 5.1 ({f3(v2_p['auroc'])} vs. {f3(v1_p['auroc'])}, p = "
-        f"{f3(v2_p['perm_p_vs_foldx'])}), and require checking for overlap with their training datasets (as seen for "
+        f"a slightly lower prioritization AUC point estimate than FoldX 5.1 ({f3(v2_p['auroc'])} vs. "
+        f"{f3(v1_p['auroc'])}, p = {f3(v2_p['perm_p_vs_foldx'])}), and require checking for overlap with their training datasets (as seen for "
         f"1BRS and calmodulin; S4 Text, Section 2), while StaB-ddG's near-zero antisymmetry bias reflects fixed "
         f"backbones rather than relaxed mutant structures. Conversely, retaining bound Zn²⁺ in FoldX 5.1 improves "
         f"ranking across zinc-binding proteins but exaggerates raw destabilization energies (~2.2× on C242S), whereas "
@@ -1139,9 +1146,10 @@ def build_manuscript():
         f"priority scores separate, make these boundaries explicit to users."
     ))
     add_p(body_t, (
-        "Two natural extensions follow without altering the core scoring framework evaluated here. First, the priority "
-        "score can be tested prospectively on external cohorts and larger deep mutational scanning datasets that "
-        "separate folding from binding, such as PDZ and SH3 landscapes [@faure2022,@vassall2006,@hurshman2008]. "
+        f"Two natural extensions follow without altering the core scoring framework evaluated here. First, the priority "
+        f"score can be tested prospectively on external cohorts and larger deep mutational scanning datasets that "
+        f"separate folding from binding, such as PDZ, SH3, and MLH1 abundance-and-interaction landscapes "
+        f"[@faure2022,@larsenledet2025,@vassall2006,@hurshman2008]. "
         "Second, extending COMAVI's modular energy interface beyond FoldX 5.1 and ThermoMPNN/StaB-ddG to emerging "
         "physics-enhanced machine-learning interatomic potentials such as PENNe [@dick2026] could further improve "
         "energetic magnitude accuracy and reduce wrong-sign predictions at strained wild-type sites."
@@ -1253,11 +1261,12 @@ def build_manuscript():
         "and automated continuous-integration gates verify consistency between each expectation and its rationale "
         "(verify_ledger_token_basis.py) and primary-source resolution (check_citation_provenance.py; correction "
         "history and frozen-formula drift record in S3 Text, Section 5)—holding FoldX energies fixed across all "
-        "historical curation audits lowered rather than raised overall benchmark scores. Seven candidate variants were "
-        "excluded for lacking gradeable expectations on modeled disruption types: TNNI3 R162W, TNNI3 R145Q, VHL W117R, "
-        "MSH2 G674R, and MLH1 K618E lacked unambiguous directional literature data (MLH1 K618E lacks a direct human "
-        "MLH1–PMS2 binding assay—earlier citations characterized K618T and K618A rather than K618E; TNNI3 R145Q lacks "
-        "direct cTnI–cTnC affinity measurements), while "
+        "historical curation audits lowered rather than raised overall benchmark scores. Eight candidate variants were "
+        "excluded for lacking gradeable expectations on modeled disruption types: TNNI3 R162W, TNNI3 R145G, TNNI3 R145Q, "
+        "VHL W117R, MSH2 G674R, and MLH1 K618E lacked unambiguous directional literature data (MLH1 K618E lacks a direct "
+        "human MLH1–PMS2 binding assay—earlier citations characterized K618T and K618A rather than K618E; TNNI3 R145Q "
+        "lacks direct cTnI–cTnC affinity measurements; and TNNI3 R145G was withdrawn after a published erratum showed "
+        "the 2002 peptide NMR study assayed UniProt R146G rather than clinical R145G), while "
         "BRCA1 R1699L and R1699Q disrupt binding to a phosphorylated peptide absent from the modeled structure. Four "
         "non-disruptive variants acting outside static protein structure—CALM1 D96V, N98S, and F142L (calcium binding "
         "[@crotti2013,@nyegaard2012]) and SMAD4 I500T (monoubiquitination [@legoff2012])—were retained and graded at "
@@ -1280,8 +1289,9 @@ def build_manuscript():
         f"expectations (Table 2), omitting uncommitted disruption types; the mean across all {n_b} variants defines "
         f"the mechanism-pattern score (full definitions and denominators in S1 Text, Section 3 and Table B). True "
         f"positives and true negatives defined sensitivity (TP / {n_d}) and specificity (TN / {n_nd}), and "
-        f"attribution measured the fraction of the {n_d} disruptive variants detected on the literature-implicated "
-        f"disruption type. Across the {sa77['n_axes']} directional expectations passing site pLDDT ≥ 50 and having a "
+        f"attribution measured the fraction of the {n_d} disruptive variants with a call on the literature-implicated "
+        f"disruption type (a magnitude criterion not requiring sign match; requiring matching sign gives 17 of {n_d}, "
+        f"excluding PIK3CA E545K predicted at −4.63 kcal/mol). Across the {sa77['n_axes']} directional expectations passing site pLDDT ≥ 50 and having a "
         f"95% replicate interval (mean ± 1.96 SD) excluding zero ({len(lb) - sa77['n_axes']} failed the replicate "
         f"check and none failed pLDDT; S1 Text, Section 5), predicted signs were compared against curated directions."
     ))
@@ -1338,7 +1348,7 @@ def build_manuscript():
     add_p(body_t, (
         "Scoring and statistics for the FoldX benchmark used Python 3.11 with pandas 2.3.3, NumPy 2.4.6, SciPy "
         "1.17.1, and scikit-learn 1.9.0. All code, benchmark reference outputs, figure scripts, validation records, "
-        "and regression tests are available at https://github.com/la424/comavi (release v1.1.1, archived at Zenodo "
+        "and regression tests are available at https://github.com/la424/comavi (release v1.1.2, archived at Zenodo "
         "DOI 10.5281/zenodo.21284083; the original FoldX-only benchmark baseline is preserved at branch v7.7-finalize, "
         "commit 7f60a4e). All AlphaFold 3 benchmark and zinc-coordination input structures, together with the complete "
         "list of experimental RCSB PDB accessions and checksums, are publicly archived at Zenodo (DOI "
@@ -1363,7 +1373,7 @@ def build_manuscript():
         f"variants graded at the whole-variant level, with evidence class, one-line rationale, and primary citation."
     ), resolve=False)
     add_p2(si_t, "S2 Table. Benchmark cohort, evidence, and comparator tables. ", (
-        "Per-variant benchmark record with graded calls at every cutoff, evidence composition, model scope, the 7 "
+        "Per-variant benchmark record with graded calls at every cutoff, evidence composition, model scope, the 8 "
         "excluded candidates, structural-context comparators, and fold–binding disagreements, one sheet each."
     ), resolve=False)
     add_raw(205)  # S3 Table
@@ -1408,7 +1418,7 @@ def build_manuscript():
     # Quality assertions
     full_plain = "\n".join(p for _, p in entries)
     assert "[@" not in full_plain, "Unresolved [@key] citation found!"
-    for bad in ("ADR ", "ADR-", "AUROC", "AM39"):
+    for bad in ("ADR ", "ADR-", "AUROC", "AM39", "v14", "pre-v7.6", "either_axis", "t25"):
         assert bad not in full_plain, f"Internal jargon {bad!r} leaked into manuscript!"
 
     # Verify strict 1..N first-citation order in body (before References)
@@ -1428,6 +1438,7 @@ def build_manuscript():
             for v in vals:
                 if v not in seen:
                     seen.append(v)
+    assert set(cr.order) == set(REF_CATALOG), f"Uncited REF_CATALOG keys: {set(REF_CATALOG) - set(cr.order)}"
     assert seen == list(range(1, len(cr.order) + 1)), f"Citation order violation! expected 1..{len(cr.order)}, got mismatch"
 
     # Word limits check
@@ -1439,9 +1450,9 @@ def build_manuscript():
     assert 150 <= as_words <= 200, f"Author Summary outside 150-200 words ({as_words})"
     print(f"Citations: {len(cr.order)} unique references, strict 1..{len(cr.order)} first-citation order PASS")
 
-    # Write PLOS_submission_v14.0/COMAVI_manuscript_v14.0.docx
+    # Write PLOS_submission_v14.1/COMAVI_manuscript_v14.1.docx
     V14_DIR.mkdir(parents=True, exist_ok=True)
-    ms_dst = V14_DIR / "COMAVI_manuscript_v14.0.docx"
+    ms_dst = V14_DIR / "COMAVI_manuscript_v14.1.docx"
     doc_xml = pre + "".join(x for x, _ in entries) + post
     write_docx(src, ms_dst, doc_xml)
     print(f"wrote {ms_dst} ({ms_dst.stat().st_size} bytes)")

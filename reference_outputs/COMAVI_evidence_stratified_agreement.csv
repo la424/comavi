@@ -12,7 +12,8 @@ pi3k,H1047R,monomer,1,1,monomer,E5_inferred_no_axis_assay,inferred,neutral,False
 pi3k,H1047R,fold,1,1,fold_complex,E5_inferred_no_axis_assay,inferred,neutral,False
 pi3k,H1047R,binding,1,1,binding,E3_qualitative_experimental,direct,neutral,False
 pi3k,N564D,monomer,1,1,monomer,E5_inferred_no_axis_assay,inferred,neutral,False
-pi3k,N564D,binding,1,1,binding,E3_qualitative_experimental,coupled,destab,False
+pi3k,N564D,fold,0,1,fold_complex,E5_inferred_no_axis_assay,inferred,neutral,False
+pi3k,N564D,binding,0,1,binding,E3_qualitative_experimental,direct,neutral,False
 pi3k,M326I,monomer,1,1,monomer,E4_population_frequency,inferred,neutral,False
 pi3k,M326I,fold,1,1,fold_complex,E4_population_frequency,inferred,neutral,False
 mlh1_pms2,Q542L,assembled_either,0,1,binding,E2_quantitative_functional,direct,destab,True
@@ -32,8 +33,8 @@ msh2_msh6,A636P,binding,1,1,binding,E3_qualitative_experimental,direct,neutral,F
 msh2_msh6,C697F,binding,1,1,binding,E3_qualitative_experimental,direct,neutral,False
 msh2_msh6,N127S,binding,1,1,binding,E3_qualitative_experimental,direct,neutral,False
 msh2_msh6,G322D,binding,1,1,binding,E3_qualitative_experimental,direct,neutral,False
-vhl_elonginc,L158Q,fold,1,1,fold_complex,E3_qualitative_experimental,direct,destab,False
-vhl_elonginc,L158Q,binding,1,1,binding,E3_qualitative_experimental,direct,destab,False
+vhl_elonginc,L158Q,fold,1,1,fold_complex,E3_qualitative_experimental,inferred,destab,False
+vhl_elonginc,L158Q,binding,1,1,binding,E3_qualitative_experimental,inferred,destab,False
 vhl_elonginc,Y98H,fold,1,1,fold_complex,E3_qualitative_experimental,direct,neutral,False
 kras_craf,G12D,binding,0,1,binding,E1_quantitative_energetic,direct,destab,True
 kras_craf,Q61H,binding,1,1,binding,E3_qualitative_experimental,direct,neutral,False
@@ -50,7 +51,6 @@ hemoglobin_tetramer,W37E,fold,1,1,fold_complex,E1_quantitative_energetic,coupled
 hemoglobin_tetramer,W37E,binding,1,1,binding,E1_quantitative_energetic,direct,destab,True
 hemoglobin_tetramer,N102T,fold,0,1,fold_complex,E1_quantitative_energetic,coupled,destab,True
 hemoglobin_tetramer,N102T,binding,0,1,binding,E1_quantitative_energetic,direct,destab,True
-troponin_ic,R145G,binding,0,1,binding,E1_quantitative_energetic,direct,destab,True
 troponin_ic,P82S,monomer,1,1,monomer,E4_population_frequency,inferred,neutral,False
 troponin_ic,P82S,fold,1,1,fold_complex,E4_population_frequency,inferred,neutral,False
 smad4_smad3,D351H,assembled_either,1,1,binding,E3_qualitative_experimental,direct,destab,False

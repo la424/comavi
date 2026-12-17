@@ -13,7 +13,7 @@ Usage (repo root):
 Every package part except word/document.xml is copied byte for byte from S1_Text.docx, and every paragraph,
 heading, caption, table and reference reuses the exact pPr/rPr/tblPr XML of S1_Text.docx.
 
-Every number is read from a committed record in the comavi repository (main, release v1.1.1):
+Every number is read from a committed record in the comavi repository (main, release v1.1.2):
   validation/open_backend_benchmark/results/ADR0023_uniform2x_summary.json     Section 1, 2 (Tables A, B, C, D;
                                                                                ablation and disagreements)
   validation/open_backend_benchmark/results/calibration_63_open_vs_foldx.csv   Section 1 (prediction-interval bound)
@@ -101,7 +101,7 @@ PIPE = py_consts("src/comavi/multimer/pipeline.py")
 SOFTWARE_DOI = re.search(r'^doi:\s*"([^"]+)"', open(REPO + "/CITATION.cff", encoding="utf-8").read(), re.M).group(1)
 DATASET_DOI = re.search(r"\*\*Benchmark structures:\*\*.*?DOI \[(10\.5281/zenodo\.\d+)\]\(https://doi\.org/\1\)",
                         open(REPO + "/README.md", encoding="utf-8").read(), re.S).group(1)
-RELEASE_TAG = "v1.1.1"  # git tag archived under SOFTWARE_DOI (label only; not a computed value)
+RELEASE_TAG = "v1.1.2"  # git tag archived under SOFTWARE_DOI (label only; not a computed value)
 
 # Values recorded only in the signed governance documents (asserted verbatim against the source below).
 DOC_VALUES = [
@@ -260,7 +260,7 @@ def section1():
         "helix-breaking proline L1664P (measured +1.18, ThermoMPNN raw +2.62 kcal/mol). Because 8 of the 10 points are "
         "destabilizing and L1664P lies far above the trend, the fitted line (prediction = 0.228 × measured + 0.991) "
         "carried a spurious +0.99 kcal/mol intercept. Inverting it moved neutral predictions (raw ≈ 0) to −3.3 to −4.6 "
-        "kcal/mol, so in the initial pre-v14 calibration audit 8 of 14 benign controls were falsely called stabilizing "
+        "kcal/mol, so in the initial calibration audit 8 of 14 benign controls were falsely called stabilizing "
         "and the mechanism-pattern score fell to 0.429 (24.0 of 56). This small-sample intercept artifact motivated "
         "proportional 2× scaling through zero: every external calibration set free of training overlap and metal ligands "
         "gives a slope through zero near 0.50, and the independent p53 2OCJ set gives %s (27 non-metal variants; "
@@ -478,7 +478,7 @@ def section1_ablation():
             rec = "%s at %.1f: %s" % ("MIT ML" if other == ml else "FoldX 5.1", d["missed_engine_first_recovery_cutoff"],
                                        calls(d["missed_engine_calls_at_recovery"]))
         rows.append([lab(d), curated(d), trio(d["ddg_kcal_mol"][fx]), trio(d["ddg_kcal_mol"][ml]), det, rec])
-    assert (len(ml_missed), len(fx_missed)) == (7, 2) and len(rows) == 9
+    assert (len(ml_missed), len(fx_missed)) == (6, 2) and len(rows) == 8
     tC = ("Table C. Structurally disruptive variants on which FoldX 5.1 and the MIT machine-learning predictors (2× "
           "scaled) disagree at 2.5 kcal/mol, with the cutoff at which the missing method first detects each variant.",
           ["Variant", "Curated disrupted term(s)", "FoldX 5.1 ΔΔG (isolated / assembled / binding)",
@@ -489,29 +489,24 @@ def section1_ablation():
     unrec_ml = [d for d in ml_missed if d["missed_engine_first_recovery_cutoff"] is None]
     mx = [d["missed_engine_max_abs_ddg"] for d in rec_ml]
     rc = sorted({d["missed_engine_first_recovery_cutoff"] for d in rec_ml})
-    assert len(rec_ml) == 6 and len(unrec_ml) == 1 and max(mx) < 2.5
+    assert len(rec_ml) == 6 and len(unrec_ml) == 0 and max(mx) < 2.5
     r755 = next(d for d in ml_missed if d["gene"] == "mlh1" and d["variant"] == "R755W")
     w37 = next(d for d in ml_missed if d["gene"] == "hbb" and d["variant"] == "W37Y")
-    r145 = unrec_ml[0]
     assert r755["calls_2_5"][fx] == {"binding": "stab"} and not r755["localized_2_5"][fx]
     assert w37["missed_engine_calls_at_recovery"] == {"binding": "stab"}
     assert r755["missed_engine_calls_at_recovery"] == {"binding": "destab"}
-    assert r145["gene"] == "tnni3" and r145["variant"] == "R145G" and not r145["localized_2_5"][fx]
     p6 = [
         "Variant-level disagreements. At 2.5 kcal/mol the two methods disagree on detection for %d of the %d "
-        "disruptive variants (Table C). The machine-learning predictors uniquely detect %s. Of the %d variants detected "
-        "only by FoldX 5.1, %d have largest scaled machine-learning energies just below the cutoff (|ΔΔG| %s to %s "
-        "kcal/mol) and are detected at %s to %s kcal/mol, whereas %s (largest scaled machine-learning |ΔΔG| %s "
-        "kcal/mol; FoldX 5.1 assembled-complex stability %s kcal/mol, unlocalized for partner binding) is not detected "
-        "by the machine-learning predictors at ≥ 1.0 kcal/mol. Two of the %d lower-cutoff recoveries do not match the "
+        "disruptive variants (Table C). The machine-learning predictors uniquely detect %s. All %d variants detected "
+        "only by FoldX 5.1 have largest scaled machine-learning energies just below the cutoff (|ΔΔG| %s to %s "
+        "kcal/mol) and are detected at %s to %s kcal/mol. Two of the %d lower-cutoff recoveries do not match the "
         "curated mechanism: for HBB W37Y the call at %.1f kcal/mol is a predicted stabilization of partner binding, and "
         "for MLH1 R755W the call at %.1f kcal/mol is on partner binding, which the curation does not implicate. "
         "FoldX 5.1 also detects MLH1 R755W only through a strongly stabilizing binding energy (%s kcal/mol), so it "
         "detects but does not localize this variant; FoldX 5.1 localizes %s of its %s detections and the "
         "machine-learning predictors %s of %s." % (
-            len(dd), n_pos, " and ".join(lab(d) for d in fx_missed), len(ml_missed), len(rec_ml), f2(min(mx)), f2(max(mx)),
-            "%.1f" % min(rc), "%.1f" % max(rc), lab(r145), f2(r145["missed_engine_max_abs_ddg"]),
-            neg("%+.2f" % big(r145["ddg_kcal_mol"][fx]["fold_complex"])), len(rec_ml),
+            len(dd), n_pos, " and ".join(lab(d) for d in fx_missed), len(ml_missed), f2(min(mx)), f2(max(mx)),
+            "%.1f" % min(rc), "%.1f" % max(rc), len(rec_ml),
             w37["missed_engine_first_recovery_cutoff"],
             r755["missed_engine_first_recovery_cutoff"], neg("%+.2f" % big(r755["ddg_kcal_mol"][fx]["binding"])),
             n(fx, al, "localized_n29"), n(fx, al, "detected_n29"), n(ml, al, "localized_n29"), n(ml, al, "detected_n29")),
@@ -583,7 +578,7 @@ def section2():
              f3(s["P46_priority_auroc"]["isds_v1_foldx"]), f3(s["P46_priority_auroc"]["isds_v2_mit"]),
              "%s; ρ = %s" % (pfmt(s["P46_priority_auroc"]["paired_permutation_p"]), f3(s["P46_priority_auroc"]["spearman_rho_v2_vs_v1"]))],
         ]
-    assert (h["excl_CALM1"]["MC"]["n"], h["excl_CALM1"]["P46_priority_auroc"]["n"], h["excl_CALM1"]["AM39_max_abs_ddg_auroc"]["n"]) == (51, 41, 34)
+    assert (h["excl_CALM1"]["MC"]["n"], h["excl_CALM1"]["P46_priority_auroc"]["n"], h["excl_CALM1"]["AM39_max_abs_ddg_auroc"]["n"]) == (50, 40, 33)
     assert (h["excl_CALM1_TNNI3"]["MC"]["n"], h["excl_CALM1_TNNI3"]["P46_priority_auroc"]["n"],
             h["excl_CALM1_TNNI3"]["AM39_max_abs_ddg_auroc"]["n"]) == (49, 39, 32)
     tC = ("Table D. Benchmark metrics recomputed without benchmark targets that have close homologs in the "
@@ -673,7 +668,7 @@ def section3():
         ["ThermoMPNN signed ΔΔG ρ: all 28 / 27 non-metal", "—", "%s / %s" % (f3(a28["thermompnn_signed_spearman_rho"]), f3(n27["thermompnn_signed_spearman_rho"])), ""],
         ["ThermoMPNN unsigned |ΔΔG| ρ: all 28 / 27 non-metal", "—", "%s / %s" % (f3(a28["thermompnn_abs_spearman_rho"]), f3(n27["thermompnn_abs_spearman_rho"])), ""],
     ]
-    assert (v2["p46"]["top10"]["hits"], v2["p46"]["top20"]["hits"], h1, h2) == (8, 17, (15, 16), (16, 18))
+    assert (v2["p46"]["top10"]["hits"], v2["p46"]["top20"]["hits"], h1, h2) == (8, 16, (14, 16), (15, 18))
     tE = ("Table F. Priority-score diagnostics for ISDS-v1 (FoldX 5.1) and ISDS-v2 (machine-learning predictors, 2× scaled).",
           ["Metric", "ISDS-v1 (FoldX 5.1)", "ISDS-v2 (MIT ML)", "Comparison / note"], [3300, 1900, 1900, 2260], rows)
     by = {r["mutation"]: r for r in OCJ}
@@ -969,7 +964,10 @@ def section6_antisymmetry():
         "forward-trained stability predictors to over-predict destabilization on reverse mutations. On protein–protein "
         "binding (n = 53), both FoldX 5.1 (r = %s, mean sum %s kcal/mol, p = %s; non-1BRS held out r = %s, mean sum "
         "%s kcal/mol, p = %s) and StaB-ddG binding (r = %s, 2×-scaled mean sum %s kcal/mol, p = %s; non-1BRS r = %s, "
-        "2× mean sum %s kcal/mol, p = %s) closely respected antisymmetry." % (
+        "2× mean sum %s kcal/mol, p = %s) closely respected antisymmetry. Specifically, StaB-ddG binding yields exact "
+        "0.000 sums on 1BRS and 2HHB because each complex fits in a single forward pass, whereas 1JTG (length L = 427 "
+        "residues, N = 24 mutations; chunk limit M = 10,000 // 427 = 23 < 24) splits into 2 chunks per Monte Carlo "
+        "dropout draw, producing unbiased zero-mean Monte Carlo scatter (p = 0.58)." % (
             neg(f3(float(fx_m["r_pearson"]))), sg(float(fx_m["bias_mean"]), 3), pfmt(float(fx_m["t_p"])),
             f3(float(sf_2["bias_mean"])),
             neg(f3(float(tm_r["r_pearson"]))), sg(float(tm_r["bias_mean"]), 3), pfmt(float(tm_r["t_p"])),
@@ -989,7 +987,7 @@ REFS = [
     "Schymkowitz J, Borg J, Stricher F, Nys R, Rousseau F, Serrano L. The FoldX web server: an online force field. Nucleic Acids Res. 2005;33(Web Server issue):W382–W388. doi:10.1093/nar/gki387",
     "Delgado J, Radusky LG, Cianferoni D, Serrano L. FoldX 5.0: working with RNA, small molecules and a new graphical interface. Bioinformatics. 2019;35(20):4168–4169. doi:10.1093/bioinformatics/btz184",
     "Dieckhaus H, Brocidiacono M, Randolph NZ, Kuhlman B. Transfer learning to leverage larger datasets for improved prediction of protein stability changes. Proc Natl Acad Sci U S A. 2024;121(6):e2314853121. doi:10.1073/pnas.2314853121",
-    "Deng A, Householder K, Wu F, Thrun S, Garcia KC, Trippe B. Predicting mutational effects on protein binding from folding energy. In: Proceedings of the 42nd International Conference on Machine Learning (ICML), PMLR 267; 2025. arXiv:2507.05502.",
+    "Deng A, Householder K, Wu F, Thrun S, Garcia KC, Trippe B. Predicting mutational effects on protein binding from folding energy. In: Proceedings of the 42nd International Conference on Machine Learning (ICML), PMLR 267:13129–13151; 2025. arXiv:2507.05502.",
     "Jankauskaitė J, Jiménez-García B, Dapkūnas J, Fernández-Recio J, Moal IH. SKEMPI 2.0: an updated benchmark of changes in protein–protein binding energy, kinetics and thermodynamics upon mutation. Bioinformatics. 2019;35(3):462–469. doi:10.1093/bioinformatics/bty635",
     "Tsuboyama K, Dauparas J, Chen J, Laine E, Mohseni Behbahani Y, Weinstein JJ, et al. Mega-scale experimental analysis of protein folding stability in biology and design. Nature. 2023;620(7973):434–444. doi:10.1038/s41586-023-06328-6",
     "Beltran A, Jiang X, Shen Y, Lehner B. Site-saturation mutagenesis of 500 human protein domains. Nature. 2025;637(8047):885–894. doi:10.1038/s41586-024-08370-4",

@@ -47,26 +47,14 @@ def main():
     check("benchmark rows", len(df), 61)
     check("systems", int(df.system.nunique()), 14)
     check("BRCT rows", int(brct.sum()), 12)
-    check("graded variants", int(graded.sum()), 54)
-    check("graded interaction", int((graded & ~brct).sum()), 44)
+    check("graded variants", int(graded.sum()), 53)
+    check("graded interaction", int((graded & ~brct).sum()), 43)
     check("graded BRCT", int((graded & brct).sum()), 10)
 
     print("\n[2] Mechanism-consistency by population")
     for label, mask, want in [
-            # v7.9: the three reversed binding tokens moved the pooled and
-            # interaction figures. BRCT is untouched, as expected -- the
-            # correction is confined to the interaction cohort.
-            # v11: the grader implements Table 3 as published. The six t=2.5
-            # grade changes (docs/audit/COMAVI_v11_rubric_regrade.csv) are all
-            # partial -> inconsistent and all in complexes: interaction
-            # 30.0 - 3.0 = 27.0/46, BRCT unchanged at 7.0/10, all 37.0 - 3.0 =
-            # 34.0/56. Previous pins 0.6607 and 0.6522.
-            # v11 evidence resolution: V11G, L749P and D351H 0 -> 1 at t=2.5, all
-            # in complexes (docs/audit/COMAVI_v11_evidence_resolution.csv):
-            # interaction 27.0 + 3.0 = 30.0/46, all 34.0 + 3.0 = 37.0/56.
-            # Previous pins 0.6071 and 0.5870.
-            ("all gradeable n=54", graded, 0.6852),
-            ("interaction n=44", graded & ~brct, 0.6818),
+            ("all gradeable n=53", graded, 0.6792),
+            ("interaction n=43", graded & ~brct, 0.6744),
             ("BRCT core/fold n=10", graded & brct, 0.7000)]:
         s = df.loc[mask, "mech_consistency_t25"].map(GMAP)
         check(label, round(float(s.mean()), 4), want)
@@ -91,22 +79,22 @@ def main():
     check("all-row structural agreement",
           (sum(v[0] for v in t_all.values()),
            sum(v[1] for v in t_all.values())),
-          (87, 122))
-    check("primary 54-variant structural agreement",
+          (85, 121))
+    check("primary 53-variant structural agreement",
           (sum(v[0] for v in t_primary.values()),
            sum(v[1] for v in t_primary.values())),
-          (87, 121))
+          (85, 120))
     check("interaction-only structural agreement",
           (sum(v[0] for v in t_int.values()),
            sum(v[1] for v in t_int.values())),
-          (80, 111))   # v14.0: 87/121 minus BRCT 7/10 = 80/111
+          (78, 110))   # v14.1: 85/120 minus BRCT 7/10 = 78/110
 
     expected_primary_axes = {
         "monomer": (19, 26),
-        "fold": (17, 21),
-        "binding": (18, 24),
+        "fold": (17, 22),
+        "binding": (17, 23),
         "assembled_either": (4, 6),
-        "tier": (29, 44),
+        "tier": (28, 43),
     }
 
     for axis, expected in expected_primary_axes.items():
@@ -172,7 +160,7 @@ def main():
           [regrades["R1699L"], regrades["R1699Q"]], ["consistent", "consistent"])
     pts = df.loc[graded, "mech_consistency_t25"].map(GMAP).sum() + 2.0
     check("MC if both included as structurally silent",
-          round(pts / 58, 4), 0.6724)   # v11 evidence resolution: (37.0 + 2.0) / 58; was 0.6207
+          round(pts / 58, 4), 0.6552)   # v14.1: (36.0 + 2.0) / 58
     print("        -> the exclusion is a curation decision applied upstream of the")
     print("           rubric. It must be stated in Methods, not left implicit.")
 

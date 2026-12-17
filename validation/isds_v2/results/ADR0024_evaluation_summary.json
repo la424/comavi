@@ -1,14 +1,14 @@
 {
   "adr": "ADR 0024",
-  "timestamp_utc": "2026-12-16T18:25:48Z",
+  "timestamp_utc": "2026-12-17T03:49:59Z",
   "seed": 20260821,
   "bootstrap_draws": 10000,
   "uniform_scale_k": 0.5,
   "inputs_sha256": {
-    "benchmark_61_open_vs_foldx.csv": "ffdffd9c738426226a6a5cfa006efbfd977d82b0e939a3542d0d3b49a1df8786",
-    "scored_61var_canonical.csv": "1499dc9beef59b8b5285497e6749e9fca3731890e5a40f0cee0945a7f1449295",
-    "ISDS_v1_per_variant.csv": "cc20236c4a6b81eca1c1078618a600b3f50f579c0f3a53b578a956ec2eb2c95e",
-    "ISDS_v1_alphamissense_common_set.csv": "381186372341f03986e779529242be3578aa6afdcc5995b665c7623d818cb6cc",
+    "benchmark_61_open_vs_foldx.csv": "ce64fd1a4b84b70f3a83e0e10eb7c2c619c8d532ce589b49e7c0860a648b81f0",
+    "scored_61var_canonical.csv": "496a5c6054bfae95b21784bfb2ce43e137b75c9457eb2ac5771760e16beb83a6",
+    "ISDS_v1_per_variant.csv": "2a7bce6638dd46483641b63fc81835f705352ada329b17912236599228fafc11",
+    "ISDS_v1_alphamissense_common_set.csv": "beb3504de39dbef9a88b0ff863128da5673a068208fb9adaafc58ef4e1aba31c",
     "arm2_calibration_apo_vs_holo.csv": "df3f578a62ba2bb72ad72968cf82d1a1d28bf51e07ff1d48b54fdc272d4aa8c3",
     "2OCJ.pdb": "77dca9ab340b140cdf1a504d4b29a247ddee49af1a8da6129497e46a2b3cf4af"
   },
@@ -17,18 +17,18 @@
     "FoldX_ISDS_v1": {
       "label": "Frozen FoldX 5.1 ISDS-v1",
       "p46": {
-        "n": 44,
+        "n": 43,
         "n_systems": 13,
-        "n_pos": 23,
-        "auroc": 0.8406,
+        "n_pos": 21,
+        "auroc": 0.8377,
         "ci95": [
-          0.7057,
-          0.9514
+          0.7083,
+          0.946
         ],
         "valid_bootstrap_draws": 10000,
-        "ap": 0.8074,
-        "auroc_E_only": 0.8137,
-        "delta_auroc_isds_minus_E": 0.0269,
+        "ap": 0.789,
+        "auroc_E_only": 0.7922,
+        "delta_auroc_isds_minus_E": 0.0455,
         "delta_auroc_vs_foldx": 0.0,
         "delta_auroc_vs_foldx_cluster_ci95": null,
         "perm_p_vs_foldx": 1.0,
@@ -36,30 +36,30 @@
           "k": 10,
           "hits": 9,
           "tie_averaged_hits": 9.0,
-          "n_pos": 23,
+          "n_pos": 21,
           "precision": 0.9,
-          "recall": 0.3913
+          "recall": 0.4286
         },
         "top20": {
           "k": 20,
-          "hits": 18,
-          "tie_averaged_hits": 18.0,
-          "n_pos": 23,
-          "precision": 0.9,
-          "recall": 0.7826
+          "hits": 17,
+          "tie_averaged_hits": 17.0,
+          "n_pos": 21,
+          "precision": 0.85,
+          "recall": 0.8095
         },
         "spearman_rho_vs_foldx": 1.0,
         "spearman_p_vs_foldx": 0.0,
-        "loso_min": 0.812,
+        "loso_min": 0.8079,
         "loso_min_system": "brca1_bard1",
-        "loso_max": 0.8875,
+        "loso_max": 0.8783,
         "loso_max_system": "msh2_msh6"
       },
       "am39": {
-        "n": 37,
-        "n_pos": 27,
+        "n": 36,
+        "n_pos": 26,
         "n_neg": 10,
-        "auroc": 0.8111,
+        "auroc": 0.8115,
         "delta_auroc_vs_foldx": 0.0,
         "perm_p_vs_foldx": 1.0
       },
@@ -109,54 +109,54 @@
     "V2-Primary": {
       "label": "ISDS-v2 Primary (tau=2.5 sym, 0.5E+0.5C, discrete tier)",
       "p46": {
-        "n": 44,
+        "n": 43,
         "n_systems": 13,
-        "n_pos": 23,
-        "auroc": 0.795,
+        "n_pos": 21,
+        "auroc": 0.8052,
         "ci95": [
-          0.6509,
-          0.9226
+          0.6642,
+          0.931
         ],
         "valid_bootstrap_draws": 10000,
-        "ap": 0.7956,
-        "auroc_E_only": 0.7557,
-        "delta_auroc_isds_minus_E": 0.0393,
-        "delta_auroc_vs_foldx": -0.0455,
+        "ap": 0.7884,
+        "auroc_E_only": 0.7403,
+        "delta_auroc_isds_minus_E": 0.0649,
+        "delta_auroc_vs_foldx": -0.0325,
         "delta_auroc_vs_foldx_cluster_ci95": [
-          -0.1,
-          0.0
+          -0.0859,
+          0.0222
         ],
-        "perm_p_vs_foldx": 0.0383,
+        "perm_p_vs_foldx": 0.2264,
         "top10": {
           "k": 10,
           "hits": 8,
           "tie_averaged_hits": 8.0,
-          "n_pos": 23,
+          "n_pos": 21,
           "precision": 0.8,
-          "recall": 0.3478
+          "recall": 0.381
         },
         "top20": {
           "k": 20,
-          "hits": 17,
-          "tie_averaged_hits": 17.0,
-          "n_pos": 23,
-          "precision": 0.85,
-          "recall": 0.7391
+          "hits": 16,
+          "tie_averaged_hits": 16.0,
+          "n_pos": 21,
+          "precision": 0.8,
+          "recall": 0.7619
         },
-        "spearman_rho_vs_foldx": 0.9395,
-        "spearman_p_vs_foldx": 3.68780407408705e-21,
-        "loso_min": 0.7593,
+        "spearman_rho_vs_foldx": 0.9387,
+        "spearman_p_vs_foldx": 1.436976062850184e-20,
+        "loso_min": 0.7699,
         "loso_min_system": "hemoglobin_tetramer",
-        "loso_max": 0.831,
+        "loso_max": 0.8496,
         "loso_max_system": "kras_craf"
       },
       "am39": {
-        "n": 37,
-        "n_pos": 27,
+        "n": 36,
+        "n_pos": 26,
         "n_neg": 10,
-        "auroc": 0.8185,
-        "delta_auroc_vs_foldx": 0.0074,
-        "perm_p_vs_foldx": 0.8125
+        "auroc": 0.8308,
+        "delta_auroc_vs_foldx": 0.0192,
+        "perm_p_vs_foldx": 0.4689
       },
       "benign": {
         "n_ledger_total": 13,
@@ -204,54 +204,54 @@
     "V2-S1": {
       "label": "Sensitivity S1 (legacy ISDS-v1 anchors 2.9/2.9/3.5, 0.5E+0.5C)",
       "p46": {
-        "n": 44,
+        "n": 43,
         "n_systems": 13,
-        "n_pos": 23,
-        "auroc": 0.7909,
+        "n_pos": 21,
+        "auroc": 0.8009,
         "ci95": [
-          0.6496,
-          0.9202
+          0.6626,
+          0.929
         ],
         "valid_bootstrap_draws": 10000,
-        "ap": 0.7846,
-        "auroc_E_only": 0.7391,
-        "delta_auroc_isds_minus_E": 0.0518,
-        "delta_auroc_vs_foldx": -0.0497,
+        "ap": 0.7764,
+        "auroc_E_only": 0.7273,
+        "delta_auroc_isds_minus_E": 0.0736,
+        "delta_auroc_vs_foldx": -0.0368,
         "delta_auroc_vs_foldx_cluster_ci95": [
-          -0.1088,
-          0.0
+          -0.0971,
+          0.0214
         ],
-        "perm_p_vs_foldx": 0.0395,
+        "perm_p_vs_foldx": 0.2259,
         "top10": {
           "k": 10,
           "hits": 8,
           "tie_averaged_hits": 8.0,
-          "n_pos": 23,
+          "n_pos": 21,
           "precision": 0.8,
-          "recall": 0.3478
+          "recall": 0.381
         },
         "top20": {
           "k": 20,
-          "hits": 17,
-          "tie_averaged_hits": 17.0,
-          "n_pos": 23,
-          "precision": 0.85,
-          "recall": 0.7391
+          "hits": 16,
+          "tie_averaged_hits": 16.0,
+          "n_pos": 21,
+          "precision": 0.8,
+          "recall": 0.7619
         },
-        "spearman_rho_vs_foldx": 0.9384,
-        "spearman_p_vs_foldx": 5.376087190337676e-21,
-        "loso_min": 0.7544,
+        "spearman_rho_vs_foldx": 0.9375,
+        "spearman_p_vs_foldx": 2.1191092753680535e-20,
+        "loso_min": 0.7658,
         "loso_min_system": "brca1_bard1",
-        "loso_max": 0.8262,
+        "loso_max": 0.8446,
         "loso_max_system": "kras_craf"
       },
       "am39": {
-        "n": 37,
-        "n_pos": 27,
+        "n": 36,
+        "n_pos": 26,
         "n_neg": 10,
-        "auroc": 0.8185,
-        "delta_auroc_vs_foldx": 0.0074,
-        "perm_p_vs_foldx": 0.8125
+        "auroc": 0.8308,
+        "delta_auroc_vs_foldx": 0.0192,
+        "perm_p_vs_foldx": 0.4689
       },
       "benign": {
         "n_ledger_total": 13,
@@ -299,54 +299,54 @@
     "V2-S2": {
       "label": "Sensitivity S2 (tau=2.5 sym, 0.5E+0.5C_cont [comavi_score/6.0])",
       "p46": {
-        "n": 44,
+        "n": 43,
         "n_systems": 13,
-        "n_pos": 23,
-        "auroc": 0.795,
+        "n_pos": 21,
+        "auroc": 0.79,
         "ci95": [
-          0.656,
-          0.9149
+          0.6593,
+          0.9072
         ],
         "valid_bootstrap_draws": 10000,
-        "ap": 0.8028,
-        "auroc_E_only": 0.7557,
-        "delta_auroc_isds_minus_E": 0.0393,
-        "delta_auroc_vs_foldx": -0.0455,
+        "ap": 0.7795,
+        "auroc_E_only": 0.7403,
+        "delta_auroc_isds_minus_E": 0.0498,
+        "delta_auroc_vs_foldx": -0.0476,
         "delta_auroc_vs_foldx_cluster_ci95": [
-          -0.0986,
-          -0.0035
+          -0.0957,
+          -0.004
         ],
-        "perm_p_vs_foldx": 0.0365,
+        "perm_p_vs_foldx": 0.0464,
         "top10": {
           "k": 10,
           "hits": 8,
           "tie_averaged_hits": 8.0,
-          "n_pos": 23,
+          "n_pos": 21,
           "precision": 0.8,
-          "recall": 0.3478
+          "recall": 0.381
         },
         "top20": {
           "k": 20,
-          "hits": 17,
-          "tie_averaged_hits": 17.0,
-          "n_pos": 23,
-          "precision": 0.85,
-          "recall": 0.7391
+          "hits": 16,
+          "tie_averaged_hits": 16.0,
+          "n_pos": 21,
+          "precision": 0.8,
+          "recall": 0.7619
         },
-        "spearman_rho_vs_foldx": 0.9102,
-        "spearman_p_vs_foldx": 1.1123348369599222e-17,
-        "loso_min": 0.7594,
+        "spearman_rho_vs_foldx": 0.9058,
+        "spearman_p_vs_foldx": 7.016860856006956e-17,
+        "loso_min": 0.7553,
         "loso_min_system": "brca1_bard1",
-        "loso_max": 0.831,
+        "loso_max": 0.8321,
         "loso_max_system": "kras_craf"
       },
       "am39": {
-        "n": 37,
-        "n_pos": 27,
+        "n": 36,
+        "n_pos": 26,
         "n_neg": 10,
-        "auroc": 0.8222,
-        "delta_auroc_vs_foldx": 0.0111,
-        "perm_p_vs_foldx": 0.7564
+        "auroc": 0.8308,
+        "delta_auroc_vs_foldx": 0.0192,
+        "perm_p_vs_foldx": 0.5796
       },
       "benign": {
         "n_ledger_total": 13,
@@ -394,54 +394,54 @@
     "V2-S3": {
       "label": "Sensitivity S3 (tau=2.5 sym, 0.65E+0.35C, discrete tier)",
       "p46": {
-        "n": 44,
+        "n": 43,
         "n_systems": 13,
-        "n_pos": 23,
-        "auroc": 0.7888,
+        "n_pos": 21,
+        "auroc": 0.79,
         "ci95": [
-          0.6267,
-          0.9181
+          0.6394,
+          0.9205
         ],
         "valid_bootstrap_draws": 10000,
-        "ap": 0.8133,
-        "auroc_E_only": 0.7557,
-        "delta_auroc_isds_minus_E": 0.0331,
-        "delta_auroc_vs_foldx": -0.0518,
+        "ap": 0.7959,
+        "auroc_E_only": 0.7403,
+        "delta_auroc_isds_minus_E": 0.0498,
+        "delta_auroc_vs_foldx": -0.0476,
         "delta_auroc_vs_foldx_cluster_ci95": [
-          -0.128,
-          -0.0
+          -0.1143,
+          0.0108
         ],
-        "perm_p_vs_foldx": 0.0259,
+        "perm_p_vs_foldx": 0.0599,
         "top10": {
           "k": 10,
           "hits": 8,
           "tie_averaged_hits": 8.0,
-          "n_pos": 23,
+          "n_pos": 21,
           "precision": 0.8,
-          "recall": 0.3478
+          "recall": 0.381
         },
         "top20": {
           "k": 20,
-          "hits": 17,
-          "tie_averaged_hits": 17.0,
-          "n_pos": 23,
-          "precision": 0.85,
-          "recall": 0.7391
+          "hits": 16,
+          "tie_averaged_hits": 16.0,
+          "n_pos": 21,
+          "precision": 0.8,
+          "recall": 0.7619
         },
-        "spearman_rho_vs_foldx": 0.8932,
-        "spearman_p_vs_foldx": 3.616903790760406e-16,
-        "loso_min": 0.7519,
-        "loso_min_system": "brca1_bard1",
-        "loso_max": 0.831,
+        "spearman_rho_vs_foldx": 0.8907,
+        "spearman_p_vs_foldx": 1.2751543695270345e-15,
+        "loso_min": 0.7528,
+        "loso_min_system": "hemoglobin_tetramer",
+        "loso_max": 0.8396,
         "loso_max_system": "kras_craf"
       },
       "am39": {
-        "n": 37,
-        "n_pos": 27,
+        "n": 36,
+        "n_pos": 26,
         "n_neg": 10,
-        "auroc": 0.8222,
-        "delta_auroc_vs_foldx": 0.0111,
-        "perm_p_vs_foldx": 0.7692
+        "auroc": 0.8346,
+        "delta_auroc_vs_foldx": 0.0231,
+        "perm_p_vs_foldx": 0.48
       },
       "benign": {
         "n_ledger_total": 13,
@@ -505,17 +505,17 @@
       },
       {
         "band": "[0.4, 0.6)",
-        "n": 13,
-        "n_pos": 4,
+        "n": 12,
+        "n_pos": 3,
         "n_neg": 9,
-        "pos_rate": 0.3077
+        "pos_rate": 0.25
       },
       {
         "band": "[0.6, 0.8)",
         "n": 7,
-        "n_pos": 7,
-        "n_neg": 0,
-        "pos_rate": 1.0
+        "n_pos": 6,
+        "n_neg": 1,
+        "pos_rate": 0.8571
       },
       {
         "band": "[0.8, 1.0]",
@@ -535,10 +535,10 @@
       },
       {
         "band": "[0.2, 0.4)",
-        "n": 8,
-        "n_pos": 4,
+        "n": 7,
+        "n_pos": 3,
         "n_neg": 4,
-        "pos_rate": 0.5
+        "pos_rate": 0.4286
       },
       {
         "band": "[0.4, 0.6)",
@@ -550,9 +550,9 @@
       {
         "band": "[0.6, 0.8)",
         "n": 15,
-        "n_pos": 14,
-        "n_neg": 1,
-        "pos_rate": 0.9333
+        "n_pos": 13,
+        "n_neg": 2,
+        "pos_rate": 0.8667
       },
       {
         "band": "[0.8, 1.0]",
@@ -565,7 +565,7 @@
   },
   "out_of_sample_2ocj_monomer": {
     "csv_path": "validation/isds_v2/results/2ocj_monomer_isds_v2.csv",
-    "worker_elapsed_s": 0.1827,
+    "worker_elapsed_s": 0.1782,
     "all_28": {
       "n": 28,
       "n_destab_ge_2": 10,
@@ -622,11 +622,11 @@
       }
     },
     "I2": {
-      "passed": false,
+      "passed": true,
       "checks": {
         "p46_auroc_ge_0p78": true,
         "p46_delta_vs_foldx_ge_neg0p055": true,
-        "p46_perm_p_ge_0p05": false,
+        "p46_perm_p_ge_0p05": true,
         "p46_composite_beats_energy_alone": true,
         "p46_spearman_rho_vs_foldx_ge_0p75": true
       }
@@ -641,6 +641,7 @@
         "benign_max_within_fx_plus_0p10": true
       }
     },
-    "automated_verdict": "I1_HALT_DO_NOT_PROMOTE"
+    "automated_verdict": "I1_HALT_DO_NOT_PROMOTE",
+    "adjudication_disposition": "See docs/v9/ADR_0024_isds_v2_open_composite.md and S4 Text Section 3: unsigned single-chain ISDS-v2 uses |ddG| (combining stabilizing and destabilizing predictions by magnitude), which lowers Spearman rho on signed 2OCJ unfolding energies (0.585 all-28 / 0.601 non-Zn-27) below the 0.65 I1 threshold, whereas signed ThermoMPNN achieves rho = 0.781 / 0.852 and ISDS-v2 discriminates experimental destabilizations >= 2.0 kcal/mol with ROC AUC 0.844 / 0.877."
   }
 }

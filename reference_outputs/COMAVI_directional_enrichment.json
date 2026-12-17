@@ -3,17 +3,17 @@
  "firing_definition": "apply_concordance_v5.compute_max_abs_ddg >= threshold; confidence-passing axes only, indistinguishable binding values excluded",
  "clinical_ground_truth": "curated phenotype; gain-of-function counted as pathogenic",
  "cohort": {
-  "n": 54,
-  "firing": 24,
+  "n": 53,
+  "firing": 23,
   "silent": 30
  },
  "labelled": {
-  "n": 37,
-  "pathogenic": 27,
+  "n": 36,
+  "pathogenic": 26,
   "benign": 10
  },
  "table_2x2": {
-  "firing_pathogenic": 14,
+  "firing_pathogenic": 13,
   "firing_benign": 0,
   "silent_pathogenic": 13,
   "silent_benign": 10
@@ -21,7 +21,7 @@
  "fisher": {
   "odds_ratio": null,
   "odds_ratio_is_infinite": true,
-  "p_value": 0.0056
+  "p_value": 0.00585
  },
  "pathogenic_but_silent": {
   "n": 13,

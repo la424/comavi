@@ -62,6 +62,7 @@ import benchmark_population as bp  # noqa: E402
 import build_manuscript as bm  # noqa: E402
 import build_measured_effect_tables as bmet  # noqa: E402
 from build_si_texts import normalize_zip  # noqa: E402
+from manuscript_ref_resolver import ManuscriptRefResolver  # noqa: E402
 
 TAGS = ("t10", "t15", "t20", "t25", "tSAP")
 OP_NAMES = {"t10": "1.0 kcal/mol", "t15": "1.5 kcal/mol", "t20": "2.0 kcal/mol", "t25": "2.5 kcal/mol (reference)",
@@ -143,11 +144,11 @@ def vn(gene, variant):
 # ------------------------------------------------------------------ records
 CAN = pd.read_csv(RO / "scored_61var_canonical.csv", low_memory=False)
 B = bp.benchmark(CAN).reset_index(drop=True)
-assert len(B) == bp.N_BENCHMARK == 54 and len(CAN) == bp.N_SCORED
+assert len(B) == bp.N_BENCHMARK == 53 and len(CAN) == bp.N_SCORED
 BKEYS = set(zip(B.system, B.variant))
 MECH = B.expected_mech_class != SILENT
 N_MECH, N_ND = int(MECH.sum()), int((~MECH).sum())
-assert (N_MECH, N_ND) == (31, 23)
+assert (N_MECH, N_ND) == (29, 24)
 LED = pd.read_csv(RO / "COMAVI_evidence_ledger.csv", keep_default_na=False, dtype=str)
 LB = LED[[k in BKEYS for k in zip(LED.system, LED.variant)]].reset_index(drop=True)
 assert len(LED) == 96 and len(LB) == 94
@@ -171,28 +172,30 @@ for t in TAGS:
     tot = sum(grades(t))
     assert SWEEP[t]["whole_variant_n"] == bp.N_BENCHMARK and Fraction(str(SWEEP[t]["whole_variant_k"])) == tot, t
 
-# manuscript reference numbering, first appearance, as the article prints it
-NUMBERS = bm.number_citations(bm.parse_source(bm.SOURCE.read_text()))
-CITE_KEYS = {r["evidence_citation"]: [k for k in r["reference_keys"].split(";") if k]
-             for r in csv.DictReader((SI_IN / "ledger_citation_keys.csv").open())}
+# manuscript reference numbering, dynamically resolved against docs/COMAVI_manuscript_current.txt
+REF_RESOLVER = ManuscriptRefResolver()
 
 
-def refs(keys):
-    if not keys:
-        return "[v14]"
-    missing = [k for k in keys if k not in NUMBERS]
-    assert not missing, "cited in S1 Table but not in the article: %s" % missing
-    return "[%s]" % ", ".join(str(n) for n in sorted(NUMBERS[k] for k in keys))
+def ledger_refs(citation: str) -> str:
+    nums = REF_RESOLVER.resolve_ledger_citation(citation)
+    out = REF_RESOLVER.format_nums(nums)
+    assert "[v14]" not in out, out
+    return out
+
+
+def short_refs(citation: str) -> str:
+    nums = REF_RESOLVER.resolve_author_year(citation)
+    out = REF_RESOLVER.format_nums(nums)
+    assert "[v14]" not in out, out
+    return out
 
 
 # ================================================================ S1 Table
 def s1_sheets():
-    unmapped = sorted(set(LB.evidence_citation) - set(CITE_KEYS))
-    assert not unmapped, "ledger citations without reference keys: %s" % unmapped
     assay = LB[LB.complex_amount_assay != ""]
     assert len(assay) == 10 and set(assay.axis) == {"binding"}
     ledger_rows = [[r.system, r.variant, r.axis, r.expected_token, r.evidence_type, r.evidence_directness,
-                    r.evidence_basis, r.evidence_citation, r.complex_amount_assay or "-", refs(CITE_KEYS[r.evidence_citation])]
+                    r.evidence_basis, r.evidence_citation, r.complex_amount_assay or "-", ledger_refs(r.evidence_citation)]
                    for r in LB.itertuples()]
     no_axis = sorted(k for k in BKEYS if k not in set(zip(LB.system, LB.variant)))
     wvn = list(csv.DictReader((SI_IN / "whole_variant_negatives.csv").open()))
@@ -203,7 +206,7 @@ def s1_sheets():
     d96 = B[B.variant == "D96V"].iloc[0]
     assert abs(float(d96.multimer_plddt_max) - 69.45) < 1e-9 and abs(float(d96.monomer_plddt) - 97.16) < 1e-9
     wvn_rows = [[d["system"], d["gene"], d["variant"], "no disruption on the modeled axes (whole-variant level)",
-                 d["evidence_basis"], d["evidence_citation"], refs(d["reference_keys"].split(";"))] for d in wvn]
+                 d["evidence_basis"], d["evidence_citation"], short_refs(d["evidence_citation"])] for d in wvn]
     return [
         dict(name="evidence_ledger",
              title="S1 Table, evidence_ledger sheet. Committed structural expectations with their evidence basis and "
@@ -308,10 +311,10 @@ def s2_sheets():
                    c["Citation"], nz(c["Predicted DDG, isolated subunit (kcal/mol)"]), nz(c["Predicted DDG, in complex (kcal/mol)"]),
                    nz(c["Predicted DDG, binding (kcal/mol)"]), nz(c["Measured DDG (kcal/mol)"]), c["Measured axis"], c["Structure"],
                    "n/a" if pd.isna(am) else fmt(am, 3)])
-    assert (stable_change["four"], stable_change["five"]) == (14, 16), stable_change
+    assert (stable_change["four"], stable_change["five"]) == (13, 15), stable_change
     # ---- excluded_variants
     ex = bp.excluded(CAN)
-    assert len(ex) == 7
+    assert len(ex) == 8
     exr = []
     for _, r in ex.iterrows():
         key = (str(r.gene).lower(), r.variant)
@@ -357,7 +360,7 @@ def s2_sheets():
     # ---- context_comparators
     cbt = pd.read_csv(RO / "isds_v1" / "ISDS_v1_component_binary_baselines.csv").set_index("screen")
     pvv = pd.read_csv(RO / "isds_v1" / "ISDS_v1_per_variant.csv")
-    assert len(pvv) == 44
+    assert len(pvv) == 43
     truth = pvv.structural_ground_truth.astype(bool)
     screens = [("interface_status_alone", "Interface status alone (any confidence-passing interface contact)",
                 pvv.interface_only_positive.astype(bool)),
@@ -552,20 +555,20 @@ def s3_sheets():
                         ("Tiers 3-4", tn.isin([3, 4]))):
         k, n = int((mask & y).sum()), int(mask.sum())
         td.append([label, k, n - k, kn(k, n)])
-    assert sum(r[1] + r[2] for r in td[:4]) == len(pvv) == 44
+    assert sum(r[1] + r[2] for r in td[:4]) == len(pvv) == 43
     # ---- evidence_states and detection_metrics
     est = J("isds_v1/ISDS_v1_evidence_state_tables.json")
-    assert est["population"] == {"n": 44, "structural": 23, "no_lesion": 21}
+    assert est["population"] == {"n": 43, "structural": 21, "no_lesion": 22}
     es, dm = [], []
     for row in est["four_evidence_states"]:
         cells = [row[s] for s in ("Convergent", "Energy only", "Context only", "Neither")]
-        assert sum(c["structural"] for c in cells) == 23 and sum(c["no_lesion"] for c in cells) == 21
+        assert sum(c["structural"] for c in cells) == 21 and sum(c["no_lesion"] for c in cells) == 22
         es.append([OP_NAMES[row["threshold"]]] + ["%d/%d" % (c["structural"], c["no_lesion"]) for c in cells])
     for row in est["detection_metrics"]:
         out = [OP_NAMES[row["threshold"]]]
         for key in ("any_energetic_firing", "convergent_energy_and_tier"):
             q = row[key]
-            assert q["tp"] + q["fn"] == 23 and q["fp"] + q["tn"] == 21
+            assert q["tp"] + q["fn"] == 21 and q["fp"] + q["tn"] == 22
             out += ["%d/%d/%d/%d" % (q["tp"], q["fn"], q["fp"], q["tn"]),
                     "%s / %s / %s" % (fmt(Fraction(q["tp"], q["tp"] + q["fn"]), 3), fmt(Fraction(q["tn"], q["tn"] + q["fp"]), 3),
                                       fmt(Fraction(q["tp"], q["tp"] + q["fp"]), 3))]

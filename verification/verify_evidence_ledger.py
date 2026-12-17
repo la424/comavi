@@ -130,15 +130,15 @@ DEFAULT_SUMMARY = REPO / "reference_outputs" / "COMAVI_evidence_ledger_summary.j
 # re-appends its ISDS columns at the end) reproduces the table byte for byte
 # (verification/test_update_canonical_isds_v1.py). Every value is unchanged.
 # Previous pin: 24d21ecedb767be263c944abb7abc3944accf238d5c16ff372bb1c5fb81866a4
-# v14.0 (ADR 0025) authorised re-pin: scripts/apply_ledger_corrections_v14.py
-# applied the five primary-source verified token moves (K618E binding withdrawn,
-# N564D fold_complex withdrawn & binding neutral->destab, R145G binding
-# neutral->destab, R145Q binding withdrawn). All FoldX energies, tiers, and
-# ISDS-v1 scores are strictly unchanged. Previous pin:
-#   a6ca415c2d333f05beb618bd31248ca24588ae9f697b63688fa203a35be20da4
-CANONICAL_SHA256 = "1499dc9beef59b8b5285497e6749e9fca3731890e5a40f0cee0945a7f1449295"
+# v14.1 (v1.1.2, ADR 0025 Addendum) authorised re-pin: troponin_ic R145G binding
+# withdrawn (Lindhout 2003 erratum doi:10.1021/bi0251788) and pi3k N564D reverted
+# to neutral on binding and fold_complex (n = 53 graded: 29 D / 24 ND; 96 committed
+# axes). All FoldX energies, tiers, and ISDS-v1 scores are strictly unchanged.
+# Previous pin (v14.0 / v1.1.0-v1.1.1):
+#   1499dc9beef59b8b5285497e6749e9fca3731890e5a40f0cee0945a7f1449295
+CANONICAL_SHA256 = "496a5c6054bfae95b21784bfb2ce43e137b75c9457eb2ac5771760e16beb83a6"
 
-# Committed-axis count: 99 -> 96 in v14.0 (3 withdrawn: K618E binding, N564D fold_complex, R145Q binding).
+# Committed-axis count: 96 in v14.1 (K618E, R145G, R145Q withdrawn; N564D fold_complex restored).
 COMMITTED_AXIS_COUNT = 96
 
 AXES = {

@@ -1,69 +1,69 @@
 {
  "population": {
-  "n_graded": 54,
-  "curated_silent": 23,
-  "committed_structural": 31,
-  "silent_fraction": 0.4259
+  "n_graded": 53,
+  "curated_silent": 24,
+  "committed_structural": 29,
+  "silent_fraction": 0.4528
  },
  "observed": {
-  "score": 0.6852,
-  "arm_curated_silent": 0.913,
-  "arm_committed_structural": 0.5161,
-  "unweighted_mean_of_arms": 0.7146,
-  "gap_weighted_minus_balanced": -0.0294,
-  "note": "The cohort is close to balanced (42.6% curated silent), so the weighted score and the unweighted mean of the two arms differ by 0.029. The headline is therefore close to a balanced measure rather than an average dominated by the easier class, but it is not exactly one and both are reported."
+  "score": 0.6792,
+  "arm_curated_silent": 0.875,
+  "arm_committed_structural": 0.5172,
+  "unweighted_mean_of_arms": 0.6961,
+  "gap_weighted_minus_balanced": -0.0169,
+  "note": "The cohort is close to balanced (45.3% curated silent), so the weighted score and the unweighted mean of the two arms differ by 0.017. The headline is therefore close to a balanced measure rather than an average dominated by the easier class, but it is not exactly one and both are reported."
  },
  "baselines": {
   "never_fire": {
    "mechanism_label": "No structural effect detected",
-   "n_graded": 54,
-   "score": 0.4259,
+   "n_graded": 53,
+   "score": 0.4528,
    "grade_counts": {
-    "consistent": 23,
-    "inconsistent": 31
+    "consistent": 24,
+    "inconsistent": 29
    },
    "note": "Calls every variant structurally silent. Scores every curated silent variant correct and misses every structural mechanism."
   },
   "always_fold_and_ppi": {
    "mechanism_label": "Both fold + PPI destabilization",
-   "n_graded": 54,
-   "score": 0.4815,
+   "n_graded": 53,
+   "score": 0.4623,
    "grade_counts": {
-    "consistent": 22,
-    "inconsistent": 24,
-    "partial": 8
+    "consistent": 21,
+    "inconsistent": 25,
+    "partial": 7
    },
    "note": "Calls every variant destabilizing on both fold subtypes and binding."
   },
   "always_monomer_fold": {
    "mechanism_label": "Monomer fold destabilization",
-   "n_graded": 54,
-   "score": 0.1852,
+   "n_graded": 53,
+   "score": 0.1887,
    "grade_counts": {
     "consistent": 9,
-    "inconsistent": 43,
+    "inconsistent": 42,
     "partial": 2
    },
    "note": "Calls every variant a monomer-fold destabilizer."
   },
   "always_multimer_fold": {
    "mechanism_label": "Multimer fold destabilization",
-   "n_graded": 54,
-   "score": 0.1667,
+   "n_graded": 53,
+   "score": 0.1698,
    "grade_counts": {
     "consistent": 5,
-    "inconsistent": 41,
+    "inconsistent": 40,
     "partial": 8
    },
    "note": "Calls every variant a complex-context fold destabilizer."
   },
   "always_ppi": {
    "mechanism_label": "PPI destabilization",
-   "n_graded": 54,
-   "score": 0.2963,
+   "n_graded": 53,
+   "score": 0.2642,
    "grade_counts": {
-    "consistent": 13,
-    "inconsistent": 35,
+    "consistent": 11,
+    "inconsistent": 36,
     "partial": 6
    },
    "note": "Calls every variant an interface destabilizer."
@@ -71,82 +71,82 @@
  },
  "best_trivial_strategy": {
   "key": "always_fold_and_ppi",
-  "score": 0.4815,
-  "margin_over_best_trivial": 0.2037
+  "score": 0.4623,
+  "margin_over_best_trivial": 0.2169
  },
  "every_constant_label": {
   "n_labels_graded": 31,
-  "best_score": 0.4815,
+  "best_score": 0.4623,
   "best_labels": [
    "Both fold + PPI destabilization"
   ],
-  "margin_over_best_constant": 0.2037,
+  "margin_over_best_constant": 0.2169,
   "best_balanced": 0.5,
-  "observed_balanced": 0.7146,
+  "observed_balanced": 0.6961,
   "labels": {
    "Monomer fold destabilization": {
-    "score": 0.1852,
+    "score": 0.1887,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.3226,
-    "balanced": 0.1613,
+    "arm_committed_structural": 0.3448,
+    "balanced": 0.1724,
     "grade_counts": {
      "consistent": 9,
-     "inconsistent": 43,
+     "inconsistent": 42,
      "partial": 2
     }
    },
    "Monomer fold destabilization at interface": {
-    "score": 0.1852,
+    "score": 0.1887,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.3226,
-    "balanced": 0.1613,
+    "arm_committed_structural": 0.3448,
+    "balanced": 0.1724,
     "grade_counts": {
      "consistent": 9,
-     "inconsistent": 43,
+     "inconsistent": 42,
      "partial": 2
     }
    },
    "Multimer fold destabilization": {
-    "score": 0.1667,
+    "score": 0.1698,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.2903,
-    "balanced": 0.1452,
+    "arm_committed_structural": 0.3103,
+    "balanced": 0.1552,
     "grade_counts": {
      "consistent": 5,
-     "inconsistent": 41,
+     "inconsistent": 40,
      "partial": 8
     }
    },
    "Multimer fold destabilization at interface": {
-    "score": 0.1667,
+    "score": 0.1698,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.2903,
-    "balanced": 0.1452,
+    "arm_committed_structural": 0.3103,
+    "balanced": 0.1552,
     "grade_counts": {
      "consistent": 5,
-     "inconsistent": 41,
+     "inconsistent": 40,
      "partial": 8
     }
    },
    "Both fold destabilization": {
-    "score": 0.3426,
+    "score": 0.3491,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.5968,
-    "balanced": 0.2984,
+    "arm_committed_structural": 0.6379,
+    "balanced": 0.319,
     "grade_counts": {
      "consistent": 15,
-     "inconsistent": 32,
+     "inconsistent": 31,
      "partial": 7
     }
    },
    "Both fold destabilization at interface": {
-    "score": 0.3426,
+    "score": 0.3491,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.5968,
-    "balanced": 0.2984,
+    "arm_committed_structural": 0.6379,
+    "balanced": 0.319,
     "grade_counts": {
      "consistent": 15,
-     "inconsistent": 32,
+     "inconsistent": 31,
      "partial": 7
     }
    },
@@ -156,7 +156,7 @@
     "arm_committed_structural": 0.0,
     "balanced": 0.0,
     "grade_counts": {
-     "inconsistent": 54
+     "inconsistent": 53
     }
    },
    "Monomer fold stabilization at interface": {
@@ -165,247 +165,247 @@
     "arm_committed_structural": 0.0,
     "balanced": 0.0,
     "grade_counts": {
-     "inconsistent": 54
+     "inconsistent": 53
     }
    },
    "Multimer fold stabilization": {
-    "score": 0.0185,
+    "score": 0.0189,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.0323,
-    "balanced": 0.0161,
+    "arm_committed_structural": 0.0345,
+    "balanced": 0.0172,
     "grade_counts": {
      "consistent": 1,
-     "inconsistent": 53
+     "inconsistent": 52
     }
    },
    "Multimer fold stabilization at interface": {
-    "score": 0.0185,
+    "score": 0.0189,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.0323,
-    "balanced": 0.0161,
+    "arm_committed_structural": 0.0345,
+    "balanced": 0.0172,
     "grade_counts": {
      "consistent": 1,
-     "inconsistent": 53
+     "inconsistent": 52
     }
    },
    "Both fold stabilization": {
-    "score": 0.0185,
+    "score": 0.0189,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.0323,
-    "balanced": 0.0161,
+    "arm_committed_structural": 0.0345,
+    "balanced": 0.0172,
     "grade_counts": {
      "consistent": 1,
-     "inconsistent": 53
+     "inconsistent": 52
     }
    },
    "Both fold stabilization at interface": {
-    "score": 0.0185,
+    "score": 0.0189,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.0323,
-    "balanced": 0.0161,
+    "arm_committed_structural": 0.0345,
+    "balanced": 0.0172,
     "grade_counts": {
      "consistent": 1,
-     "inconsistent": 53
+     "inconsistent": 52
     }
    },
    "Monomer fold + PPI destabilization": {
-    "score": 0.4074,
+    "score": 0.3868,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.7097,
-    "balanced": 0.3548,
+    "arm_committed_structural": 0.7069,
+    "balanced": 0.3534,
     "grade_counts": {
-     "consistent": 16,
-     "inconsistent": 26,
-     "partial": 12
+     "consistent": 15,
+     "inconsistent": 27,
+     "partial": 11
     }
    },
    "Multimer fold + PPI destabilization": {
-    "score": 0.3333,
+    "score": 0.3019,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.5806,
-    "balanced": 0.2903,
+    "arm_committed_structural": 0.5517,
+    "balanced": 0.2759,
     "grade_counts": {
-     "consistent": 17,
-     "inconsistent": 35,
+     "consistent": 15,
+     "inconsistent": 36,
      "partial": 2
     }
    },
    "Both fold + PPI destabilization": {
-    "score": 0.4815,
+    "score": 0.4623,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.8387,
-    "balanced": 0.4194,
+    "arm_committed_structural": 0.8448,
+    "balanced": 0.4224,
     "grade_counts": {
-     "consistent": 22,
-     "inconsistent": 24,
-     "partial": 8
+     "consistent": 21,
+     "inconsistent": 25,
+     "partial": 7
     }
    },
    "Monomer fold + PPI stabilization": {
-    "score": 0.0185,
+    "score": 0.0189,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.0323,
-    "balanced": 0.0161,
+    "arm_committed_structural": 0.0345,
+    "balanced": 0.0172,
     "grade_counts": {
      "consistent": 1,
-     "inconsistent": 53
+     "inconsistent": 52
     }
    },
    "Multimer fold + PPI stabilization": {
-    "score": 0.0185,
+    "score": 0.0189,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.0323,
-    "balanced": 0.0161,
+    "arm_committed_structural": 0.0345,
+    "balanced": 0.0172,
     "grade_counts": {
      "consistent": 1,
-     "inconsistent": 53
+     "inconsistent": 52
     }
    },
    "Both fold + PPI stabilization": {
-    "score": 0.0185,
+    "score": 0.0189,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.0323,
-    "balanced": 0.0161,
+    "arm_committed_structural": 0.0345,
+    "balanced": 0.0172,
     "grade_counts": {
      "consistent": 1,
-     "inconsistent": 53
+     "inconsistent": 52
     }
    },
    "Monomer fold destab. + PPI stabilization (conflicting)": {
-    "score": 0.1759,
+    "score": 0.1792,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.3065,
-    "balanced": 0.1532,
+    "arm_committed_structural": 0.3276,
+    "balanced": 0.1638,
     "grade_counts": {
      "consistent": 9,
-     "inconsistent": 44,
+     "inconsistent": 43,
      "partial": 1
     }
    },
    "Multimer fold destab. + PPI stabilization (conflicting)": {
-    "score": 0.0185,
+    "score": 0.0189,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.0323,
-    "balanced": 0.0161,
+    "arm_committed_structural": 0.0345,
+    "balanced": 0.0172,
     "grade_counts": {
      "consistent": 1,
-     "inconsistent": 53
+     "inconsistent": 52
     }
    },
    "Both fold destab. + PPI stabilization (conflicting)": {
-    "score": 0.1944,
+    "score": 0.1981,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.3387,
-    "balanced": 0.1694,
+    "arm_committed_structural": 0.3621,
+    "balanced": 0.181,
     "grade_counts": {
      "consistent": 9,
-     "inconsistent": 42,
+     "inconsistent": 41,
      "partial": 3
     }
    },
    "Monomer fold stab. + PPI destabilization (conflicting)": {
-    "score": 0.25,
+    "score": 0.2264,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.4355,
-    "balanced": 0.2177,
+    "arm_committed_structural": 0.4138,
+    "balanced": 0.2069,
     "grade_counts": {
-     "consistent": 8,
-     "inconsistent": 35,
-     "partial": 11
+     "consistent": 7,
+     "inconsistent": 36,
+     "partial": 10
     }
    },
    "Multimer fold stab. + PPI destabilization (conflicting)": {
-    "score": 0.2222,
+    "score": 0.1887,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.3871,
-    "balanced": 0.1935,
+    "arm_committed_structural": 0.3448,
+    "balanced": 0.1724,
     "grade_counts": {
-     "consistent": 11,
-     "inconsistent": 41,
+     "consistent": 9,
+     "inconsistent": 42,
      "partial": 2
     }
    },
    "Both fold stab. + PPI destabilization (conflicting)": {
-    "score": 0.1944,
+    "score": 0.1698,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.3387,
-    "balanced": 0.1694,
+    "arm_committed_structural": 0.3103,
+    "balanced": 0.1552,
     "grade_counts": {
-     "consistent": 8,
-     "inconsistent": 41,
-     "partial": 5
+     "consistent": 7,
+     "inconsistent": 42,
+     "partial": 4
     }
    },
    "PPI destabilization": {
-    "score": 0.2963,
+    "score": 0.2642,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.5161,
-    "balanced": 0.2581,
+    "arm_committed_structural": 0.4828,
+    "balanced": 0.2414,
     "grade_counts": {
-     "consistent": 13,
-     "inconsistent": 35,
+     "consistent": 11,
+     "inconsistent": 36,
      "partial": 6
     }
    },
    "PPI stabilization": {
-    "score": 0.0185,
+    "score": 0.0189,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.0323,
-    "balanced": 0.0161,
+    "arm_committed_structural": 0.0345,
+    "balanced": 0.0172,
     "grade_counts": {
      "consistent": 1,
-     "inconsistent": 53
+     "inconsistent": 52
     }
    },
    "PPI conflicting (mixed partner signals)": {
-    "score": 0.3148,
+    "score": 0.283,
     "arm_curated_silent": 0.0,
-    "arm_committed_structural": 0.5484,
-    "balanced": 0.2742,
+    "arm_committed_structural": 0.5172,
+    "balanced": 0.2586,
     "grade_counts": {
-     "consistent": 14,
-     "inconsistent": 34,
+     "consistent": 12,
+     "inconsistent": 35,
      "partial": 6
     }
    },
    "Interface variant (DDG neutral)": {
-    "score": 0.4259,
+    "score": 0.4528,
     "arm_curated_silent": 1.0,
     "arm_committed_structural": 0.0,
     "balanced": 0.5,
     "grade_counts": {
-     "consistent": 23,
-     "inconsistent": 31
+     "consistent": 24,
+     "inconsistent": 29
     }
    },
    "Structural variant \u2014 contact-driven (DDG neutral)": {
-    "score": 0.4259,
+    "score": 0.4528,
     "arm_curated_silent": 1.0,
     "arm_committed_structural": 0.0,
     "balanced": 0.5,
     "grade_counts": {
-     "consistent": 23,
-     "inconsistent": 31
+     "consistent": 24,
+     "inconsistent": 29
     }
    },
    "Structural variant \u2014 burial-driven (DDG neutral)": {
-    "score": 0.4259,
+    "score": 0.4528,
     "arm_curated_silent": 1.0,
     "arm_committed_structural": 0.0,
     "balanced": 0.5,
     "grade_counts": {
-     "consistent": 23,
-     "inconsistent": 31
+     "consistent": 24,
+     "inconsistent": 29
     }
    },
    "No structural effect detected": {
-    "score": 0.4259,
+    "score": 0.4528,
     "arm_curated_silent": 1.0,
     "arm_committed_structural": 0.0,
     "balanced": 0.5,
     "grade_counts": {
-     "consistent": 23,
-     "inconsistent": 31
+     "consistent": 24,
+     "inconsistent": 29
     }
    }
   }

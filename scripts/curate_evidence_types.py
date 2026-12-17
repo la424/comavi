@@ -103,11 +103,10 @@ C_BRZOVIC = ("Brzovic et al. 2001 JBC 276:41399 (doi:10.1074/jbc.M106551200); "
 C_CLARK = ("Clark et al. 2022 Am J Hum Genet 109:1153 "
            "(doi:10.1016/j.ajhg.2022.05.004; PMID 35659930; PMC9247830), "
            "mammalian two-hybrid")
-C_ZHAO_MONO = ("Miled et al. 2007 Science 317:239 (doi:10.1126/science.1135394); "
-               "Zhao & Vogt 2008 PNAS 105:2652 (doi:10.1073/pnas.0712169105)")
 C_ZHAO = ("Miled et al. 2007 Science 317:239 "
           "(doi:10.1126/science.1135394; PMID 17626883); "
           "Zhao & Vogt 2008 PNAS 105:2652 (doi:10.1073/pnas.0712169105)")
+C_ZHAO_MONO = C_ZHAO
 C_MANDELKER = "Mandelker et al. 2009 PNAS 106:16996 (doi:10.1073/pnas.0908444106)"
 C_WU = ("Wu et al. 2009 PNAS 106:20258 (doi:10.1073/pnas.0902369106); "
         "Jaiswal et al. 2009 Cancer Cell 16:463 (doi:10.1016/j.ccr.2009.10.016)")
@@ -140,7 +139,8 @@ C_LINDHOUT = "Lindhout et al. 2002 Biochemistry 41:7267 (doi:10.1021/bi020100c)"
 C_KIMURA = "Takahashi-Yanaga 2001 (PMID 11735257)"
 C_FRAZIER = ("Frazier et al. 2008 Pediatr Cardiol 29:846 "
              "(doi:10.1007/s00246-007-9177-9; PMID 18175163); "
-             "ClinVar VCV000012421 (Benign/Likely benign; retrieved 2026-11-10, checked 2026-12-16)")
+             "ClinVar VCV000012421 (Benign/Likely benign; retrieved 2026-11-10, checked 2026-12-16); "
+             "gnomAD v4.1.0 rs11551768 AFR AF ~2.3%, overall ~0.65%, 3 homozygotes (accessed 2026-12-16)")
 C_CROTTI = "Crotti 2013"
 C_HWANG = "Hwang 2014 (PMC5270481)"
 C_DEBOSSCHER = ("De Bosscher, Hill & Nicolas 2004 Biochem J 379:209 "
@@ -158,11 +158,15 @@ C_TISCHER = ("Tischer, Moon-Tasson & Auton 2025 J Thromb Haemost 23(4):1215 "
              "(doi:10.1016/j.jtha.2024.12.026; PMID 39756657); "
              "CD/DSC + SPR + shear-flow")
 C_INSIGHT = ("ClinVar VCV000041632 (InSiGHT expert-panel Benign; "
-             "retrieved 2026-11-10, checked 2026-12-16); rs63750447 AF ~8.9% EAS")
+             "retrieved 2026-11-10, checked 2026-12-16); "
+             "gnomAD v4.1.0 rs63750447 EAS AF ~3.3% (overall AF 0.0010, "
+             "grpmax filtering AF 3.32%; accessed 2026-12-16)")
 C_GNOMAD = ("ClinVar VCV000036691 (Benign, expert panel; "
-            "retrieved 2026-11-10, checked 2026-12-16); gnomAD BA1")
+            "retrieved 2026-11-10, checked 2026-12-16); "
+            "gnomAD v4.1.0 rs1802683 BA1 (PMS2 p.Gly857Ala; accessed 2026-12-16)")
 C_M326I = ("ClinVar VCV000135039 (Benign, expert panel; "
-           "retrieved 2026-11-10, checked 2026-12-16); gnomAD rs3730089")
+           "retrieved 2026-11-10, checked 2026-12-16); "
+           "gnomAD v4.1.0 rs3730089 global AF ~16.6% (PIK3R1 p.Met326Ile; accessed 2026-12-16)")
 C_RAEVAARA = C_HINRICHSEN
 C_DROST = "Drost 2019 (functional assay)"
 
@@ -237,16 +241,18 @@ put("pi3k", "H1047R", "binding", E3, "direct",
     "Kinase C-lobe gain of function with p85 binding structurally unaffected",
     C_MANDELKER)
 put("pi3k", "N564D", "monomer", E5, "inferred", NO_STAB_ASSAY, C_WU)
-put("pi3k", "N564D", "fold_complex", E5, "inferred", NO_ASSEMBLY_ASSAY, C_WU)
-put("pi3k", "N564D", "binding", E3, "coupled",
-    "Disrupts the inhibitory p85 iSH2–p110a C2 inter-subunit interaction "
-    "(p85 N564–p110a N345 H-bond), weakening autoinhibitory binding contact "
-    "(same interface-activation class as PIK3CA E542K/E545K; ABD–iSH2 tethering "
-    "remains distinct)",
+put("pi3k", "N564D", "fold_complex", E5, "inferred",
+    "No assembly-context stability measurement; token inferred from retained "
+    "p110a stabilization and intact monomer fold",
+    C_WU)
+put("pi3k", "N564D", "binding", E3, "direct",
+    "Retains p110a binding and stabilization while abrogating C2-iSH2 "
+    "autoinhibition (activating gain of function; no reduced p110a affinity "
+    "measured)",
     C_WU)
 for ax in AXES:
     put("pi3k", "M326I", ax, E4, "inferred",
-        "rs3730089, gnomAD MAF > 10%: benign by frequency alone",
+        "rs3730089, gnomAD v4.1.0 global AF ~16.6%: benign by frequency alone",
         C_M326I)
 
 # ------------------------------------------------------------------ MLH1-PMS2
@@ -263,9 +269,11 @@ put("mlh1_pms2", "L749P", "binding", E2, "direct",
     "ratio (30% of WT) tracks expression level", C_KOSINSKI)
 for ax in ("monomer", "fold_complex"):
     put("mlh1_pms2", "R755W", ax, E2, "direct",
-        "MAVE abundance score -0.334: reduced cellular abundance", C_MAVE)
+        "MAVE DHFR-PCA monomer abundance score -0.334: reduced cellular abundance",
+        C_MAVE)
 put("mlh1_pms2", "R755W", "binding", E2, "direct",
-    "MAVE interaction score +0.617; PMS2 co-IP 82% -- binding preserved",
+    "MAVE interaction score (Y2H) +0.617 (positive/retained-to-enhanced); "
+    "mammalian PMS2 co-IP 82% of WT -- binding preserved",
     C_MAVE)
 put("mlh1_pms2", "V384D", "monomer", E5, "inferred", NO_STAB_ASSAY, C_INSIGHT)
 put("mlh1_pms2", "V384D", "fold_complex", E5, "inferred", NO_ASSEMBLY_ASSAY,
@@ -334,8 +342,11 @@ put("msh2_msh6", "G322D", "binding", E3, "direct",
 
 # --------------------------------------------------------------- VHL-ElonginC
 for ax in ("fold_complex", "binding"):
-    put("vhl_elonginc", "L158Q", ax, E3, "direct",
-        "Disrupts VCB complex assembly", C_STEBBINS)
+    put("vhl_elonginc", "L158Q", ax, E3, "inferred",
+        "Disrupts VCB complex assembly (inferred from Stebbins 1999 structural "
+        "contact and Ohh 1999 synthetic-peptide competition on L158A/V/P rather "
+        "than L158Q)",
+        C_STEBBINS)
     put("vhl_elonginc", "Y98H", ax, E3, "direct",
         "VCB assembly preserved while HIF binding is abolished "
         "(beta-domain HIF face, not the ElonginC face)", C_OHH)
@@ -407,7 +418,9 @@ put("troponin_ic", "R145Q", "binding", E2, "direct",
     C_KIMURA)
 for ax in AXES:
     put("troponin_ic", "P82S", ax, E4, "inferred",
-        "AF ~3% African-American: benign by frequency", C_FRAZIER)
+        "gnomAD v4.1.0 rs11551768 AFR AF ~2.3%, overall ~0.65% (3 homozygotes): "
+        "benign by frequency",
+        C_FRAZIER)
 
 # ------------------------------------------------------------------ CaM-Cav1.2
 for v in ("D96V", "N98S"):
@@ -513,7 +526,7 @@ def main() -> int:
     # entries are a curation error.
     withdrawn = {
         ("mlh1_pms2", "K618E", "binding"),
-        ("pi3k", "N564D", "fold_complex"),
+        ("troponin_ic", "R145G", "binding"),
         ("troponin_ic", "R145Q", "binding"),
     }
     wpath = REPO / "reference_outputs" / "COMAVI_evidence_ledger_withdrawn_v76.csv"

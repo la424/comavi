@@ -115,23 +115,23 @@ Extract it to `structures/` or point `COMAVI_STRUCTURES_DIR` / `--structures-dir
 
 ### Benchmark results
 
-FoldX 5.1 on the literature-curated benchmark (61 variants, 14 protein systems; 54 gradeable), at the
+FoldX 5.1 on the literature-curated benchmark (61 variants, 14 protein systems; 53 gradeable), at the
 2.5 kcal/mol reference cutoff:
 
-- **Mechanism-pattern agreement:** 0.69 (0.6852, graded n=54).
-- **Direction-aware structural agreement:** 87/121 on the graded population; 87/122 = 0.713 with all rows
-  (tier 29/44, monomer-fold ΔΔG 19/27, complex-fold ΔΔG 17/21, binding ΔΔG 18/24,
-  either assembled axis 4/6; denominators sum to 122).
-- **Prioritization** (44 variants, 23 committed structural mechanisms): ISDS-v1 ROC AUC 0.841,
-  average precision 0.807. Top 10: 9 structural-mechanism variants; Top 20: 18/23; Top 25: 18/23.
+- **Mechanism-pattern agreement:** 0.68 (0.6792, graded n=53).
+- **Direction-aware structural agreement:** 85/120 on the graded population; 85/121 = 0.702 with all rows
+  (tier 28/43, monomer-fold ΔΔG 19/27, complex-fold ΔΔG 17/22, binding ΔΔG 17/23,
+  either assembled axis 4/6; denominators sum to 121).
+- **Prioritization** (43 variants, 21 committed structural mechanisms): ISDS-v1 ROC AUC 0.838,
+  average precision 0.789. Top 10: 9 structural-mechanism variants; Top 20: 17/21; Top 25: 17/21.
 - **Structural-context tier** (no energy term; 42 clinically classified variants): pathogenic fractions
   Tier 1 100%, Tier 2 71%, Tier 3 70%, Tier 4 50% (Spearman ρ = −0.31, p = 0.0444).
 
 #### Open-source MIT ML predictors (ThermoMPNN + StaB-ddG, 2× scaled)
 
-- **Mechanism-pattern score:** 0.639 (34.5/54) vs. FoldX 0.685 (p = 0.53); **directional agreement:** 57/77 vs. 58/77 (p = 1.00).
-- **Non-disruptive specificity:** 20/23 (87.0%) vs. 21/23 (91.3%); **benign false positives:** 0/13 for both.
-- **Prioritization:** ISDS-v2 ROC AUC 0.795 vs. ISDS-v1 0.841 (ρ = 0.940, p = 0.038).
+- **Mechanism-pattern score:** 0.632 (33.5/53) vs. FoldX 0.679 (p = 0.52); **directional agreement:** 56/77 vs. 57/77 (p = 1.00).
+- **Non-disruptive specificity:** 20/24 (83.3%) vs. 21/24 (87.5%); **benign false positives:** 0/13 for both.
+- **Prioritization:** ISDS-v2 ROC AUC 0.805 vs. ISDS-v1 0.838 (ρ = 0.939, p = 0.226).
 - **Independent p53 2OCJ folding** (ThermoMPNN, n = 28): ρ = 0.781; 0.852 for the 27 non-Zn variants.
 
 These are internal, system-aware benchmark results. They do not establish external generalization or a
@@ -166,5 +166,5 @@ See [`docs/ARCHIVES.md`](docs/ARCHIVES.md) for what each ref contains and how to
 
 Code is released under the [MIT License](LICENSE). FoldX 5.1 is proprietary and licensed separately;
 ThermoMPNN and StaB-ddG are MIT-licensed. If you use COMAVI, please cite the software
-(release `v1.1.1`, [`CITATION.cff`](CITATION.cff), DOI [10.5281/zenodo.21284083](https://doi.org/10.5281/zenodo.21284083)) and the
+(release `v1.1.2`, [`CITATION.cff`](CITATION.cff), DOI [10.5281/zenodo.21284083](https://doi.org/10.5281/zenodo.21284083)) and the
 accompanying paper.

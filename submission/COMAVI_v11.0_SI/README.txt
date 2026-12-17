@@ -11,15 +11,15 @@ self-describing: every workbook sheet opens on its own caption row and every doc
   item       file             what it contains
   ----------------------------------------------------------------------------------------------
   S1 Table   S1_Table.xlsx    Committed structural expectations with their evidence basis and citation. (16 KB)
-  S2 Table   S2_Table.xlsx    Benchmark cohort, evidence and comparator tables. (24 KB)
+  S2 Table   S2_Table.xlsx    Benchmark cohort, evidence and comparator tables. (25 KB)
   S3 Table   S3_Table.xlsx    Operating points, evidence states and robustness tables. (18 KB)
   S1 Text    S1_Text.docx     Implementation details, statistical conventions and evidence provenance. (45 KB)
   S2 Text    S2_Text.docx     Sensitivity analyses, mechanism-class decomposition and operating-point diagnostics. (44 KB)
-  S3 Text    S3_Text.docx     Pathogenicity comparison, robustness and independent validation. (42 KB)
+  S3 Text    S3_Text.docx     Pathogenicity comparison, robustness and independent validation. (43 KB)
   S1 Fig     S1_Fig.tif       Binding-axis validation on SKEMPI 2.0. (324 KB)
   S2 Fig     S2_Fig.tif       Call relationships between predicted and measured energies at 2.5 kcal/mol. (145 KB)
-  S3 Fig     S3_Fig.tif       Structural-context comparators on the 46-variant prioritization population. (190 KB)
-  S4 Fig     S4_Fig.tif       Priority-score transformation and component ranking. (355 KB)
+  S3 Fig     S3_Fig.tif       Structural-context comparators on the 46-variant prioritization population. (188 KB)
+  S4 Fig     S4_Fig.tif       Priority-score transformation and component ranking. (357 KB)
 
 Items are numbered in the order the manuscript first cites them. The four figures are 600 dpi LZW TIFFs
 written by figures/submission/make_submission_figures.py and pinned in figures/submission/SHA256SUMS.txt, so

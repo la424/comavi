@@ -1,15 +1,15 @@
 {
- "population_n": 44,
- "structural_n": 23,
- "silent_n": 21,
- "reimplementation_fidelity": "44/44",
+ "population_n": 43,
+ "structural_n": 21,
+ "silent_n": 22,
+ "reimplementation_fidelity": "43/43",
  "interface_bonus_reach": {
-  "structural_with_bonus": 17,
-  "structural_total": 23,
+  "structural_with_bonus": 15,
+  "structural_total": 21,
   "by_class": {
    "fold_mechanism": "1/3",
    "mixed_structural": "6/6",
-   "ppi_destab_mechanism": "10/13",
+   "ppi_destab_mechanism": "8/11",
    "ppi_stab_mechanism": "0/1"
   },
   "structural_without_bonus": [
@@ -23,40 +23,40 @@
   "note": "15/17 \u2014 NOT the 6 binding-only-class variants. The manuscript's original 6-of-17 claim inferred bonus reach from mechanism class and was wrong."
  },
  "screen_full_tier": {
-  "strong_structural": 18,
-  "weak_structural": 5,
-  "strong_silent": 10,
+  "strong_structural": 17,
+  "weak_structural": 4,
+  "strong_silent": 11,
   "weak_silent": 11,
-  "sensitivity": 0.783,
+  "sensitivity": 0.81,
   "sensitivity_ci": [
-   0.563,
-   0.925
+   0.581,
+   0.946
   ],
-  "specificity": 0.524,
+  "specificity": 0.5,
   "specificity_ci": [
-   0.298,
-   0.743
+   0.282,
+   0.718
   ],
-  "fisher_p": 0.059173,
-  "within_system_permutation_p": 0.0917
+  "fisher_p": 0.054614,
+  "within_system_permutation_p": 0.1222
  },
  "screen_interface_bonus_zeroed": {
-  "strong_structural": 15,
-  "weak_structural": 8,
-  "strong_silent": 9,
+  "strong_structural": 14,
+  "weak_structural": 7,
+  "strong_silent": 10,
   "weak_silent": 12,
-  "sensitivity": 0.652,
+  "sensitivity": 0.667,
   "sensitivity_ci": [
-   0.427,
-   0.836
+   0.43,
+   0.854
   ],
-  "specificity": 0.571,
+  "specificity": 0.545,
   "specificity_ci": [
-   0.34,
-   0.782
+   0.322,
+   0.756
   ],
-  "fisher_p": 0.225277,
-  "within_system_permutation_p": 0.2717
+  "fisher_p": 0.223143,
+  "within_system_permutation_p": 0.4578
  },
  "structural_demotions": [
   {
@@ -122,80 +122,80 @@
  ],
  "sensitivity_invariance_is_identity": {
   "structural_variants_removed_by_requiring_strong_tier": {
-   "t10": 3,
-   "t15": 2,
-   "t20": 2,
-   "t25": 1,
-   "tSAP": 1
+   "t10": 2,
+   "t15": 1,
+   "t20": 1,
+   "t25": 0,
+   "tSAP": 0
   },
   "note": "Zero at every threshold BECAUSE the marginal weak-tier structural cell is empty. Conjoining strong_tier to ANY energy rule removes zero true positives. Do not report as 'no sensitivity cost'."
  },
  "loso_is_identity": {
   "per_system": {
    "brca1_bard1": {
-    "n": 40,
-    "weak_tier_structural": 5,
-    "sensitivity": 0.762
-   },
-   "cam_cav12": {
-    "n": 41,
-    "weak_tier_structural": 5,
-    "sensitivity": 0.783
-   },
-   "cfh_c3b": {
-    "n": 41,
-    "weak_tier_structural": 5,
-    "sensitivity": 0.773
-   },
-   "hemoglobin_dimer": {
-    "n": 43,
-    "weak_tier_structural": 5,
-    "sensitivity": 0.783
-   },
-   "hemoglobin_tetramer": {
     "n": 39,
-    "weak_tier_structural": 5,
-    "sensitivity": 0.722
-   },
-   "kras_craf": {
-    "n": 41,
-    "weak_tier_structural": 3,
-    "sensitivity": 0.857
-   },
-   "mlh1_pms2": {
-    "n": 38,
     "weak_tier_structural": 4,
     "sensitivity": 0.789
    },
-   "msh2_msh6": {
+   "cam_cav12": {
     "n": 40,
-    "weak_tier_structural": 5,
-    "sensitivity": 0.783
+    "weak_tier_structural": 4,
+    "sensitivity": 0.81
    },
-   "pi3k": {
-    "n": 39,
-    "weak_tier_structural": 5,
-    "sensitivity": 0.75
-   },
-   "smad4_smad3": {
+   "cfh_c3b": {
     "n": 40,
     "weak_tier_structural": 4,
     "sensitivity": 0.8
    },
+   "hemoglobin_dimer": {
+    "n": 42,
+    "weak_tier_structural": 4,
+    "sensitivity": 0.81
+   },
+   "hemoglobin_tetramer": {
+    "n": 38,
+    "weak_tier_structural": 4,
+    "sensitivity": 0.75
+   },
+   "kras_craf": {
+    "n": 40,
+    "weak_tier_structural": 2,
+    "sensitivity": 0.895
+   },
+   "mlh1_pms2": {
+    "n": 37,
+    "weak_tier_structural": 3,
+    "sensitivity": 0.824
+   },
+   "msh2_msh6": {
+    "n": 39,
+    "weak_tier_structural": 4,
+    "sensitivity": 0.81
+   },
+   "pi3k": {
+    "n": 38,
+    "weak_tier_structural": 4,
+    "sensitivity": 0.789
+   },
+   "smad4_smad3": {
+    "n": 39,
+    "weak_tier_structural": 3,
+    "sensitivity": 0.833
+   },
    "troponin_ic": {
     "n": 42,
     "weak_tier_structural": 4,
-    "sensitivity": 0.818
+    "sensitivity": 0.81
    },
    "vhl_elonginc": {
-    "n": 42,
-    "weak_tier_structural": 5,
-    "sensitivity": 0.773
+    "n": 41,
+    "weak_tier_structural": 4,
+    "sensitivity": 0.8
    },
    "vwf_gpiba": {
-    "n": 42,
-    "weak_tier_structural": 5,
-    "sensitivity": 0.773
+    "n": 41,
+    "weak_tier_structural": 4,
+    "sensitivity": 0.8
    }
   },
   "note": "Row removal cannot CREATE a weak-tier structural variant when the full-cohort cell is already 0. Valid as a check on the tier GRADIENT (refit), not on the screen's perfect recall."
@@ -203,73 +203,68 @@
  "specificity_gain": {
   "by_threshold": {
    "t10": {
-    "specificity_energy_only": 0.524,
-    "specificity_convergent": 0.714,
-    "gain": 0.19,
-    "energy_only_cell_n": 7,
-    "energy_only_systems": 5,
-    "energy_only_distinct_residues": 7,
+    "specificity_energy_only": 0.5,
+    "specificity_convergent": 0.682,
+    "gain": 0.182,
+    "energy_only_cell_n": 6,
+    "energy_only_systems": 4,
+    "energy_only_distinct_residues": 6,
     "energy_only_variants": [
      "V384D",
      "H718Y",
      "A636P",
      "G322D",
      "G12D",
-     "R145G",
      "R53H"
     ]
    },
    "t15": {
-    "specificity_energy_only": 0.667,
-    "specificity_convergent": 0.81,
-    "gain": 0.143,
-    "energy_only_cell_n": 5,
-    "energy_only_systems": 4,
-    "energy_only_distinct_residues": 5,
-    "energy_only_variants": [
-     "V384D",
-     "A636P",
-     "G322D",
-     "G12D",
-     "R145G"
-    ]
-   },
-   "t20": {
-    "specificity_energy_only": 0.81,
-    "specificity_convergent": 0.905,
-    "gain": 0.095,
+    "specificity_energy_only": 0.636,
+    "specificity_convergent": 0.773,
+    "gain": 0.136,
     "energy_only_cell_n": 4,
     "energy_only_systems": 3,
     "energy_only_distinct_residues": 4,
     "energy_only_variants": [
+     "V384D",
      "A636P",
      "G322D",
-     "G12D",
-     "R145G"
+     "G12D"
+    ]
+   },
+   "t20": {
+    "specificity_energy_only": 0.773,
+    "specificity_convergent": 0.864,
+    "gain": 0.091,
+    "energy_only_cell_n": 3,
+    "energy_only_systems": 2,
+    "energy_only_distinct_residues": 3,
+    "energy_only_variants": [
+     "A636P",
+     "G322D",
+     "G12D"
     ]
    },
    "t25": {
-    "specificity_energy_only": 0.905,
-    "specificity_convergent": 0.952,
-    "gain": 0.048,
-    "energy_only_cell_n": 2,
-    "energy_only_systems": 2,
-    "energy_only_distinct_residues": 2,
+    "specificity_energy_only": 0.864,
+    "specificity_convergent": 0.909,
+    "gain": 0.045,
+    "energy_only_cell_n": 1,
+    "energy_only_systems": 1,
+    "energy_only_distinct_residues": 1,
     "energy_only_variants": [
-     "A636P",
-     "R145G"
+     "A636P"
     ]
    },
    "tSAP": {
-    "specificity_energy_only": 0.905,
-    "specificity_convergent": 0.952,
-    "gain": 0.048,
-    "energy_only_cell_n": 2,
-    "energy_only_systems": 2,
-    "energy_only_distinct_residues": 2,
+    "specificity_energy_only": 0.864,
+    "specificity_convergent": 0.909,
+    "gain": 0.045,
+    "energy_only_cell_n": 1,
+    "energy_only_systems": 1,
+    "energy_only_distinct_residues": 1,
     "energy_only_variants": [
-     "A636P",
-     "R145G"
+     "A636P"
     ]
    }
   },
@@ -279,7 +274,7 @@
   ],
   "reference_t25_cluster_bootstrap_ci_raw_3dp": [
    0.0,
-   0.125
+   0.12
   ],
   "cluster_bootstrap_n_draws": 200000,
   "fraction_resamples_no_gain": 0.3535,
@@ -287,129 +282,129 @@
  },
  "evidence_restricted_views": {
   "all": {
-   "n": 44,
-   "structural_n": 23,
-   "silent_n": 21,
-   "sensitivity": 0.783,
+   "n": 43,
+   "structural_n": 21,
+   "silent_n": 22,
+   "sensitivity": 0.81,
    "sensitivity_ci": [
-    0.563,
-    0.925
+    0.581,
+    0.946
    ],
-   "specificity": 0.524,
+   "specificity": 0.5,
    "specificity_ci": [
-    0.298,
-    0.743
+    0.282,
+    0.718
    ],
-   "weak_tier_structural": 5,
-   "fisher_p": 0.0592,
+   "weak_tier_structural": 4,
+   "fisher_p": 0.0546,
    "quantifier": "n/a"
   },
   "any_axis_E1_E3": {
-   "n": 37,
-   "structural_n": 23,
-   "silent_n": 14,
-   "sensitivity": 0.783,
+   "n": 36,
+   "structural_n": 21,
+   "silent_n": 15,
+   "sensitivity": 0.81,
    "sensitivity_ci": [
-    0.563,
-    0.925
+    0.581,
+    0.946
    ],
-   "specificity": 0.571,
+   "specificity": 0.533,
    "specificity_ci": [
-    0.289,
-    0.823
+    0.266,
+    0.787
    ],
-   "weak_tier_structural": 5,
-   "fisher_p": 0.0395,
+   "weak_tier_structural": 4,
+   "fisher_p": 0.0707,
    "quantifier": "any"
   },
   "all_axes_E1_E3": {
-   "n": 24,
-   "structural_n": 17,
+   "n": 23,
+   "structural_n": 16,
    "silent_n": 7,
-   "sensitivity": 0.765,
+   "sensitivity": 0.812,
    "sensitivity_ci": [
-    0.501,
-    0.932
+    0.544,
+    0.96
    ],
    "specificity": 0.571,
    "specificity_ci": [
     0.184,
     0.901
    ],
-   "weak_tier_structural": 4,
-   "fisher_p": 0.167,
+   "weak_tier_structural": 3,
+   "fisher_p": 0.137,
    "quantifier": "all"
   },
   "any_axis_direct_or_coupled": {
-   "n": 37,
-   "structural_n": 23,
-   "silent_n": 14,
-   "sensitivity": 0.783,
+   "n": 35,
+   "structural_n": 20,
+   "silent_n": 15,
+   "sensitivity": 0.8,
    "sensitivity_ci": [
     0.563,
-    0.925
+    0.943
    ],
-   "specificity": 0.571,
+   "specificity": 0.533,
    "specificity_ci": [
-    0.289,
-    0.823
+    0.266,
+    0.787
    ],
-   "weak_tier_structural": 5,
-   "fisher_p": 0.0395,
+   "weak_tier_structural": 4,
+   "fisher_p": 0.0713,
    "quantifier": "any"
   },
   "all_axes_direct_or_coupled": {
-   "n": 24,
-   "structural_n": 17,
+   "n": 22,
+   "structural_n": 15,
    "silent_n": 7,
-   "sensitivity": 0.765,
+   "sensitivity": 0.8,
    "sensitivity_ci": [
-    0.501,
-    0.932
+    0.519,
+    0.957
    ],
    "specificity": 0.571,
    "specificity_ci": [
     0.184,
     0.901
    ],
-   "weak_tier_structural": 4,
-   "fisher_p": 0.167,
+   "weak_tier_structural": 3,
+   "fisher_p": 0.145,
    "quantifier": "all"
   },
   "E1_E3_only": {
-   "n": 37,
-   "structural_n": 23,
-   "silent_n": 14,
-   "sensitivity": 0.783,
+   "n": 36,
+   "structural_n": 21,
+   "silent_n": 15,
+   "sensitivity": 0.81,
    "sensitivity_ci": [
-    0.563,
-    0.925
+    0.581,
+    0.946
    ],
-   "specificity": 0.571,
+   "specificity": 0.533,
    "specificity_ci": [
-    0.289,
-    0.823
+    0.266,
+    0.787
    ],
-   "weak_tier_structural": 5,
-   "fisher_p": 0.0395,
+   "weak_tier_structural": 4,
+   "fisher_p": 0.0707,
    "quantifier": "any"
   },
   "direct_or_coupled_only": {
-   "n": 37,
-   "structural_n": 23,
-   "silent_n": 14,
-   "sensitivity": 0.783,
+   "n": 35,
+   "structural_n": 20,
+   "silent_n": 15,
+   "sensitivity": 0.8,
    "sensitivity_ci": [
     0.563,
-    0.925
+    0.943
    ],
-   "specificity": 0.571,
+   "specificity": 0.533,
    "specificity_ci": [
-    0.289,
-    0.823
+    0.266,
+    0.787
    ],
-   "weak_tier_structural": 5,
-   "fisher_p": 0.0395,
+   "weak_tier_structural": 4,
+   "fisher_p": 0.0713,
    "quantifier": "any"
   }
  },
@@ -417,17 +412,17 @@
   "context_representable_only": "not computable from shipped data; no context-representability column exists in COMAVI_evidence_ledger.csv or scored_61var_canonical.csv"
  },
  "detection_auc": {
-  "energy": 0.816,
-  "tier": 0.766,
-  "combined_zsum": 0.834,
+  "energy": 0.794,
+  "tier": 0.779,
+  "combined_zsum": 0.838,
   "delta_combined_minus_energy_ci": [
-   -0.065,
-   0.102
+   -0.036,
+   0.116
   ],
   "delta_combined_minus_tier_ci": [
-   -0.004,
-   0.159
+   -0.009,
+   0.131
   ],
-  "note": "Same-cohort, not externally validated. The tier's interface bonus is partly definitional for structural class (17/23), so the combination gain is not independent of ground truth."
+  "note": "Same-cohort, not externally validated. The tier's interface bonus is partly definitional for structural class (15/21), so the combination gain is not independent of ground truth."
  }
 }

@@ -171,13 +171,13 @@ def build():
                                thresholds=(THRESH,) * 3, tau_scales=(2.9, 2.9, 3.5))
     sweep_rows = json.loads((RO / "COMAVI_threshold_sweep.json").read_text())["rows"]
     sweep_fx = next(r for r in sweep_rows if r["threshold_tag"] == "t25")
-    assert abs(full["foldx51"]["MC_points"] / 54 - sweep_fx["whole_variant"]) < 5e-4, (
+    assert abs(full["foldx51"]["MC_points"] / 53 - sweep_fx["whole_variant"]) < 5e-4, (
         full["foldx51"]["MC_points"], sweep_fx["whole_variant"]
     )
 
     B = bp.benchmark(bench).reset_index(drop=True)
     profiles, _ = NS["load_evidence_profiles"](B)
-    assert len(B) == 54 and B.system.nunique() == 14
+    assert len(B) == 53 and B.system.nunique() == 14
 
     # ---- per-variant MC grades and per-axis SA items, mirroring evaluate_method exactly
     def fired_calls(r, fn):
@@ -253,7 +253,7 @@ def build():
     arr, n_sys = cluster_boot(sysB, lambda i: (grades["foldx51"][i].mean(), grades["mit_uniform2x"][i].mean(),
                                                grades["mit_uniform2x"][i].mean() - grades["foldx51"][i].mean()))
     out["MC_n56"] = {
-        "n": 54, "n_systems": n_sys,
+        "n": 53, "n_systems": n_sys,
         "foldx51": {"value": r6(grades["foldx51"].mean()), "points": r6(grades["foldx51"].sum()), "ci95_cluster": pct_ci(arr[:, 0])},
         "mit_uniform2x": {"value": r6(grades["mit_uniform2x"].mean()), "points": r6(grades["mit_uniform2x"].sum()),
                           "ci95_cluster": pct_ci(arr[:, 1])},
@@ -283,15 +283,15 @@ def build():
     out["SA_foldx_matched_n79"] = sa_block(sa79, 77)
     out["SA_all_raw_sign_n97"] = sa_block(sa97, 94)
 
-    # ---- 3. Non-disruptive specificity (gradeable structurally silent, n = 23 in v14.0)
+    # ---- 3. Non-disruptive specificity (gradeable structurally silent, n = 24 in v14.1)
     sil = B[B.expected_mech_class == SILENT]
-    assert len(sil) == 23
+    assert len(sil) == 24
     rej = {k: np.array([0.0 if fired_any(r, fn) else 1.0 for _, r in sil.iterrows()]) for k, fn in engines.items()}
-    spec = {"n": 23}
+    spec = {"n": 24}
     for k in engines:
         kk = int(rej[k].sum())
-        spec[k] = {"correct_rejections": kk, "value": r6(kk / 23), "ci95_exact": exact_ci(kk, 23),
-                   "silent_fpr": r6(1 - kk / 23),
+        spec[k] = {"correct_rejections": kk, "value": r6(kk / 24), "ci95_exact": exact_ci(kk, 24),
+                   "silent_fpr": r6(1 - kk / 24),
                    "false_calls": [f"{s}:{v}" for (s, v), x in zip(zip(sil.system, sil.variant), rej[k]) if x == 0]}
     spec["paired_permutation_p"] = signflip_p(rej["mit_uniform2x"] - rej["foldx51"])
     out["nondisruptive_specificity_n27"] = spec
@@ -363,13 +363,13 @@ def build():
     ben["mlh1_k618e"] = marg
     out["benign_specificity"] = ben
 
-    # ---- 5. AM37 Max|ddG| AUROC (v14.0 n=37: 27 pathogenic / 10 benign)
+    # ---- 5. AM36 Max|ddG| AUROC (v14.1 n=36: 26 pathogenic / 10 benign)
     m39 = cs39[["system", "variant", "clinical_y"]].copy()
     for k, fn in engines.items():
         m39[k] = [max([abs(x) for ax in AXES for x in fn(rows[(s, var)], ax, False)] or [0.0])
                   for s, var in zip(m39.system, m39.variant)]
     y39 = m39.clinical_y.to_numpy(int)
-    assert len(m39) == 37 and y39.sum() == 27, (len(m39), int(y39.sum()))
+    assert len(m39) == 36 and y39.sum() == 26, (len(m39), int(y39.sum()))
 
     def am_stat(i):
         if len(np.unique(y39[i])) < 2:
@@ -381,7 +381,7 @@ def build():
     assert abs(auc_fx - full["foldx51"]["AUROC_AM39_max_abs"]) < 5e-5
     assert abs(auc_u2 - full["mit_uniform2x"]["AUROC_AM39_max_abs"]) < 5e-5
     out["AM39_max_abs_ddg_auroc"] = {
-        "n": 37, "n_pathogenic": int(y39.sum()), "n_benign": int((y39 == 0).sum()), "n_systems": n_sys39,
+        "n": 36, "n_pathogenic": int(y39.sum()), "n_benign": int((y39 == 0).sum()), "n_systems": n_sys39,
         "valid_bootstrap_draws": int(len(arr)),
         "foldx51": {"value": r6(auc_fx), "ci95_cluster": pct_ci(arr[:, 0])},
         "mit_uniform2x": {"value": r6(auc_u2), "ci95_cluster": pct_ci(arr[:, 1])},
@@ -449,12 +449,12 @@ def build():
 
 SWEEP_CUTOFFS = (1.0, 1.5, 2.0, 2.5, 3.0, 3.5)
 FOLDX_PI = (2.9, 2.9, 3.5)   # Sapozhnikov et al. upper 95% PI: monomer, assembled complex, binding
-# Manuscript v14.0 (n=54, 31 D / 23 ND) values the FoldX column must reproduce.
-_FOLDX_MANUSCRIPT_MC = {1.0: 0.565, 1.5: 0.583, 2.0: 0.648, 2.5: 0.685, "pi": 0.630}
+# Manuscript v14.1 (n=53, 29 D / 24 ND) values the FoldX column must reproduce.
+_FOLDX_MANUSCRIPT_MC = {1.0: 0.566, 1.5: 0.585, 2.0: 0.651, 2.5: 0.679, "pi": 0.642}
 _FOLDX_MANUSCRIPT_TN = {1.0: 12, "pi": 21}
 _FOLDX_MANUSCRIPT_RECOVERY_N42 = {1.0: 27, 2.5: 12, "pi": 8}
-# v14.0: all 3 energy terms detect 22 of 31 disruptive variants and localize 19 of them (FoldX 5.1, 2.5 kcal/mol).
-_FOLDX_MANUSCRIPT_TP_ATTR_N29 = {2.5: ("22/31", "19/31")}
+# v14.1: all 3 energy terms detect 20 of 29 disruptive variants and localize 18 of them (FoldX 5.1, 2.5 kcal/mol).
+_FOLDX_MANUSCRIPT_TP_ATTR_N29 = {2.5: ("20/29", "18/29")}
 
 
 def threshold_sweep(NS, bench, engines, sil, cal, o2):
@@ -489,10 +489,10 @@ def threshold_sweep(NS, bench, engines, sil, cal, o2):
             tn = sum(0 if fired_any(r, fn, th) else 1 for _, r in sil.iterrows())
             hit = preds[k] >= cut
             blk[k] = {
-                "MC_n56": r6(e["MC_points"] / 54), "MC_points": r6(e["MC_points"]),
+                "MC_n56": r6(e["MC_points"] / 53), "MC_points": r6(e["MC_points"]),
                 "SA_foldx_matched": f"{e['SA_foldx_matched_axes']['energetic_k']}/{e['SA_foldx_matched_axes']['energetic_n']}",
                 "SA_all_raw_sign": f"{e['SA_all_axes']['energetic_k']}/{e['SA_all_axes']['energetic_n']}",
-                "nondisruptive_TN_n27": tn, "nondisruptive_specificity": r6(tn / 23),
+                "nondisruptive_TN_n27": tn, "nondisruptive_specificity": r6(tn / 24),
                 "benign14_false_positives": int(e["benign_14_fp"]),
                 "measured_destab_recovery_n42": int(hit.sum()),
                 "measured_destab_recovery_non1BRS": f"{int(hit[keep].sum())}/{int(keep.sum())}",
@@ -555,11 +555,11 @@ ABLATION_TERMS = (("isolated_subunit_only", "isolated-subunit stability only", (
                   ("all_3_terms", "isolated-subunit stability + assembled-complex stability + partner binding",
                    (THRESH,) * 3))
 RECOVERY_CUTOFFS = (2.0, 1.5, 1.0)
-# v14.0 (n=54: 31 D / 23 ND, 23 complex): FoldX 7 -> 22 of 31 detected (2 FP of 23); MIT 9 -> 17 of 31 detected, 16 localized (3 FP of 23).
+# v14.1 (n=53: 29 D / 24 ND, 21 complex): FoldX 7 -> 20 of 29 detected (3 FP of 24); MIT 9 -> 16 of 29 detected, 15 localized (4 FP of 24).
 _MANUSCRIPT_ABLATION = {("foldx51", "isolated_subunit_only"): (7, 5, 2, 0, 2),
-                        ("foldx51", "all_3_terms"): (22, 19, 17, 14, 2),
+                        ("foldx51", "all_3_terms"): (20, 18, 15, 13, 3),
                         ("mit_uniform2x", "isolated_subunit_only"): (9, 6, 4, 1, 3),
-                        ("mit_uniform2x", "all_3_terms"): (17, 16, 12, 11, 3)}
+                        ("mit_uniform2x", "all_3_terms"): (16, 15, 11, 10, 4)}
 
 
 def ablation_and_disagreements(NS, bench, engines, B, profiles, sil):
@@ -572,7 +572,7 @@ def ablation_and_disagreements(NS, bench, engines, B, profiles, sil):
     AXES, SILENT, ev = NS["AXES"], NS["SILENT"], NS["evaluate_method"]
     p46 = pd.read_csv(P46_CSV)
     cx = {(s_, v) for s_, v, g in zip(p46.system, p46.variant, p46.structural_ground_truth) if int(g) == 1}
-    assert len(cx) == 23
+    assert len(cx) == 21
 
     def fired(r, fn, th):
         f = {}
@@ -585,15 +585,15 @@ def ablation_and_disagreements(NS, bench, engines, B, profiles, sil):
         return f
 
     dis = [(r, exp, either) for (_, r), (exp, cls, either) in zip(B.iterrows(), profiles) if cls != SILENT]
-    assert len(dis) == 31 and len(sil) == 23
+    assert len(dis) == 29 and len(sil) == 24
 
     def implicated(exp, either):
         return {a for a, d in exp.items() if d in ("destab", "stab")} | ({"fold_complex"} if either else set())
 
     abl = collections.OrderedDict()
-    abl["definition"] = ("Disruptive variants (n = 31; 23 in multi-chain complexes) detected when any included term "
+    abl["definition"] = ("Disruptive variants (n = 29; 21 in multi-chain complexes) detected when any included term "
                          "reaches |ddG| >= 2.5 kcal/mol, and localized when a fired term is a curated disrupted term; "
-                         "false positives are non-disruptive controls (n = 23) with any included term firing.")
+                         "false positives are non-disruptive controls (n = 24) with any included term firing.")
     for key, fn in engines.items():
         blk = collections.OrderedDict(engine=ENGINE_LABELS[key])
         for tkey, tlabel, th in ABLATION_TERMS:
@@ -608,12 +608,12 @@ def ablation_and_disagreements(NS, bench, engines, B, profiles, sil):
                     cdet += hit
                     catt += loc
             fp = sum(1 for _, r in sil.iterrows() if fired(r, fn, th))
-            assert (f"{det}/31", f"{att}/31") == (e["detection"], e["attribution"]), (key, tkey, e["detection"])
+            assert (f"{det}/29", f"{att}/29") == (e["detection"], e["attribution"]), (key, tkey, e["detection"])
             assert (det, att, cdet, catt, fp) == _MANUSCRIPT_ABLATION[(key, tkey)], (key, tkey, det, att, cdet, catt, fp)
             blk[tkey] = collections.OrderedDict(
-                terms=tlabel, detected_n29=f"{det}/31", localized_n29=f"{att}/31",
-                complex_detected_n21=f"{cdet}/23", complex_localized_n21=f"{catt}/23",
-                nondisruptive_false_positives_n27=f"{fp}/23")
+                terms=tlabel, detected_n29=f"{det}/29", localized_n29=f"{att}/29",
+                complex_detected_n21=f"{cdet}/21", complex_localized_n21=f"{catt}/21",
+                nondisruptive_false_positives_n27=f"{fp}/24")
         abl[key] = blk
 
     th25 = (THRESH,) * 3
@@ -651,7 +651,7 @@ def ablation_and_disagreements(NS, bench, engines, B, profiles, sil):
             missed_engine_calls_at_recovery=rec_calls,
         ))
     n_fx = sum(x["detected_by"] == "foldx51" for x in rows)
-    assert (len(rows), n_fx) == (9, 7), (len(rows), n_fx)
+    assert (len(rows), n_fx) == (8, 6), (len(rows), n_fx)
     return abl, rows
 ADR24_JSON = REPO / "validation" / "isds_v2" / "results" / "ADR0024_evaluation_summary.json"
 # Protein-level overlap found by sequence/name screening of the training splits (no PDB-ID overlap):
@@ -674,7 +674,7 @@ def p46_frame():
         df[["system", "variant", "isds_v2"]], on=["system", "variant"], how="left")
     a24 = json.loads(ADR24_JSON.read_text())["methods"]
     y = m.structural_ground_truth.astype(int).to_numpy()
-    assert len(m) == 44 and y.sum() == 23 and m.isds_v2.notna().all()
+    assert len(m) == 43 and y.sum() == 21 and m.isds_v2.notna().all()
     assert round(roc_auc_score(y, m.isds_v2), 4) == a24["V2-Primary"]["p46"]["auroc"]
     assert round(roc_auc_score(y, m.isds_v1), 4) == a24["FoldX_ISDS_v1"]["p46"]["auroc"]
     p_full = swap_auc_p(y, m.isds_v2.to_numpy(float), m.isds_v1.to_numpy(float))

@@ -8,10 +8,10 @@ records remain in the repository but do not override this file.
 ## Canonical resource
 
 - **61 variants** across **14 protein systems**.
-- **54 variants** are gradeable for whole-variant mechanism-pattern agreement.
-- **44 interaction variants** form the structural-prioritization population:
-  **23** committed modeled structural mechanisms and
-  **21** variants curated to lack a committed disruption on the
+- **53 variants** are gradeable for whole-variant mechanism-pattern agreement.
+- **43 interaction variants** form the structural-prioritization population:
+  **21** committed modeled structural mechanisms and
+  **22** variants curated to lack a committed disruption on the
   modeled COMAVI axes.
 - ISDS-v1 is available for
   **49/61**
@@ -27,16 +27,16 @@ value is 0.49155647.
 At the 2.5 kcal/mol reproducibility reference:
 
 - weighted whole-variant mechanism-pattern agreement is
-  **37.0/54 = 0.6852**;
+  **36.0/53 = 0.6792**;
 - direction-aware agreement across the energetic axes is
-  **58/77 =
-  0.7532**;
+  **57/77 =
+  0.7403**;
 - monomer-fold agreement is
   **19/26**;
 - complex-context agreement is
-  **17/21**;
+  **17/22**;
 - binding agreement is
-  **18/24**;
+  **17/23**;
 - either assembled axis, for the expectations measured only as an amount of
   complex (co-IP, pull-down, two-hybrid) and scored jointly, is
   **4/6**.
@@ -44,17 +44,17 @@ At the 2.5 kcal/mol reproducibility reference:
 The four-output continuity aggregate, which adds the structural-context tier,
 is:
 
-- **87/121 =
-  0.7190** on the primary
-  54-variant population;
-- **87/122 =
-  0.7131** when all 61 resource rows are retained.
+- **85/120 =
+  0.7083** on the primary
+  53-variant population;
+- **85/121 =
+  0.7025** when all 61 resource rows are retained.
 
 The all-row decomposition is tier
-29/44, monomer fold
+28/43, monomer fold
 19/27, complex context
-17/21, binding
-18/24, and either assembled axis
+17/22, binding
+17/23, and either assembled axis
 4/6 (the six
 expectations measured only as an amount of complex, scored jointly). The sole extra all-row
 output is the monomer-fold output of BRCA1 R1699Q, which is retained in the
@@ -67,43 +67,43 @@ The committed stress-test analysis uses 2,000 variant-bootstrap draws and
 systems with seed 8.
 
 - mechanism-consistency variant-bootstrap 95% CI:
-  **[0.565, 0.806]**;
+  **[0.557, 0.793]**;
 - mechanism-consistency system-cluster 95% CI:
-  **[0.603, 0.78]**;
+  **[0.583, 0.788]**;
 - structural-agreement variant-bootstrap 95% CI:
-  **[0.628, 0.798]**;
+  **[0.616, 0.795]**;
 - structural-agreement system-cluster 95% CI:
-  **[0.638, 0.79]**;
+  **[0.638, 0.78]**;
 - structural-agreement leave-one-system-out range:
-  **0.7000-0.7328**;
+  **0.6881-0.7217**;
 - structural-agreement permutation null:
-  observed **0.7190** versus
-  **0.5325 ±
-  0.0466**,
-  **p = 0.0005**;
+  observed **0.7083** versus
+  **0.5350 ±
+  0.0465**,
+  **p = 0.0010**;
 - replicate-noise structural agreement:
-  **0.7164 ±
-  0.0041**.
+  **0.7057 ±
+  0.0042**.
 
 The complete summary and raw seeded draws are stored under
 `reference_outputs/stress_tests/`.
 
 ## ISDS-v1 structural-disruption prioritization
 
-On the 44-variant prioritization population:
+On the 43-variant prioritization population:
 
 - ISDS-v1 ROC AUC:
-  **0.8406**;
+  **0.8377**;
 - ISDS-v1 average precision:
-  **0.8074**;
+  **0.7890**;
 - Top 10:
   **9**
   structural-mechanism variants;
 - Top 20:
-  **18/23**
+  **17/21**
   recovered;
 - Top 25:
-  **18/23**
+  **17/21**
   recovered.
 
 These are internal, system-aware benchmark results. ISDS-v1 is a unitless

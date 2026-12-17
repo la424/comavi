@@ -23,7 +23,6 @@ kras_craf,G12D,pathogenic_gof,1,0.9984,0.38706235,0.44079138,0.33333333,complex_
 kras_craf,G12V,pathogenic_gof,1,0.9949,0.23078619,0.12823904,0.33333333,monomer
 kras_craf,Q61H,pathogenic_gof,1,0.9977,0.09772507,0.19545013,0.0,monomer
 hemoglobin_dimer,E6V,pathogenic,1,0.2229,0.27524025,0.21714718,0.33333333,complex_context
-troponin_ic,R145G,pathogenic,1,0.971,0.44662964,0.55992595,0.33333333,complex_context
 troponin_ic,P82S,benign,0,0.127,0.09236457,0.18472913,0.0,monomer
 cam_cav12,D96V,pathogenic,1,0.984,0.5053969,0.34412713,0.66666667,binding
 cam_cav12,N98S,pathogenic,1,0.2092,0.04200884,0.08401769,0.0,complex_context

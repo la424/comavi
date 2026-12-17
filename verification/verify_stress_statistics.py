@@ -142,23 +142,20 @@ require(
 )
 
 require(
-    int(population["mechanism_graded_variants"]) == 54,
-    "mechanism population differs from 54",
+    int(population["mechanism_graded_variants"]) == 53,
+    "mechanism population differs from 53",
 )
 
 require(
     list(population["primary_structural_agreement"])
-    # v11 evidence resolution: 86/123 -> 89/125, the six complex-amount
-    # expectations scored jointly on either assembled axis
-    # (docs/audit/COMAVI_v11_evidence_resolution_agreement.csv).
-    == [87, 121],
-    "primary structural-agreement count differs from 87/121",
+    == [85, 120],
+    "primary structural-agreement count differs from 85/120",
 )
 
 require(
     list(population["all_row_structural_agreement"])
-    == [87, 122],
-    "all-row structural-agreement count differs from 87/122",
+    == [85, 121],
+    "all-row structural-agreement count differs from 85/121",
 )
 
 require(
@@ -169,21 +166,17 @@ require(
 require(
     close(
         observed["mechanism_consistency"],
-        # v11: 37.0 -> 34.0, the six partial -> inconsistent grade changes at
-        # t=2.5 in docs/audit/COMAVI_v11_rubric_regrade.csv (Table 3 grader);
-        # then 34.0 -> 37.0 under evidence resolution: V11G, L749P and D351H
-        # 0 -> 1 at t=2.5 (docs/audit/COMAVI_v11_evidence_resolution.csv).
-        37.0 / 54,
+        36.0 / 53,
     ),
-    "mechanism-consistency point estimate differs from 37.0/54",
+    "mechanism-consistency point estimate differs from 36.0/53",
 )
 
 require(
     close(
         observed["structural_agreement"],
-        87 / 121,
+        85 / 120,
     ),
-    "structural-agreement point estimate differs from 87/121",
+    "structural-agreement point estimate differs from 85/120",
 )
 
 
@@ -290,26 +283,26 @@ require(
 )
 
 require(
-    archive_mc_n == 54,
-    f"draw archive mechanism n is {archive_mc_n}, not 54",
+    archive_mc_n == 53,
+    f"draw archive mechanism n is {archive_mc_n}, not 53",
 )
 
 require(
-    (archive_sa_n, archive_sa_d) == (87, 121),
+    (archive_sa_n, archive_sa_d) == (85, 120),
     (
         "draw archive structural agreement is "
-        f"{archive_sa_n}/{archive_sa_d}, not 87/121"
+        f"{archive_sa_n}/{archive_sa_d}, not 85/120"
     ),
 )
 
 require(
-    close(archive_mc, 37.0 / 54),
-    "draw archive mechanism point estimate differs from 37.0/54",
+    close(archive_mc, 36.0 / 53),
+    "draw archive mechanism point estimate differs from 36.0/53",
 )
 
 require(
-    close(archive_sa, 87 / 121),
-    "draw archive structural point estimate differs from 87/121",
+    close(archive_sa, 85 / 120),
+    "draw archive structural point estimate differs from 85/120",
 )
 
 require(
@@ -484,14 +477,14 @@ for name, (
 # ---------------------------------------------------------------------
 
 require(
-    ledger.get("SA_total") == [87, 122],
+    ledger.get("SA_total") == [85, 121],
     f"ledger SA_total is {ledger.get('SA_total')!r}",
 )
 
 require(
     close(
         ledger.get("SA"),
-        87 / 122,
+        85 / 121,
         tolerance=5e-5,
     ),
     f"ledger scalar SA is {ledger.get('SA')!r}",
@@ -505,14 +498,14 @@ require(
 
 require(
     ledger.get("SA_by_axis", {}).get("fold", [])[:3]
-    == [17, 21, 0.8095],
-    "ledger complex-context record differs from 17/21",
+    == [17, 22, 0.7727],
+    "ledger complex-context record differs from 17/22",
 )
 
 require(
     ledger.get("SA_by_axis", {}).get("binding", [])[:3]
-    == [18, 24, 0.75],
-    "ledger binding record differs from 18/24",
+    == [17, 23, 0.7391],
+    "ledger binding record differs from 17/23",
 )
 
 require(
@@ -523,8 +516,8 @@ require(
 
 require(
     ledger.get("SA_by_axis", {}).get("tier", [])[:3]
-    == [29, 44, 0.6591],
-    "ledger tier record differs from 29/44",
+    == [28, 43, 0.6512],
+    "ledger tier record differs from 28/43",
 )
 
 expected_cluster_sa = list(

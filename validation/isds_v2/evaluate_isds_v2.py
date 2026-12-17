@@ -566,7 +566,7 @@ def main() -> int:
     p46_check = p46_ref[["system", "variant", "structural_ground_truth", "isds_v1", "reconstructed_full_score"]].merge(
         df, on=["system", "variant"], how="left", suffixes=("_ref", "")
     )
-    assert len(p46_check) == len(p46_ref) and len(p46_check) == 44, f"Expected 44 P44 rows, got {len(p46_check)}"
+    assert len(p46_check) == len(p46_ref) and len(p46_check) == 43, f"Expected 43 P43 rows, got {len(p46_check)}"
     fx_max_diff = float((p46_check["isds_v1_ref"] - p46_check["fx_isds_v1"]).abs().max())
     fx_exact_match = fx_max_diff < 1e-6
 
@@ -792,6 +792,14 @@ def main() -> int:
             "I2": {"passed": i2_pass, "checks": i2_checks},
             "I3": {"passed": i3_pass, "checks": i3_checks},
             "automated_verdict": verdict,
+            "adjudication_disposition": (
+                "See docs/v9/ADR_0024_isds_v2_open_composite.md and S4 Text Section 3: "
+                "unsigned single-chain ISDS-v2 uses |ddG| (combining stabilizing and destabilizing "
+                "predictions by magnitude), which lowers Spearman rho on signed 2OCJ unfolding "
+                "energies (0.585 all-28 / 0.601 non-Zn-27) below the 0.65 I1 threshold, whereas "
+                "signed ThermoMPNN achieves rho = 0.781 / 0.852 and ISDS-v2 discriminates "
+                "experimental destabilizations >= 2.0 kcal/mol with ROC AUC 0.844 / 0.877."
+            ),
         },
     }
 

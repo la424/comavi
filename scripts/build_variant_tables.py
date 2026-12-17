@@ -439,7 +439,7 @@ def main():
     # measurements (SPR, ITC, DSC), and a competition-assay relative affinity
     # is a different assay class. The derived magnitudes (0.93 and 1.18
     # kcal/mol) are carried in the evidence basis instead.
-    KD_ONLY = {"I62V", "R53H", "R78G", "A1381T", "R1334Q", "G12D", "G12V", "R145G"}
+    KD_ONLY = {"I62V", "R53H", "R78G", "A1381T", "R1334Q", "G12D", "G12V"}
     e1 = variants["Evidence class"].astype(str).str.contains("E1")
     missing = set(variants.loc[e1 & blank("Measured DDG (kcal/mol)"), "Variant"])
     assert missing == KD_ONLY, (

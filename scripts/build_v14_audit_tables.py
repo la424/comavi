@@ -32,7 +32,8 @@ SNAPSHOTS = [
     ("pre_v79_20260918", RO / "COMAVI_evidence_ledger.pre_v79_20260918T150329.csv"),
     ("pre_v80_20261005", RO / "COMAVI_evidence_ledger.pre_v80_20261005T141014.csv"),
     ("pre_v14_v13_3", RO / "COMAVI_evidence_ledger_pre_v14_20261216.csv"),
-    ("v14_0_current", RO / "COMAVI_evidence_ledger.csv"),
+    ("v1_1_1_pre_v112", RO / "COMAVI_evidence_ledger_pre_v112_20261216.csv"),
+    ("v1_1_2_current", RO / "COMAVI_evidence_ledger.csv"),
 ]
 
 
@@ -198,7 +199,7 @@ def build_p2_either_axis(canon: pd.DataFrame, partners: list[str]) -> None:
             "delta_sa_allrow": round(on[tag]["sa_all_frac"] - off[tag]["sa_all_frac"], 4),
         })
     p2_df = pd.DataFrame(rows)
-    out_p2 = RO / "either_axis_sensitivity_n54.csv"
+    out_p2 = RO / "either_axis_sensitivity_n53.csv"
     p2_df.to_csv(out_p2, index=False)
     print(f"\nwrote {out_p2.relative_to(REPO)}")
     print(p2_df.to_string(index=False))

@@ -1,8 +1,8 @@
 {
   "analysis": "evidence-restricted views of the mechanism-pattern score at 2.5 kcal/mol",
   "files": {
-    "canonical_sha256": "1499dc9beef59b8b5285497e6749e9fca3731890e5a40f0cee0945a7f1449295",
-    "ledger_sha256": "923efff20aa3bf6b2c3a8ba07d9c8b441fe251b4198889dff31119c69cbc84c3"
+    "canonical_sha256": "496a5c6054bfae95b21784bfb2ce43e137b75c9457eb2ac5771760e16beb83a6",
+    "ledger_sha256": "dcdf644b99d02ae85c68c58facb376e0a8dbc6eaf0e2a7283916bee76939f281"
   },
   "constant_labels_graded": 31,
   "draws": 2000,
@@ -10,63 +10,63 @@
   "resampling_unit": "system",
   "views": {
     "full_benchmark": {
-      "n": 54,
-      "non_disruptive": 23,
-      "mechanisms": 31,
+      "n": 53,
+      "non_disruptive": 24,
+      "mechanisms": 29,
       "systems": 14,
-      "comavi_score": 0.6852,
+      "comavi_score": 0.6792,
       "comavi_score_ci95": [
-        0.6029,
-        0.7797
+        0.5833,
+        0.7885
       ],
-      "strongest_constant": 0.4815,
+      "strongest_constant": 0.4623,
       "strongest_constant_labels": [
         "Both fold + PPI destabilization"
       ],
-      "margin": 0.2037,
+      "margin": 0.217,
       "margin_ci95": [
-        0.013,
-        0.2843
+        0.0,
+        0.2857
       ],
-      "margin_p_at_or_below_zero": 0.019,
-      "comavi_balanced": 0.7146,
+      "margin_p_at_or_below_zero": 0.032,
+      "comavi_balanced": 0.6961,
       "comavi_balanced_ci95": [
-        0.6075,
-        0.8095
+        0.5704,
+        0.8106
       ],
       "best_constant_balanced": 0.5,
-      "arm_mechanism": 0.5161,
-      "arm_non_disruptive": 0.913,
+      "arm_mechanism": 0.5172,
+      "arm_non_disruptive": 0.875,
       "removed": []
     },
     "without_population_only_negatives": {
-      "n": 51,
-      "non_disruptive": 20,
-      "mechanisms": 31,
-      "systems": 14,
-      "comavi_score": 0.6667,
+      "n": 50,
+      "non_disruptive": 21,
+      "mechanisms": 29,
+      "systems": 13,
+      "comavi_score": 0.66,
       "comavi_score_ci95": [
-        0.5625,
-        0.7738
+        0.5435,
+        0.7857
       ],
-      "strongest_constant": 0.5098,
+      "strongest_constant": 0.49,
       "strongest_constant_labels": [
         "Both fold + PPI destabilization"
       ],
-      "margin": 0.1569,
+      "margin": 0.17,
       "margin_ci95": [
-        -0.0429,
-        0.2736
+        -0.0341,
+        0.2838
       ],
-      "margin_p_at_or_below_zero": 0.0765,
-      "comavi_balanced": 0.7081,
+      "margin_p_at_or_below_zero": 0.07,
+      "comavi_balanced": 0.6872,
       "comavi_balanced_ci95": [
-        0.5917,
-        0.8095
+        0.5444,
+        0.8063
       ],
       "best_constant_balanced": 0.5,
-      "arm_mechanism": 0.5161,
-      "arm_non_disruptive": 0.9,
+      "arm_mechanism": 0.5172,
+      "arm_non_disruptive": 0.8571,
       "removed": [
         "PIK3R1 M326I",
         "PMS2 G857A",
@@ -74,33 +74,33 @@
       ]
     },
     "without_whole_variant_negatives": {
-      "n": 50,
-      "non_disruptive": 19,
-      "mechanisms": 31,
+      "n": 49,
+      "non_disruptive": 20,
+      "mechanisms": 29,
       "systems": 13,
-      "comavi_score": 0.66,
+      "comavi_score": 0.6531,
       "comavi_score_ci95": [
-        0.5761,
-        0.75
+        0.5566,
+        0.7625
       ],
-      "strongest_constant": 0.52,
+      "strongest_constant": 0.5,
       "strongest_constant_labels": [
         "Both fold + PPI destabilization"
       ],
-      "margin": 0.14,
+      "margin": 0.1531,
       "margin_ci95": [
-        -0.0246,
-        0.26
+        -0.0263,
+        0.2683
       ],
-      "margin_p_at_or_below_zero": 0.0665,
-      "comavi_balanced": 0.7054,
+      "margin_p_at_or_below_zero": 0.064,
+      "comavi_balanced": 0.6836,
       "comavi_balanced_ci95": [
-        0.5951,
-        0.8065
+        0.5519,
+        0.8056
       ],
       "best_constant_balanced": 0.5,
-      "arm_mechanism": 0.5161,
-      "arm_non_disruptive": 0.8947,
+      "arm_mechanism": 0.5172,
+      "arm_non_disruptive": 0.85,
       "removed": [
         "CALM1 D96V",
         "CALM1 N98S",
@@ -109,33 +109,33 @@
       ]
     },
     "without_weak_evidence_negatives": {
-      "n": 47,
-      "non_disruptive": 16,
-      "mechanisms": 31,
-      "systems": 13,
-      "comavi_score": 0.6383,
+      "n": 46,
+      "non_disruptive": 17,
+      "mechanisms": 29,
+      "systems": 12,
+      "comavi_score": 0.6304,
       "comavi_score_ci95": [
-        0.5294,
-        0.7439
+        0.5,
+        0.75
       ],
-      "strongest_constant": 0.5532,
+      "strongest_constant": 0.5326,
       "strongest_constant_labels": [
         "Both fold + PPI destabilization"
       ],
-      "margin": 0.0851,
+      "margin": 0.0978,
       "margin_ci95": [
-        -0.0932,
-        0.2442
+        -0.0834,
+        0.25
       ],
-      "margin_p_at_or_below_zero": 0.2255,
-      "comavi_balanced": 0.6956,
+      "margin_p_at_or_below_zero": 0.204,
+      "comavi_balanced": 0.6704,
       "comavi_balanced_ci95": [
-        0.5757,
-        0.8065
+        0.519,
+        0.8108
       ],
       "best_constant_balanced": 0.5,
-      "arm_mechanism": 0.5161,
-      "arm_non_disruptive": 0.875,
+      "arm_mechanism": 0.5172,
+      "arm_non_disruptive": 0.8235,
       "removed": [
         "PIK3R1 M326I",
         "PMS2 G857A",
@@ -147,32 +147,32 @@
       ]
     },
     "every_expectation_E1_E3": {
-      "n": 34,
+      "n": 33,
       "non_disruptive": 9,
-      "mechanisms": 25,
-      "systems": 10,
-      "comavi_score": 0.6176,
+      "mechanisms": 24,
+      "systems": 9,
+      "comavi_score": 0.6364,
       "comavi_score_ci95": [
-        0.4772,
-        0.7188
+        0.5,
+        0.7414
       ],
-      "strongest_constant": 0.6765,
+      "strongest_constant": 0.6667,
       "strongest_constant_labels": [
         "Both fold + PPI destabilization"
       ],
-      "margin": -0.0588,
+      "margin": -0.0303,
       "margin_ci95": [
-        -0.26,
-        0.14
+        -0.2167,
+        0.1667
       ],
-      "margin_p_at_or_below_zero": 0.762,
-      "comavi_balanced": 0.6689,
+      "margin_p_at_or_below_zero": 0.67,
+      "comavi_balanced": 0.6806,
       "comavi_balanced_ci95": [
-        0.5105,
-        0.8235
+        0.5364,
+        0.837
       ],
       "best_constant_balanced": 0.5,
-      "arm_mechanism": 0.56,
+      "arm_mechanism": 0.5833,
       "arm_non_disruptive": 0.7778,
       "removed": [
         "BRCA1 K45R",
@@ -198,32 +198,32 @@
       ]
     },
     "every_expectation_E1_E2": {
-      "n": 23,
+      "n": 22,
       "non_disruptive": 2,
-      "mechanisms": 21,
-      "systems": 7,
-      "comavi_score": 0.5435,
+      "mechanisms": 20,
+      "systems": 6,
+      "comavi_score": 0.5682,
       "comavi_score_ci95": [
-        0.1667,
-        0.6848
+        0.2143,
+        0.6905
       ],
-      "strongest_constant": 0.8478,
+      "strongest_constant": 0.8409,
       "strongest_constant_labels": [
         "Both fold + PPI destabilization"
       ],
-      "margin": -0.3043,
+      "margin": -0.2727,
       "margin_ci95": [
-        -0.7778,
-        -0.1515
+        -0.6925,
+        -0.1316
       ],
       "margin_p_at_or_below_zero": 1.0,
-      "comavi_balanced": 0.75,
+      "comavi_balanced": 0.7625,
       "comavi_balanced_ci95": [
-        0.1667,
-        0.8182
+        0.2143,
+        0.8229
       ],
       "best_constant_balanced": 0.5,
-      "arm_mechanism": 0.5,
+      "arm_mechanism": 0.525,
       "arm_non_disruptive": 1.0,
       "removed": [
         "BRCA1 C61G",
@@ -265,109 +265,109 @@
       "variants": 5,
       "non_disruptive": 0,
       "contribution_vs_strongest_constant": -1.5,
-      "margin_without_system": 0.2143,
+      "margin_without_system": 0.1771,
       "strongest_constant_without_system": "Interface variant (DDG neutral)"
     },
     "kras_craf": {
       "variants": 3,
       "non_disruptive": 1,
       "contribution_vs_strongest_constant": -1.0,
-      "margin_without_system": 0.2353,
-      "strongest_constant_without_system": "Both fold + PPI destabilization"
+      "margin_without_system": 0.24,
+      "strongest_constant_without_system": "Interface variant (DDG neutral)"
     },
     "brca1_brct": {
       "variants": 10,
       "non_disruptive": 2,
       "contribution_vs_strongest_constant": -1.0,
-      "margin_without_system": 0.2045,
+      "margin_without_system": 0.1628,
       "strongest_constant_without_system": "Interface variant (DDG neutral)"
     },
     "mlh1_pms2": {
       "variants": 6,
       "non_disruptive": 2,
       "contribution_vs_strongest_constant": 0.0,
-      "margin_without_system": 0.2292,
-      "strongest_constant_without_system": "Both fold + PPI destabilization"
+      "margin_without_system": 0.234,
+      "strongest_constant_without_system": "Interface variant (DDG neutral)"
     },
-    "troponin_ic": {
-      "variants": 2,
-      "non_disruptive": 1,
-      "contribution_vs_strongest_constant": 0.0,
-      "margin_without_system": 0.2115,
+    "pi3k": {
+      "variants": 5,
+      "non_disruptive": 3,
+      "contribution_vs_strongest_constant": 1.0,
+      "margin_without_system": 0.2188,
       "strongest_constant_without_system": "Both fold + PPI destabilization"
     },
     "vhl_elonginc": {
       "variants": 2,
       "non_disruptive": 1,
       "contribution_vs_strongest_constant": 1.0,
-      "margin_without_system": 0.1923,
+      "margin_without_system": 0.2059,
       "strongest_constant_without_system": "Both fold + PPI destabilization"
     },
     "hemoglobin_dimer": {
       "variants": 1,
       "non_disruptive": 1,
       "contribution_vs_strongest_constant": 1.0,
-      "margin_without_system": 0.1887,
+      "margin_without_system": 0.2019,
+      "strongest_constant_without_system": "Both fold + PPI destabilization"
+    },
+    "troponin_ic": {
+      "variants": 1,
+      "non_disruptive": 1,
+      "contribution_vs_strongest_constant": 1.0,
+      "margin_without_system": 0.2019,
       "strongest_constant_without_system": "Both fold + PPI destabilization"
     },
     "smad4_smad3": {
       "variants": 4,
       "non_disruptive": 1,
       "contribution_vs_strongest_constant": 1.0,
-      "margin_without_system": 0.2,
-      "strongest_constant_without_system": "Both fold + PPI destabilization"
+      "margin_without_system": 0.2041,
+      "strongest_constant_without_system": "Interface variant (DDG neutral)"
     },
     "vwf_gpiba": {
       "variants": 2,
       "non_disruptive": 1,
       "contribution_vs_strongest_constant": 1.0,
-      "margin_without_system": 0.1923,
-      "strongest_constant_without_system": "Both fold + PPI destabilization"
-    },
-    "pi3k": {
-      "variants": 5,
-      "non_disruptive": 2,
-      "contribution_vs_strongest_constant": 1.5,
-      "margin_without_system": 0.1939,
+      "margin_without_system": 0.2059,
       "strongest_constant_without_system": "Both fold + PPI destabilization"
     },
     "brca1_bard1": {
       "variants": 4,
       "non_disruptive": 2,
       "contribution_vs_strongest_constant": 2.0,
-      "margin_without_system": 0.18,
+      "margin_without_system": 0.1939,
       "strongest_constant_without_system": "Both fold + PPI destabilization"
     },
     "msh2_msh6": {
       "variants": 4,
       "non_disruptive": 4,
       "contribution_vs_strongest_constant": 2.0,
-      "margin_without_system": 0.18,
+      "margin_without_system": 0.1939,
       "strongest_constant_without_system": "Both fold + PPI destabilization"
     },
     "cfh_c3b": {
       "variants": 3,
       "non_disruptive": 2,
       "contribution_vs_strongest_constant": 2.0,
-      "margin_without_system": 0.1765,
+      "margin_without_system": 0.19,
       "strongest_constant_without_system": "Both fold + PPI destabilization"
     },
     "cam_cav12": {
       "variants": 3,
       "non_disruptive": 3,
       "contribution_vs_strongest_constant": 3.0,
-      "margin_without_system": 0.1569,
+      "margin_without_system": 0.17,
       "strongest_constant_without_system": "Both fold + PPI destabilization"
     }
   },
   "cross_check": {
     "stress_tests_system_cluster_ci95": [
-      0.6029,
-      0.7797
+      0.5833,
+      0.7885
     ],
     "full_benchmark_score_ci95": [
-      0.6029,
-      0.7797
+      0.5833,
+      0.7885
     ]
   }
 }

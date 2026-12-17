@@ -3,19 +3,19 @@
  "screening_default": 1.0,
  "axis_level": {
   "committed_axes_with_a_prediction": 93,
-  "below_screening_default": 52,
-  "below_and_committed_destabilizing": 11,
+  "below_screening_default": 51,
+  "below_and_committed_destabilizing": 10,
   "below_and_committed_neutral": 41,
-  "auc_full_range": 0.804,
-  "auc_within_band": 0.678,
+  "auc_full_range": 0.794,
+  "auc_within_band": 0.668,
   "auc_within_band_ci95": [
-   0.459,
-   0.872
+   0.424,
+   0.873
   ],
-  "p_auc_at_or_below_chance": 0.056,
-  "median_magnitude_destab": 0.616,
+  "p_auc_at_or_below_chance": 0.083,
+  "median_magnitude_destab": 0.575,
   "median_magnitude_neutral": 0.26,
-  "n_bootstrap_draws": 3984
+  "n_bootstrap_draws": 3945
  },
  "measured_level": {
   "n_comparisons": 63,

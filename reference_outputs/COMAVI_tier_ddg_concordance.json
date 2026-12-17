@@ -1,15 +1,15 @@
 {
- "n_variants": 43,
+ "n_variants": 42,
  "threshold": 2.5,
  "strata": {
   "both agree (tier 1-2 + \u0394\u0394G fires)": {
    "n": 15,
-   "structural": 14,
-   "silent": 1,
-   "precision": 0.933,
+   "structural": 13,
+   "silent": 2,
+   "precision": 0.867,
    "pathogenic": 10,
    "pathogenic_frac": 0.667,
-   "mech_consistency": 0.733
+   "mech_consistency": 0.667
   },
   "tier only (\u0394\u0394G silent)": {
    "n": 13,
@@ -21,11 +21,11 @@
    "mech_consistency": 0.692
   },
   "\u0394\u0394G only (tier 3-4)": {
-   "n": 2,
-   "structural": 1,
+   "n": 1,
+   "structural": 0,
    "silent": 1,
-   "precision": 0.5,
-   "pathogenic": 2,
+   "precision": 0.0,
+   "pathogenic": 1,
    "pathogenic_frac": 1.0,
    "mech_consistency": 0.0
   },
@@ -40,11 +40,11 @@
   }
  },
  "gate_among_ddg_firing": {
-  "strong_structural": 14,
+  "strong_structural": 13,
   "strong_total": 15,
-  "weak_structural": 1,
-  "weak_total": 2,
-  "fisher_p": 0.2279
+  "weak_structural": 0,
+  "weak_total": 1,
+  "fisher_p": 0.1875
  },
  "gate_among_ddg_silent": {
   "strong_structural": 4,
@@ -60,18 +60,18 @@
    "structural": 3
   },
   "1": {
-   "n": 15,
-   "pathogenic": 10,
-   "structural": 5
+   "n": 14,
+   "pathogenic": 9,
+   "structural": 4
   },
   "2": {
    "n": 15,
    "pathogenic": 10,
-   "structural": 14
+   "structural": 13
   }
  },
  "streams_vs_pathogenic": {
-  "spearman_rho": 0.1627,
-  "p": 0.29721
+  "spearman_rho": 0.1656,
+  "p": 0.2946
  }
 }
