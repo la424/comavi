@@ -13,7 +13,7 @@ Usage (repo root):
 Every package part except word/document.xml is copied byte for byte from S1_Text.docx, and every paragraph,
 heading, caption, table and reference reuses the exact pPr/rPr/tblPr XML of S1_Text.docx.
 
-Every number is read from a committed record in the comavi repository (main, release v1.1.2):
+Every number is read from a committed record in the comavi repository (main, release v1.1.3):
   validation/open_backend_benchmark/results/ADR0023_uniform2x_summary.json     Section 1, 2 (Tables A, B, C, D;
                                                                                ablation and disagreements)
   validation/open_backend_benchmark/results/calibration_63_open_vs_foldx.csv   Section 1 (prediction-interval bound)
@@ -101,7 +101,7 @@ PIPE = py_consts("src/comavi/multimer/pipeline.py")
 SOFTWARE_DOI = re.search(r'^doi:\s*"([^"]+)"', open(REPO + "/CITATION.cff", encoding="utf-8").read(), re.M).group(1)
 DATASET_DOI = re.search(r"\*\*Benchmark structures:\*\*.*?DOI \[(10\.5281/zenodo\.\d+)\]\(https://doi\.org/\1\)",
                         open(REPO + "/README.md", encoding="utf-8").read(), re.S).group(1)
-RELEASE_TAG = "v1.1.2"  # git tag archived under SOFTWARE_DOI (label only; not a computed value)
+RELEASE_TAG = "v1.1.3"  # git tag archived under SOFTWARE_DOI (label only; not a computed value)
 
 # Values recorded only in the signed governance documents (asserted verbatim against the source below).
 DOC_VALUES = [
@@ -894,11 +894,11 @@ def section5():
             f2(rz["K405E"]["gli3_wt_vdw_clash_holo"]), sg(rz["K405E"]["ddg_bind_holo"]), f2(rz["K405E"]["ddg_bind_holo_sd"]),
             sg(rz["K405E"]["ddg_bind_af3_apo"], 3)),
         "Records. The prespecified analysis plans, decisions and full results are in the COMAVI repository "
-        "(https://github.com/la424/comavi, main branch, release %s): ADR 0021 (protein–DNA binding; "
-        "validation/dna_axis_beta1/), ADR 0022 (zinc-binding proteins; validation/zn_pilot/), ADR 0023 "
-        "(machine-learning predictors and 2× scale; validation/open_backend_benchmark/) and ADR 0024 (ISDS-v2; "
-        "validation/isds_v2/). The governance records are docs/v8/adr/0021-dna-axis-beta1-adjudication-D2b.md and "
-        "docs/v9/ADR_0022–0024." % RELEASE_TAG,
+        "(https://github.com/la424/comavi, main branch, release %s): Architecture Decision Record (ADR) 0021 "
+        "(protein–DNA binding; validation/dna_axis_beta1/), ADR 0022 (zinc-binding proteins; validation/zn_pilot/), "
+        "ADR 0023 (machine-learning predictors and 2× scale; validation/open_backend_benchmark/) and ADR 0024 "
+        "(ISDS-v2; validation/isds_v2/). The governance records are docs/v8/adr/0021-dna-axis-beta1-adjudication-D2b.md "
+        "and docs/v9/ADR_0022–0024." % RELEASE_TAG,
     ]
     return p, tF, tD_note
 

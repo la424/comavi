@@ -821,18 +821,28 @@ def build_s3():
         "committed rows total, 94 on the 53-variant graded benchmark)."
     )))
     d_first, d_last = drift.iloc[0], drift.iloc[-1]
+
+    def _frac_f(s: str) -> float:
+        a, b = s.split("/")
+        return float(Fraction(int(a), int(b)))
+
+    sa_all_first = _frac_f(d_first["SA_allrow"])
+    sa_all_last = _frac_f(d_last["SA_allrow"])
+    mc_first_exact = float(d_first["mc_points"]) / int(d_first["mc_n"])
+    mc_last_exact = float(d_last["mc_points"]) / int(d_last["mc_n"])
     out.append(like(body_t, (
         f"Frozen-formula ground-truth drift (Table C). To verify that curation revisions did not inflate performance "
         f"toward COMAVI's predictions, all six archived evidence-ledger snapshots were re-evaluated with FoldX 5.1 "
         f"energies and the current grading formula held strictly fixed. Across the full curation history from "
-        f"pre-v7.6 ({f3(d_first['mc_t25'])}, {f1(d_first['mc_points'])}/{int(d_first['mc_n'])}; all-row agreement "
-        f"{d_first['SA_allrow']} = {f3(d_first['SA_allrow_frac'])}) through the pre-audit snapshot "
-        f"({f3(drift.iloc[3]['mc_t25'])}, {f1(drift.iloc[3]['mc_points'])}/{int(drift.iloc[3]['mc_n'])}) to the "
+        f"pre-v7.6 ({f3(mc_first_exact)}, {f1(d_first['mc_points'])}/{int(d_first['mc_n'])}; all-row agreement "
+        f"{d_first['SA_allrow']} = {f3(sa_all_first)}) through the pre-audit snapshot "
+        f"({f3(float(drift.iloc[3]['mc_points']) / int(drift.iloc[3]['mc_n']))}, "
+        f"{f1(drift.iloc[3]['mc_points'])}/{int(drift.iloc[3]['mc_n'])}) to the "
         f"current post-audit benchmark "
-        f"({f3(d_last['mc_t25'])}, {f1(d_last['mc_points'])}/{int(d_last['mc_n'])}; all-row agreement "
-        f"{d_last['SA_allrow']} = {f3(d_last['SA_allrow_frac'])}), net drift was downward "
-        f"({sg(d_last['mc_t25'] - d_first['mc_t25'], 4)} on mechanism-pattern score; "
-        f"{sg(d_last['SA_allrow_frac'] - d_first['SA_allrow_frac'], 4)} on all-row directional agreement). The same "
+        f"({f3(mc_last_exact)}, {f1(d_last['mc_points'])}/{int(d_last['mc_n'])}; all-row agreement "
+        f"{d_last['SA_allrow']} = {f3(sa_all_last)}), net drift was downward "
+        f"({sg(mc_last_exact - mc_first_exact, 4)} on mechanism-pattern score; "
+        f"{sg(sa_all_last - sa_all_first, 4)} on all-row directional agreement). The same "
         f"downward trajectory holds with the evidence-resolution rule disabled across all snapshots (0.684 to 0.623). "
         f"Note that SMAD4 I500V (allosteric stabilization of SMAD3 binding) remains unrepresented by static FoldX "
         f"energies (predicted 0.00 kcal/mol) and is retained in the denominator as a miss."
@@ -851,9 +861,9 @@ def build_s3():
             snap_names[r_.ground_truth],
             str(int(r_.n_committed_axes)),
             str(int(r_.n_token_diffs_vs_v14)),
-            f"{f3(r_.mc_t25)} ({f1(r_.mc_points)}/{int(r_.mc_n)})",
-            f"{r_.SA_graded} ({f3(r_.SA_graded_frac)})",
-            f"{r_.SA_allrow} ({f3(r_.SA_allrow_frac)})",
+            f"{f3(float(r_.mc_points) / int(r_.mc_n))} ({f1(r_.mc_points)}/{int(r_.mc_n)})",
+            f"{r_.SA_graded} ({f3(_frac_f(r_.SA_graded))})",
+            f"{r_.SA_allrow} ({f3(_frac_f(r_.SA_allrow))})",
         ]
         for r_ in drift.itertuples()
     ]

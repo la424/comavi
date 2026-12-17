@@ -580,7 +580,8 @@ def build_manuscript():
         f"which {n_am} carried a pathogenic or benign classification and were used for comparison with pathogenicity "
         f"prediction. Variants curated from published data to disrupt protein structure are shown in vermilion and "
         f"non-disruptive controls in slate. (B) True positives (TP) and false positives (FP) at a cutoff of 2.5 "
-        f"kcal/mol, grouped by curated class and colored according to which term first reached the cutoff: "
+        f"kcal/mol, grouped by curated class (where \"Interface (12)\" combines the 11 interface destabilizers and 1 "
+        f"interface stabilizer, SMAD4 I500V) and colored according to which term first reached the cutoff: "
         f"isolated-subunit stability (indigo), assembled-complex stability (vermilion), and partner binding (teal). "
         f"Among the {n_pd} disruptive variants in multi-chain complexes, {iso['structural_in_complexes']['detection_isolated_subunit']} "
         f"were detected based on the isolated subunit alone, and {iso['structural_in_complexes']['detection_all_axes']} "
@@ -1348,7 +1349,7 @@ def build_manuscript():
     add_p(body_t, (
         "Scoring and statistics for the FoldX benchmark used Python 3.11 with pandas 2.3.3, NumPy 2.4.6, SciPy "
         "1.17.1, and scikit-learn 1.9.0. All code, benchmark reference outputs, figure scripts, validation records, "
-        "and regression tests are available at https://github.com/la424/comavi (release v1.1.2, archived at Zenodo "
+        "and regression tests are available at https://github.com/la424/comavi (release v1.1.3, archived at Zenodo "
         "DOI 10.5281/zenodo.21284083; the original FoldX-only benchmark baseline is preserved at branch v7.7-finalize, "
         "commit 7f60a4e). All AlphaFold 3 benchmark and zinc-coordination input structures, together with the complete "
         "list of experimental RCSB PDB accessions and checksums, are publicly archived at Zenodo (DOI "
