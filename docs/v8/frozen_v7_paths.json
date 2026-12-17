@@ -1,7 +1,7 @@
 {
-  "baseline_ref": "2cd5cd3ed430dd3d7cac7ab766d5080c9c6994e8",
-  "baseline_commit_prefix": "2cd5cd3",
-  "baseline_label": "v14.1 / v1.1.2 (ADR 0025 Addendum) @ 2cd5cd3, cleared by the benchmark drift audit",
+  "baseline_ref": "d9b98f8d9caed85ac40ca255e5683a9b785db9df",
+  "baseline_commit_prefix": "d9b98f8",
+  "baseline_label": "v14.2 / v1.2.0 (ADR 0026) @ d9b98f8, cleared by the benchmark drift audit",
   "baseline_evidence": "validation/benchmark/v14_0_rebaseline_drift_gate.json",
   "historical_methods_baseline": {
     "ref": "e4cc57787bc38bb032e613d040358533de457b70",
@@ -11,7 +11,7 @@
     "v3_0_1_methods_ref": "v3.0.1-methods",
     "v3_0_1_methods_commit": "63c67fe33b6983d9e76b464a3ee12223dd98a9ff"
   },
-  "decision_record": "docs/v9/ADR_0025_v14_citation_and_benchmark_rebaseline.md",
+  "decision_record": "docs/v9/ADR_0026_v12_repairpdb_and_matched_wt_binding.md",
   "protected_paths": [
     "scripts/comavi_v7/",
     "scripts/run_live.py",
