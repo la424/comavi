@@ -311,7 +311,7 @@ def s2_sheets():
                    c["Citation"], nz(c["Predicted DDG, isolated subunit (kcal/mol)"]), nz(c["Predicted DDG, in complex (kcal/mol)"]),
                    nz(c["Predicted DDG, binding (kcal/mol)"]), nz(c["Measured DDG (kcal/mol)"]), c["Measured axis"], c["Structure"],
                    "n/a" if pd.isna(am) else fmt(am, 3)])
-    assert (stable_change["four"], stable_change["five"]) == (13, 15), stable_change
+    assert (stable_change["four"], stable_change["five"]) == (14, 17), stable_change
     # ---- excluded_variants
     ex = bp.excluded(CAN)
     assert len(ex) == 8
@@ -517,7 +517,7 @@ def s3_sheets():
     # ---- missed_mechanisms
     dva = J("COMAVI_detection_vs_attribution.json")
     msd = dva["missed_at_reference"]
-    assert msd["n_missed"] == len(msd["variants"]) == 9 and msd["threshold"] in (2.5, "2.5")
+    assert msd["n_missed"] == len(msd["variants"]) == 10 and msd["threshold"] in (2.5, "2.5")
     mm = []
     for d in msd["variants"]:
         meas = d.get("measured_kcal_mol")

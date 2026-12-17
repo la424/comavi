@@ -203,10 +203,10 @@ def main():
     # v11 evidence resolution: the six complex-amount expectations leave the
     # binding row (20/29 -> 19/25) and are scored jointly (4/6).
     for k, want in [("tier", (28, 43)), ("monomer", (19, 27)),
-                    ("fold", (17, 22)), ("binding", (17, 23)),
+                    ("fold", (16, 23)), ("binding", (11, 16)),
                     ("assembled_either", (4, 6))]:
         check(f"{k} axis", (axis_n[k], axis_d[k]), want)
-    check("all-rows four-output", (sum(axis_n.values()), sum(axis_d.values())), (85, 121))
+    check("all-rows four-output", (sum(axis_n.values()), sum(axis_d.values())), (78, 115))
 
     unobs = set(ac.unobservable_variants())
     graded = df[~df.variant.isin(unobs)]
@@ -215,7 +215,7 @@ def main():
         got = ac.compute_structural_agreement(r, partners, 2.5, 2.5, 2.5)
         if got:
             gn += got[0]; gd += got[1]
-    check("primary four-output (unobservable excluded)", (gn, gd), (85, 120))
+    check("primary four-output (unobservable excluded)", (gn, gd), (78, 114))
 
     gmap = {"consistent": 1.0, "partial": 0.5, "inconsistent": 0.0}
     mc = graded.mech_consistency_t25.map(lambda v: gmap.get(str(v).lower())).dropna()

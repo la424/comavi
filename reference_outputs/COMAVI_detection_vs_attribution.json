@@ -2,12 +2,12 @@
  "first_firing_axis": {
   "mechanisms": {
    "isolated_subunit": 7,
-   "assembled_stability": 11,
-   "binding_only": 2
+   "assembled_stability": 12,
+   "binding_only": 0
   },
   "non_disruptive": {
    "isolated_subunit": 2,
-   "assembled_stability": 1,
+   "assembled_stability": 2,
    "binding_only": 0
   }
  },
@@ -23,19 +23,19 @@
   "mean": 0.6792
  },
  "detection": {
-  "k": 20,
+  "k": 19,
   "n": 29,
-  "rate": 0.69
+  "rate": 0.655
  },
  "attribution": {
-  "k": 18,
+  "k": 19,
   "n": 29,
-  "rate": 0.621
+  "rate": 0.655
  },
  "correct_rejection": {
-  "k": 21,
+  "k": 20,
   "n": 24,
-  "rate": 0.875
+  "rate": 0.833
  },
  "isolated_subunit_only": {
   "detection": {
@@ -49,12 +49,11 @@
    "rate": 0.917
   },
   "detected_only_with_assembled_axes": {
-   "k": 13,
+   "k": 12,
    "variants": [
     "BRCA1 V11G",
     "BRCA1 C61G",
     "PIK3CA E542K",
-    "PIK3CA E545K",
     "MLH1 L749P",
     "MLH1 R755W",
     "VHL L158Q",
@@ -68,7 +67,7 @@
   },
   "structural_in_complexes": {
    "n": 21,
-   "detection_all_axes": 15,
+   "detection_all_axes": 14,
    "detection_isolated_subunit": 2
   }
  },
@@ -83,11 +82,11 @@
    "fires_only_assembled_axes": 2,
    "first_firing_axis": {
     "isolated_subunit": 5,
-    "assembled_stability": 1,
-    "binding_only": 1
+    "assembled_stability": 2,
+    "binding_only": 0
    },
    "detection": 7,
-   "attribution": 6,
+   "attribution": 7,
    "committed_axis_accounting": {
     "isolated_subunit": {
      "n": 11,
@@ -95,7 +94,7 @@
     },
     "complex_fold": {
      "n": 2,
-     "fires": 1
+     "fires": 2
     }
    }
   },
@@ -127,23 +126,23 @@
   },
   "ppi_destab_mechanism": {
    "n": 11,
-   "mean_grade": 0.4545,
-   "consistent": 4,
+   "mean_grade": 0.5455,
+   "consistent": 5,
    "partial": 2,
-   "inconsistent": 5,
+   "inconsistent": 4,
    "fires_isolated_axis": 2,
-   "fires_only_assembled_axes": 6,
+   "fires_only_assembled_axes": 5,
    "first_firing_axis": {
     "isolated_subunit": 2,
     "assembled_stability": 5,
-    "binding_only": 1
+    "binding_only": 0
    },
-   "detection": 8,
+   "detection": 7,
    "attribution": 7,
    "committed_axis_accounting": {
     "binding": {
      "n": 11,
-     "fires": 4
+     "fires": 5
     }
    }
   },
@@ -171,23 +170,23 @@
   },
   "structurally_silent": {
    "n": 24,
-   "mean_grade": 0.875,
-   "consistent": 21,
+   "mean_grade": 0.8333,
+   "consistent": 20,
    "partial": 0,
-   "inconsistent": 3,
+   "inconsistent": 4,
    "fires_isolated_axis": 2,
-   "fires_only_assembled_axes": 1,
+   "fires_only_assembled_axes": 2,
    "first_firing_axis": {
     "isolated_subunit": 2,
-    "assembled_stability": 1,
+    "assembled_stability": 2,
     "binding_only": 0
    },
-   "correct_rejection": 21
+   "correct_rejection": 20
   }
  },
  "interface_class_diagnosis": {
   "n": 11,
-  "binding_axis_fires": 4,
+  "binding_axis_fires": 5,
   "complex_fold_axis_fires": 7,
   "note": "For variants curated as pure interface destabilizers the complex-context fold axis fires more often than the binding axis, so the disruption is detected but attributed to the wrong axis. This is the separation the pipeline exists to make and it is where the benchmark is weakest.",
   "large_monomer_effect": [
@@ -214,8 +213,8 @@
    "axes_removed": [
     "fold"
    ],
-   "detection": 15,
-   "attribution": 9,
+   "detection": 16,
+   "attribution": 10,
    "n_structural": 29,
    "false_calls": 3,
    "n_silent": 24
@@ -224,18 +223,18 @@
    "axes_removed": [
     "binding"
    ],
-   "detection": 18,
-   "attribution": 15,
+   "detection": 19,
+   "attribution": 16,
    "n_structural": 29,
-   "false_calls": 3,
+   "false_calls": 4,
    "n_silent": 24
   },
   "all_three": {
    "axes_removed": [],
-   "detection": 20,
-   "attribution": 18,
+   "detection": 19,
+   "attribution": 19,
    "n_structural": 29,
-   "false_calls": 3,
+   "false_calls": 4,
    "n_silent": 24
   },
   "detected_only_through_assembled_stability": [
@@ -256,18 +255,6 @@
     "gene": "HBB",
     "variant": "W37Y",
     "expected_class": "mixed_structural"
-   },
-   {
-    "system": "mlh1_pms2",
-    "gene": "MLH1",
-    "variant": "L749P",
-    "expected_class": "ppi_destab_mechanism"
-   },
-   {
-    "system": "pi3k",
-    "gene": "PIK3CA",
-    "variant": "E542K",
-    "expected_class": "ppi_destab_mechanism"
    }
   ]
  },
@@ -277,36 +264,36 @@
   "unit": "system",
   "n_systems": 14,
   "detection_gain": {
-   "point": 0.4483,
+   "point": 0.4138,
    "ci95": [
-    0.1764,
-    0.8236
+    0.1613,
+    0.7619
    ],
    "p_at_or_below_zero": 0.0,
    "draws_used": 2000
   },
   "net_gain": {
-   "point": 0.4066,
+   "point": 0.3305,
    "ci95": [
-    0.1471,
-    0.7727
+    0.0587,
+    0.7091
    ],
-   "p_at_or_below_zero": 0.0,
+   "p_at_or_below_zero": 0.0075,
    "draws_used": 2000
   },
   "localization_gap": {
-   "point": 0.069,
+   "point": 0.0,
    "ci95": [
     0.0,
-    0.1875
+    0.0
    ],
-   "p_at_or_below_zero": 0.136,
+   "p_at_or_below_zero": 1.0,
    "draws_used": 2000
   }
  },
  "missed_at_reference": {
   "threshold": 2.5,
-  "n_missed": 9,
+  "n_missed": 10,
   "n_with_measured_energy": 6,
   "n_measured_below_reference": 4,
   "measured_below_reference": [
@@ -317,13 +304,24 @@
   ],
   "variants": [
    {
+    "system": "pi3k",
+    "gene": "PIK3CA",
+    "variant": "E545K",
+    "expected_class": "ppi_destab_mechanism",
+    "predicted_monomer": 0.081,
+    "predicted_complex_fold": 2.316,
+    "predicted_binding": 2.208,
+    "measured_kcal_mol": null,
+    "measured_source": null
+   },
+   {
     "system": "mlh1_pms2",
     "gene": "MLH1",
     "variant": "Q542L",
     "expected_class": "ppi_destab_mechanism",
     "predicted_monomer": -0.796,
-    "predicted_complex_fold": 1.073,
-    "predicted_binding": -0.393,
+    "predicted_complex_fold": 1.239,
+    "predicted_binding": 2.035,
     "measured_kcal_mol": null,
     "measured_source": null
    },
@@ -333,8 +331,8 @@
     "variant": "H718Y",
     "expected_class": "fold_mechanism",
     "predicted_monomer": -0.83,
-    "predicted_complex_fold": -1.201,
-    "predicted_binding": -0.001,
+    "predicted_complex_fold": -0.734,
+    "predicted_binding": -0.027,
     "measured_kcal_mol": null,
     "measured_source": null
    },
@@ -345,7 +343,7 @@
     "expected_class": "ppi_destab_mechanism",
     "predicted_monomer": -0.125,
     "predicted_complex_fold": -2.286,
-    "predicted_binding": 0.057,
+    "predicted_binding": -0.015,
     "measured_kcal_mol": 0.93,
     "measured_source": "evidence ledger (binding; Hunter 2015 Mol Cancer Res 13:1325 Table 2 (doi:10.1158/1541-7786.MCR-15-0203))"
    },
@@ -356,7 +354,7 @@
     "expected_class": "ppi_destab_mechanism",
     "predicted_monomer": 0.427,
     "predicted_complex_fold": -0.248,
-    "predicted_binding": 0.058,
+    "predicted_binding": -0.014,
     "measured_kcal_mol": 1.18,
     "measured_source": "evidence ledger (binding; Hunter 2015 Mol Cancer Res 13:1325 Table 2 (doi:10.1158/1541-7786.MCR-15-0203))"
    },
@@ -367,7 +365,7 @@
     "expected_class": "mixed_structural",
     "predicted_monomer": -0.769,
     "predicted_complex_fold": -0.425,
-    "predicted_binding": -0.137,
+    "predicted_binding": -0.13,
     "measured_kcal_mol": 3.0,
     "measured_source": "assembly energetics (Binding)"
    },

@@ -148,14 +148,14 @@ require(
 
 require(
     list(population["primary_structural_agreement"])
-    == [85, 120],
-    "primary structural-agreement count differs from 85/120",
+    == [78, 114],
+    "primary structural-agreement count differs from 78/114",
 )
 
 require(
     list(population["all_row_structural_agreement"])
-    == [85, 121],
-    "all-row structural-agreement count differs from 85/121",
+    == [78, 115],
+    "all-row structural-agreement count differs from 78/115",
 )
 
 require(
@@ -174,9 +174,9 @@ require(
 require(
     close(
         observed["structural_agreement"],
-        85 / 120,
+        78 / 114,
     ),
-    "structural-agreement point estimate differs from 85/120",
+    "structural-agreement point estimate differs from 78/114",
 )
 
 
@@ -288,10 +288,10 @@ require(
 )
 
 require(
-    (archive_sa_n, archive_sa_d) == (85, 120),
+    (archive_sa_n, archive_sa_d) == (78, 114),
     (
         "draw archive structural agreement is "
-        f"{archive_sa_n}/{archive_sa_d}, not 85/120"
+        f"{archive_sa_n}/{archive_sa_d}, not 78/114"
     ),
 )
 
@@ -301,8 +301,8 @@ require(
 )
 
 require(
-    close(archive_sa, 85 / 120),
-    "draw archive structural point estimate differs from 85/120",
+    close(archive_sa, 78 / 114),
+    "draw archive structural point estimate differs from 78/114",
 )
 
 require(
@@ -477,14 +477,14 @@ for name, (
 # ---------------------------------------------------------------------
 
 require(
-    ledger.get("SA_total") == [85, 121],
+    ledger.get("SA_total") == [78, 115],
     f"ledger SA_total is {ledger.get('SA_total')!r}",
 )
 
 require(
     close(
         ledger.get("SA"),
-        85 / 121,
+        78 / 115,
         tolerance=5e-5,
     ),
     f"ledger scalar SA is {ledger.get('SA')!r}",
@@ -498,14 +498,14 @@ require(
 
 require(
     ledger.get("SA_by_axis", {}).get("fold", [])[:3]
-    == [17, 22, 0.7727],
-    "ledger complex-context record differs from 17/22",
+    == [16, 23, 0.6957],
+    "ledger complex-context record differs from 16/23",
 )
 
 require(
     ledger.get("SA_by_axis", {}).get("binding", [])[:3]
-    == [17, 23, 0.7391],
-    "ledger binding record differs from 17/23",
+    == [11, 16, 0.6875],
+    "ledger binding record differs from 11/16",
 )
 
 require(

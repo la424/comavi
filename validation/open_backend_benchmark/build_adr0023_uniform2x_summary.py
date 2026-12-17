@@ -280,8 +280,8 @@ def build():
                                                   for c in common])
         return blk
 
-    out["SA_foldx_matched_n79"] = sa_block(sa79, 77)
-    out["SA_all_raw_sign_n97"] = sa_block(sa97, 94)
+    out["SA_foldx_matched_n79"] = sa_block(sa79, len(sa79["foldx51"]))
+    out["SA_all_raw_sign_n97"] = sa_block(sa97, len(sa97["foldx51"]))
 
     # ---- 3. Non-disruptive specificity (gradeable structurally silent, n = 24 in v14.1)
     sil = B[B.expected_mech_class == SILENT]
@@ -449,12 +449,12 @@ def build():
 
 SWEEP_CUTOFFS = (1.0, 1.5, 2.0, 2.5, 3.0, 3.5)
 FOLDX_PI = (2.9, 2.9, 3.5)   # Sapozhnikov et al. upper 95% PI: monomer, assembled complex, binding
-# Manuscript v14.1 (n=53, 29 D / 24 ND) values the FoldX column must reproduce.
-_FOLDX_MANUSCRIPT_MC = {1.0: 0.566, 1.5: 0.585, 2.0: 0.651, 2.5: 0.679, "pi": 0.642}
-_FOLDX_MANUSCRIPT_TN = {1.0: 12, "pi": 21}
+# v1.2.0 repaired + matched-WT (n=53, 29 D / 24 ND) values the FoldX column must reproduce.
+_FOLDX_MANUSCRIPT_MC = {1.0: 0.585, 1.5: 0.679, 2.0: 0.708, 2.5: 0.679, "pi": 0.660}
+_FOLDX_MANUSCRIPT_TN = {1.0: 11, "pi": 21}
 _FOLDX_MANUSCRIPT_RECOVERY_N42 = {1.0: 27, 2.5: 12, "pi": 8}
-# v14.1: all 3 energy terms detect 20 of 29 disruptive variants and localize 18 of them (FoldX 5.1, 2.5 kcal/mol).
-_FOLDX_MANUSCRIPT_TP_ATTR_N29 = {2.5: ("20/29", "18/29")}
+# v1.2.0: all 3 energy terms detect 19 of 29 disruptive variants and localize all 19 (FoldX 5.1, 2.5 kcal/mol).
+_FOLDX_MANUSCRIPT_TP_ATTR_N29 = {2.5: ("19/29", "19/29")}
 
 
 def threshold_sweep(NS, bench, engines, sil, cal, o2):
@@ -555,9 +555,9 @@ ABLATION_TERMS = (("isolated_subunit_only", "isolated-subunit stability only", (
                   ("all_3_terms", "isolated-subunit stability + assembled-complex stability + partner binding",
                    (THRESH,) * 3))
 RECOVERY_CUTOFFS = (2.0, 1.5, 1.0)
-# v14.1 (n=53: 29 D / 24 ND, 21 complex): FoldX 7 -> 20 of 29 detected (3 FP of 24); MIT 9 -> 16 of 29 detected, 15 localized (4 FP of 24).
+# v1.2.0 repaired + matched-WT (n=53: 29 D / 24 ND, 21 complex): FoldX 7 -> 19 of 29 detected & 19/29 localized (4 FP of 24); MIT 9 -> 16 of 29 detected, 15 localized (4 FP of 24).
 _MANUSCRIPT_ABLATION = {("foldx51", "isolated_subunit_only"): (7, 5, 2, 0, 2),
-                        ("foldx51", "all_3_terms"): (20, 18, 15, 13, 3),
+                        ("foldx51", "all_3_terms"): (19, 19, 14, 14, 4),
                         ("mit_uniform2x", "isolated_subunit_only"): (9, 6, 4, 1, 3),
                         ("mit_uniform2x", "all_3_terms"): (16, 15, 11, 10, 4)}
 
@@ -651,7 +651,7 @@ def ablation_and_disagreements(NS, bench, engines, B, profiles, sil):
             missed_engine_calls_at_recovery=rec_calls,
         ))
     n_fx = sum(x["detected_by"] == "foldx51" for x in rows)
-    assert (len(rows), n_fx) == (8, 6), (len(rows), n_fx)
+    assert (len(rows), n_fx) == (9, 6), (len(rows), n_fx)
     return abl, rows
 ADR24_JSON = REPO / "validation" / "isds_v2" / "results" / "ADR0024_evaluation_summary.json"
 # Protein-level overlap found by sequence/name screening of the training splits (no PDB-ID overlap):

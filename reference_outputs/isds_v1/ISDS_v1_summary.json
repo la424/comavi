@@ -69,42 +69,42 @@
     ]
   },
   "observed": {
-    "isds_roc_auc": 0.8376623376623377,
-    "isds_average_precision": 0.7890179300553297,
-    "energy_roc_auc": 0.7922077922077922,
+    "isds_roc_auc": 0.829004329004329,
+    "isds_average_precision": 0.7785519487910291,
+    "energy_roc_auc": 0.7878787878787878,
     "context_roc_auc": 0.7792207792207793,
-    "isds_minus_energy_auc": 0.045454545454545414,
-    "isds_minus_context_auc": 0.058441558441558406
+    "isds_minus_energy_auc": 0.04112554112554112,
+    "isds_minus_context_auc": 0.04978354978354971
   },
   "bootstrap": {
     "draws_requested": 10000,
     "seed": 20260821,
     "isds_roc_auc_ci95": [
-      0.7083265250544662,
-      0.9460007936507936
+      0.6979390099148164,
+      0.9404768715266427
     ],
     "isds_average_precision_ci95": [
-      0.53438750155201,
-      0.9657876795083777
+      0.5165305605616405,
+      0.962250902140697
     ],
     "isds_minus_energy_auc_ci95": [
-      -0.03296930342384887,
-      0.11667397660818705
+      -0.02941176470588236,
+      0.1071428571428571
     ],
     "isds_minus_context_auc_ci95": [
-      -0.008658572330447367,
-      0.12953150161030588
+      -0.013333333333333308,
+      0.10833333333333328
     ],
-    "fraction_isds_gt_energy": 0.856,
-    "fraction_isds_gt_context": 0.9529,
+    "fraction_isds_gt_energy": 0.8555,
+    "fraction_isds_gt_context": 0.9343,
     "valid_draws": 10000
   },
   "leave_one_system_out": {
-    "roc_auc_min": 0.8078947368421052,
-    "roc_auc_max": 0.8783068783068784,
-    "roc_auc_median": 0.8337950138504155,
-    "average_precision_min": 0.730941859066859,
-    "average_precision_max": 0.917605179917687
+    "roc_auc_min": 0.7973684210526315,
+    "roc_auc_max": 0.8677248677248677,
+    "roc_auc_median": 0.8285714285714285,
+    "average_precision_min": 0.713961963961964,
+    "average_precision_max": 0.9056327121181516
   },
   "top_k": [
     {
@@ -135,9 +135,9 @@
       "score": "isds_v1",
       "k": 20,
       "k_effective": 20,
-      "structural_mechanisms_in_top_k": 17,
-      "precision_at_k": 0.85,
-      "recovery_at_k": 0.8095238095238095
+      "structural_mechanisms_in_top_k": 16,
+      "precision_at_k": 0.8,
+      "recovery_at_k": 0.7619047619047619
     },
     {
       "score": "isds_v1",
@@ -155,7 +155,7 @@
       "n_structural_mechanism": 0,
       "structural_mechanism_fraction": 0.0,
       "systems": "brca1_bard1;cam_cav12;cfh_c3b;kras_craf;pi3k;troponin_ic",
-      "variants": "R53H;Q61H;P82S;M326I;E100Q;N98S"
+      "variants": "R53H;N98S;Q61H;P82S;M326I;E100Q"
     },
     {
       "isds_band": "0.20-<0.40",
@@ -163,23 +163,23 @@
       "n_structural_mechanism": 4,
       "structural_mechanism_fraction": 0.4444444444444444,
       "systems": "brca1_bard1;hemoglobin_dimer;kras_craf;mlh1_pms2;msh2_msh6;smad4_smad3;vwf_gpiba",
-      "variants": "G12D;A1381T;V384D;H718Y;I500V;E6V;G12V;K45R;G322D"
+      "variants": "G12D;A1381T;V384D;I500V;H718Y;E6V;G12V;G322D;K45R"
     },
     {
       "isds_band": "0.40-<0.60",
-      "n_variants": 12,
-      "n_structural_mechanism": 3,
-      "structural_mechanism_fraction": 0.25,
+      "n_variants": 13,
+      "n_structural_mechanism": 4,
+      "structural_mechanism_fraction": 0.3076923076923077,
       "systems": "cam_cav12;cfh_c3b;hemoglobin_tetramer;mlh1_pms2;msh2_msh6;pi3k;smad4_smad3;vhl_elonginc",
-      "variants": "F142L;E542K;L158Q;W37Y;H1047R;I500T;D96V;N127S;A636P;Y98H;G857A;I62V"
+      "variants": "F142L;L158Q;W37Y;R755W;H1047R;E545K;I500T;N127S;A636P;Y98H;D96V;G857A;I62V"
     },
     {
       "isds_band": "0.60-<0.80",
-      "n_variants": 7,
-      "n_structural_mechanism": 6,
-      "structural_mechanism_fraction": 0.8571428571428571,
+      "n_variants": 6,
+      "n_structural_mechanism": 5,
+      "structural_mechanism_fraction": 0.8333333333333334,
       "systems": "brca1_bard1;hemoglobin_tetramer;mlh1_pms2;pi3k",
-      "variants": "V11G;R755W;L749P;Q542L;E545K;N564D;N102T"
+      "variants": "V11G;Q542L;L749P;N564D;N102T;E542K"
     },
     {
       "isds_band": "0.80-1.00",
@@ -196,27 +196,27 @@
     "brct_subset_score": "7/10 = 0.700",
     "convention": "primary (56 mechanism-gradeable variants)",
     "monomer_agreement": "19/26 = 0.731",
-    "complex_context_agreement": "17/22 = 0.773",
-    "binding_agreement": "17/23 = 0.739",
+    "complex_context_agreement": "16/23 = 0.696",
+    "binding_agreement": "11/16 = 0.688",
     "assembled_either_agreement": "4/6 = 0.667",
     "tier_agreement": "28/43 = 0.651",
-    "all_energetic_agreement": "57/77 = 0.740",
-    "historical_four_output": "85/120 = 0.708",
+    "all_energetic_agreement": "50/71 = 0.704",
+    "historical_four_output": "78/114 = 0.684",
     "all_row": {
       "convention": "all 61 benchmark rows",
       "monomer_agreement": "19/27 = 0.704",
-      "complex_context_agreement": "17/22 = 0.773",
-      "binding_agreement": "17/23 = 0.739",
+      "complex_context_agreement": "16/23 = 0.696",
+      "binding_agreement": "11/16 = 0.688",
       "assembled_either_agreement": "4/6 = 0.667",
       "tier_agreement": "28/43 = 0.651",
-      "all_energetic_agreement": "57/78 = 0.731",
-      "historical_four_output": "85/121 = 0.702"
+      "all_energetic_agreement": "50/72 = 0.694",
+      "historical_four_output": "78/115 = 0.678"
     }
   },
   "files": {
-    "canonical_input_sha256": "496a5c6054bfae95b21784bfb2ce43e137b75c9457eb2ac5771760e16beb83a6",
-    "a636p_audit_sha256": "6df27b3b455d4580c0d12856e148da093f80e1b2a5a10a05fbe605f3f14fc2e6",
-    "canonical_isds_audit_sha256": "39ab05d6cc611c9961b0b8d585b9cbefbb06d5bbafbba8b6be121f91b8615d5b",
-    "per_variant_sha256": "2a7bce6638dd46483641b63fc81835f705352ada329b17912236599228fafc11"
+    "canonical_input_sha256": "6879a6bf79b625190179ced251bef2a8e5e650ad54958519a7d1b6d84b60508c",
+    "a636p_audit_sha256": "2418e563ee10ed3f046aad8f3cfc9efeb90cca3e8b14f5747cdb8484426316e6",
+    "canonical_isds_audit_sha256": "460099ebd53c56a32261e7b56196acaf1f21e6ff42dca54a8c83f2970185205e",
+    "per_variant_sha256": "a9dd7f30ebf16310f118f6706c063ff05b47ce9b811d4da1bad58d51f0d6f232"
   }
 }

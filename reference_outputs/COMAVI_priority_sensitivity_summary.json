@@ -5,7 +5,7 @@
   "negative": 22,
   "systems": 13
  },
- "reported_roc_auc": 0.8377,
+ "reported_roc_auc": 0.829,
  "alternative_formulas": {
   "n": 9,
   "rows": [
@@ -13,78 +13,78 @@
     "alternative": "tier without interface bonus",
     "column": "sens_no_interface_tier",
     "graded_context_term": true,
-    "roc_auc": 0.7879,
-    "spearman_vs_reported": 0.942
+    "roc_auc": 0.7944,
+    "spearman_vs_reported": 0.9567
    },
    {
     "alternative": "energy weight 0.4",
     "column": "sens_energy_weight_0_4",
     "graded_context_term": true,
-    "roc_auc": 0.8333,
-    "spearman_vs_reported": 0.9959
-   },
-   {
-    "alternative": "interface-only context",
-    "column": "sens_interface_only_context",
-    "graded_context_term": false,
-    "roc_auc": 0.8377,
-    "spearman_vs_reported": 0.8176
+    "roc_auc": 0.8247,
+    "spearman_vs_reported": 0.9965
    },
    {
     "alternative": "cohort-standardized",
     "column": "historical_cohort_z_combination",
     "graded_context_term": true,
-    "roc_auc": 0.8377,
-    "spearman_vs_reported": 0.9958
+    "roc_auc": 0.8268,
+    "spearman_vs_reported": 0.9983
    },
    {
     "alternative": "exponential",
     "column": "sens_exponential",
     "graded_context_term": true,
-    "roc_auc": 0.8398,
-    "spearman_vs_reported": 0.9946
+    "roc_auc": 0.8312,
+    "spearman_vs_reported": 0.9938
+   },
+   {
+    "alternative": "interface-only context",
+    "column": "sens_interface_only_context",
+    "graded_context_term": false,
+    "roc_auc": 0.8312,
+    "spearman_vs_reported": 0.8103
    },
    {
     "alternative": "common per-axis anchor",
     "column": "sens_common_2_5",
     "graded_context_term": true,
-    "roc_auc": 0.8398,
-    "spearman_vs_reported": 0.9991
-   },
-   {
-    "alternative": "smooth normalization",
-    "column": "sens_smooth_norm",
-    "graded_context_term": true,
-    "roc_auc": 0.842,
-    "spearman_vs_reported": 0.9912
+    "roc_auc": 0.8333,
+    "spearman_vs_reported": 0.9986
    },
    {
     "alternative": "energy weight 0.6",
     "column": "sens_energy_weight_0_6",
     "graded_context_term": true,
-    "roc_auc": 0.842,
-    "spearman_vs_reported": 0.9897
+    "roc_auc": 0.8333,
+    "spearman_vs_reported": 0.9911
+   },
+   {
+    "alternative": "smooth normalization",
+    "column": "sens_smooth_norm",
+    "graded_context_term": true,
+    "roc_auc": 0.8355,
+    "spearman_vs_reported": 0.9929
    },
    {
     "alternative": "hard cap",
     "column": "sens_hard_cap",
     "graded_context_term": true,
-    "roc_auc": 0.8485,
-    "spearman_vs_reported": 0.9748
+    "roc_auc": 0.8442,
+    "spearman_vs_reported": 0.9741
    }
   ],
   "graded_context_n": 8,
   "graded_context_auc_span": [
-   0.7879,
-   0.8485
+   0.7944,
+   0.8442
   ],
-  "graded_context_min_spearman": 0.942,
+  "graded_context_min_spearman": 0.9567,
   "binary_context": {
    "alternative": "interface-only context",
    "column": "sens_interface_only_context",
    "graded_context_term": false,
-   "roc_auc": 0.8377,
-   "spearman_vs_reported": 0.8176
+   "roc_auc": 0.8312,
+   "spearman_vs_reported": 0.8103
   },
   "note": "All nine are read from the columns the pipeline writes; none is reimplemented here."
  },
@@ -93,92 +93,92 @@
   "folds": [
    {
     "dropped_system": "brca1_bard1",
-    "combined": 0.8079,
-    "isds_energy_component": 0.7579,
+    "combined": 0.7974,
+    "isds_energy_component": 0.7526,
     "isds_context_component": 0.7421,
     "combined_above_both": true
    },
    {
     "dropped_system": "cam_cav12",
-    "combined": 0.8396,
-    "isds_energy_component": 0.7744,
+    "combined": 0.8321,
+    "isds_energy_component": 0.7769,
     "isds_context_component": 0.8008,
     "combined_above_both": true
    },
    {
     "dropped_system": "cfh_c3b",
-    "combined": 0.825,
-    "isds_energy_component": 0.78,
+    "combined": 0.815,
+    "isds_energy_component": 0.7725,
     "isds_context_component": 0.765,
     "combined_above_both": true
    },
    {
     "dropped_system": "hemoglobin_dimer",
-    "combined": 0.8322,
-    "isds_energy_component": 0.7868,
+    "combined": 0.8231,
+    "isds_energy_component": 0.7823,
     "isds_context_component": 0.7732,
     "combined_above_both": true
    },
    {
     "dropped_system": "hemoglobin_tetramer",
-    "combined": 0.8097,
-    "isds_energy_component": 0.7813,
+    "combined": 0.7983,
+    "isds_energy_component": 0.7784,
     "isds_context_component": 0.7401,
     "combined_above_both": true
    },
    {
     "dropped_system": "kras_craf",
-    "combined": 0.8747,
-    "isds_energy_component": 0.8145,
+    "combined": 0.8647,
+    "isds_energy_component": 0.812,
     "isds_context_component": 0.8095,
     "combined_above_both": true
    },
    {
     "dropped_system": "mlh1_pms2",
-    "combined": 0.8412,
-    "isds_energy_component": 0.8088,
+    "combined": 0.8353,
+    "isds_energy_component": 0.7941,
     "isds_context_component": 0.7985,
     "combined_above_both": true
    },
    {
     "dropped_system": "msh2_msh6",
-    "combined": 0.8783,
-    "isds_energy_component": 0.8651,
+    "combined": 0.8677,
+    "isds_energy_component": 0.8571,
     "isds_context_component": 0.795,
     "combined_above_both": true
    },
    {
     "dropped_system": "pi3k",
-    "combined": 0.8338,
-    "isds_energy_component": 0.7922,
+    "combined": 0.831,
+    "isds_energy_component": 0.795,
     "isds_context_component": 0.7867,
     "combined_above_both": true
    },
    {
     "dropped_system": "smad4_smad3",
-    "combined": 0.8492,
-    "isds_energy_component": 0.7937,
+    "combined": 0.8386,
+    "isds_energy_component": 0.7884,
     "isds_context_component": 0.7857,
     "combined_above_both": true
    },
    {
     "dropped_system": "troponin_ic",
-    "combined": 0.8299,
-    "isds_energy_component": 0.7846,
+    "combined": 0.8209,
+    "isds_energy_component": 0.78,
     "isds_context_component": 0.7687,
     "combined_above_both": true
    },
    {
     "dropped_system": "vhl_elonginc",
-    "combined": 0.8381,
-    "isds_energy_component": 0.7905,
+    "combined": 0.8286,
+    "isds_energy_component": 0.7833,
     "isds_context_component": 0.7881,
     "combined_above_both": true
    },
    {
     "dropped_system": "vwf_gpiba",
-    "combined": 0.831,
-    "isds_energy_component": 0.7762,
+    "combined": 0.8214,
+    "isds_energy_component": 0.7714,
     "isds_context_component": 0.7762,
     "combined_above_both": true
    }

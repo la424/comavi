@@ -79,20 +79,20 @@ def main():
     check("all-row structural agreement",
           (sum(v[0] for v in t_all.values()),
            sum(v[1] for v in t_all.values())),
-          (85, 121))
+          (78, 115))
     check("primary 53-variant structural agreement",
           (sum(v[0] for v in t_primary.values()),
            sum(v[1] for v in t_primary.values())),
-          (85, 120))
+          (78, 114))
     check("interaction-only structural agreement",
           (sum(v[0] for v in t_int.values()),
            sum(v[1] for v in t_int.values())),
-          (78, 110))   # v14.1: 85/120 minus BRCT 7/10 = 78/110
+          (71, 104))   # v14.2 (v1.2.0): 78/114 minus BRCT 7/10 = 71/104
 
     expected_primary_axes = {
         "monomer": (19, 26),
-        "fold": (17, 22),
-        "binding": (17, 23),
+        "fold": (16, 23),
+        "binding": (11, 16),
         "assembled_either": (4, 6),
         "tier": (28, 43),
     }

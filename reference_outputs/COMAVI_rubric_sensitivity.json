@@ -2,7 +2,7 @@
   "analysis": "sensitivity of the mechanism-pattern score to half credit for calls that assert an energy change only on axes the literature never tested",
   "status": "sensitivity analysis only; the primary grading is Table 3 with evidence resolution",
   "files": {
-    "canonical_sha256": "496a5c6054bfae95b21784bfb2ce43e137b75c9457eb2ac5771760e16beb83a6",
+    "canonical_sha256": "6879a6bf79b625190179ced251bef2a8e5e650ad54958519a7d1b6d84b60508c",
     "ledger_sha256": "dcdf644b99d02ae85c68c58facb376e0a8dbc6eaf0e2a7283916bee76939f281"
   },
   "constant_labels_graded": 31,
@@ -11,61 +11,43 @@
   "resampling_unit": "system",
   "by_threshold": {
     "1.0": {
-      "primary_score": 0.566,
-      "sensitivity_score": 0.5849,
-      "sensitivity_weighted_total": 31.0,
-      "margin_over_strongest_constant": 0.1226
+      "primary_score": 0.5849,
+      "sensitivity_score": 0.5943,
+      "sensitivity_weighted_total": 31.5,
+      "margin_over_strongest_constant": 0.1321
     },
     "1.5": {
-      "primary_score": 0.5849,
-      "sensitivity_score": 0.6038,
-      "sensitivity_weighted_total": 32.0,
-      "margin_over_strongest_constant": 0.1415
-    },
-    "2.0": {
-      "primary_score": 0.6509,
-      "sensitivity_score": 0.6698,
-      "sensitivity_weighted_total": 35.5,
-      "margin_over_strongest_constant": 0.2075
-    },
-    "2.5": {
       "primary_score": 0.6792,
       "sensitivity_score": 0.6887,
       "sensitivity_weighted_total": 36.5,
       "margin_over_strongest_constant": 0.2264
     },
+    "2.0": {
+      "primary_score": 0.7075,
+      "sensitivity_score": 0.717,
+      "sensitivity_weighted_total": 38.0,
+      "margin_over_strongest_constant": 0.2547
+    },
+    "2.5": {
+      "primary_score": 0.6792,
+      "sensitivity_score": 0.6792,
+      "sensitivity_weighted_total": 36.0,
+      "margin_over_strongest_constant": 0.217
+    },
     "2.9/2.9/3.5": {
-      "primary_score": 0.6415,
-      "sensitivity_score": 0.6509,
-      "sensitivity_weighted_total": 34.5,
-      "margin_over_strongest_constant": 0.1887
+      "primary_score": 0.6604,
+      "sensitivity_score": 0.6604,
+      "sensitivity_weighted_total": 35.0,
+      "margin_over_strongest_constant": 0.1981
     }
   },
   "grade_changes": [
     {
       "threshold": "1.0",
-      "gene": "PIK3CA",
-      "variant": "E542K",
-      "expected_class": "ppi_destab_mechanism",
-      "call": "Multimer fold destabilization at interface",
-      "primary_grade": "inconsistent",
-      "sensitivity_grade": "partial"
-    },
-    {
-      "threshold": "1.0",
       "gene": "KRAS",
       "variant": "G12D",
       "expected_class": "ppi_destab_mechanism",
       "call": "Multimer fold stabilization",
-      "primary_grade": "inconsistent",
-      "sensitivity_grade": "partial"
-    },
-    {
-      "threshold": "1.5",
-      "gene": "PIK3CA",
-      "variant": "E542K",
-      "expected_class": "ppi_destab_mechanism",
-      "call": "Multimer fold destabilization at interface",
       "primary_grade": "inconsistent",
       "sensitivity_grade": "partial"
     },
@@ -80,57 +62,30 @@
     },
     {
       "threshold": "2.0",
-      "gene": "PIK3CA",
-      "variant": "E542K",
-      "expected_class": "ppi_destab_mechanism",
-      "call": "Multimer fold destabilization at interface",
-      "primary_grade": "inconsistent",
-      "sensitivity_grade": "partial"
-    },
-    {
-      "threshold": "2.0",
       "gene": "KRAS",
       "variant": "G12D",
       "expected_class": "ppi_destab_mechanism",
       "call": "Multimer fold stabilization",
-      "primary_grade": "inconsistent",
-      "sensitivity_grade": "partial"
-    },
-    {
-      "threshold": "2.5",
-      "gene": "PIK3CA",
-      "variant": "E542K",
-      "expected_class": "ppi_destab_mechanism",
-      "call": "Multimer fold destabilization at interface",
-      "primary_grade": "inconsistent",
-      "sensitivity_grade": "partial"
-    },
-    {
-      "threshold": "2.9/2.9/3.5",
-      "gene": "PIK3CA",
-      "variant": "E542K",
-      "expected_class": "ppi_destab_mechanism",
-      "call": "Multimer fold destabilization at interface",
       "primary_grade": "inconsistent",
       "sensitivity_grade": "partial"
     }
   ],
   "reference_2_5": {
-    "score": 0.6887,
+    "score": 0.6792,
     "score_ci95": [
-      0.6031,
-      0.7907
+      0.5833,
+      0.7885
     ],
     "strongest_constant": 0.4623,
     "strongest_constant_labels": [
       "Both fold + PPI destabilization"
     ],
-    "margin": 0.2264,
+    "margin": 0.217,
     "margin_ci95": [
-      0.0119,
-      0.2895
+      0.0,
+      0.2857
     ],
-    "margin_p_at_or_below_zero": 0.021
+    "margin_p_at_or_below_zero": 0.032
   },
   "constants": {
     "strongest_primary": 0.4623,

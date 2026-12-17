@@ -20,7 +20,7 @@ records remain in the repository but do not override this file.
 MSH2 A636P is curated as neutral on the three modeled energetic axes, with
 `expected_mech_class = structurally_silent`. Its whole-variant
 mechanism grade remains `inconsistent`, and its ISDS-v1
-value is 0.49155647.
+value is 0.48798741.
 
 ## Mechanism localization
 
@@ -29,14 +29,14 @@ At the 2.5 kcal/mol reproducibility reference:
 - weighted whole-variant mechanism-pattern agreement is
   **36.0/53 = 0.6792**;
 - direction-aware agreement across the energetic axes is
-  **57/77 =
-  0.7403**;
+  **50/71 =
+  0.7042**;
 - monomer-fold agreement is
   **19/26**;
 - complex-context agreement is
-  **17/22**;
+  **16/23**;
 - binding agreement is
-  **17/23**;
+  **11/16**;
 - either assembled axis, for the expectations measured only as an amount of
   complex (co-IP, pull-down, two-hybrid) and scored jointly, is
   **4/6**.
@@ -44,17 +44,17 @@ At the 2.5 kcal/mol reproducibility reference:
 The four-output continuity aggregate, which adds the structural-context tier,
 is:
 
-- **85/120 =
-  0.7083** on the primary
+- **78/114 =
+  0.6842** on the primary
   53-variant population;
-- **85/121 =
-  0.7025** when all 61 resource rows are retained.
+- **78/115 =
+  0.6783** when all 61 resource rows are retained.
 
 The all-row decomposition is tier
 28/43, monomer fold
 19/27, complex context
-17/22, binding
-17/23, and either assembled axis
+16/23, binding
+11/16, and either assembled axis
 4/6 (the six
 expectations measured only as an amount of complex, scored jointly). The sole extra all-row
 output is the monomer-fold output of BRCA1 R1699Q, which is retained in the
@@ -67,23 +67,23 @@ The committed stress-test analysis uses 2,000 variant-bootstrap draws and
 systems with seed 8.
 
 - mechanism-consistency variant-bootstrap 95% CI:
-  **[0.557, 0.793]**;
+  **[0.557, 0.792]**;
 - mechanism-consistency system-cluster 95% CI:
   **[0.583, 0.788]**;
 - structural-agreement variant-bootstrap 95% CI:
-  **[0.616, 0.795]**;
+  **[0.583, 0.781]**;
 - structural-agreement system-cluster 95% CI:
-  **[0.638, 0.78]**;
+  **[0.6, 0.768]**;
 - structural-agreement leave-one-system-out range:
-  **0.6881-0.7217**;
+  **0.6635-0.7037**;
 - structural-agreement permutation null:
-  observed **0.7083** versus
-  **0.5350 ±
-  0.0465**,
-  **p = 0.0010**;
+  observed **0.6842** versus
+  **0.5217 ±
+  0.0498**,
+  **p = 0.0020**;
 - replicate-noise structural agreement:
-  **0.7057 ±
-  0.0042**.
+  **0.6889 ±
+  0.0054**.
 
 The complete summary and raw seeded draws are stored under
 `reference_outputs/stress_tests/`.
@@ -93,14 +93,14 @@ The complete summary and raw seeded draws are stored under
 On the 43-variant prioritization population:
 
 - ISDS-v1 ROC AUC:
-  **0.8377**;
+  **0.8290**;
 - ISDS-v1 average precision:
-  **0.7890**;
+  **0.7786**;
 - Top 10:
   **9**
   structural-mechanism variants;
 - Top 20:
-  **17/21**
+  **16/21**
   recovered;
 - Top 25:
   **17/21**

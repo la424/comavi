@@ -136,7 +136,14 @@ DEFAULT_SUMMARY = REPO / "reference_outputs" / "COMAVI_evidence_ledger_summary.j
 # axes). All FoldX energies, tiers, and ISDS-v1 scores are strictly unchanged.
 # Previous pin (v14.0 / v1.1.0-v1.1.1):
 #   1499dc9beef59b8b5285497e6749e9fca3731890e5a40f0cee0945a7f1449295
-CANONICAL_SHA256 = "496a5c6054bfae95b21784bfb2ce43e137b75c9457eb2ac5771760e16beb83a6"
+# v14.2 (v1.2.0, ADR 0026) authorised re-pin: FoldX 5.1 RepairPDB completion on
+# the 5 previously timed-out AF3 structures (fold_pik3ca_model_0, pi3k, mlh1_pms2,
+# cam_cav12, msh2_msh6) and uniform matched-WT AnalyseComplex binding energies
+# across all 13 complexes. Evidence ledger (96 rows, n = 53) and MIT ML energies
+# are strictly unchanged.
+# Previous pin (v14.1 / v1.1.2-v1.1.3):
+#   496a5c6054bfae95b21784bfb2ce43e137b75c9457eb2ac5771760e16beb83a6
+CANONICAL_SHA256 = "49e8dd8e6d40faf8952667e816f1cef351d921290669c0bf8fb3bfaa49802f95"
 
 # Committed-axis count: 96 in v14.1 (K618E, R145G, R145Q withdrawn; N564D fold_complex restored).
 COMMITTED_AXIS_COUNT = 96

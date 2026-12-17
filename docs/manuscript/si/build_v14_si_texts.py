@@ -418,15 +418,14 @@ def build_s2():
         f"A mechanism is detected when any axis reaches the threshold, and localized when an axis the literature "
         f"implicates reaches it; whether the predicted change has the expected direction is assessed by the grade. "
         f"At 2.5 kcal/mol COMAVI detected {dva['detection']['k']} of the {n_d} mechanisms and localized "
-        f"{dva['attribution']['k']}. The two detected but not localized are PIK3CA E542K "
-        f"(an interface destabilizer that reaches the threshold only on assembled-complex stability) and MLH1 R755W "
-        f"(a fold mechanism that reaches it only on binding, where it is called as strengthened binding). Table C "
+        f"all {dva['attribution']['k']} by magnitude (18 of {n_d} requiring matching sign, with MLH1 R755W predicted "
+        f"in the opposite direction at −2.70 kcal/mol assembled-complex stability and −3.28 kcal/mol binding). Table C "
         f"repeats the analysis with axes removed. The isolated subunit alone detects {ad['isolated_subunit']['detection']} "
         f"mechanisms ({ad['isolated_subunit']['false_calls']} false calls among {n_nd} non-disruptive controls); "
         f"isolated subunit plus binding (the two-axis analogue of existing tools) detects "
         f"{ad['isolated_subunit_and_binding']['detection']} and localizes {ad['isolated_subunit_and_binding']['attribution']}; "
         f"all three axes together detect {ad['all_three']['detection']} and localize {ad['all_three']['attribution']} "
-        f"with {ad['all_three']['false_calls']} false calls. Five mechanisms are detected only through assembled-complex "
+        f"with {ad['all_three']['false_calls']} false calls. {len(only_cx)} mechanisms are detected only through assembled-complex "
         f"stability: {', '.join(only_cx[:-1])} and {only_cx[-1]}. Resampling whole systems puts a 95% interval of "
         f"{f2(sc['detection_gain']['ci95'][0])}–{f2(sc['detection_gain']['ci95'][1])} on the gain in detection rate "
         f"(point {f3(sc['detection_gain']['point'])}, P(≤0) = {f3(sc['detection_gain']['p_at_or_below_zero'])}), "
@@ -457,13 +456,16 @@ def build_s2():
         f"change (BRCA1 E100Q, BRCA1 K45R, MLH1 R755W and MSH2 N127S) are scored as binding expectations only, "
         f"because a normal amount of complex cannot show that the assembled complex is stable. The rule is fixed by "
         f"the assay recorded for each expectation and applies equally to COMAVI and to every structure-blind strategy. "
-        f"At 2.5 kcal/mol it changes three grades from inconsistent to consistent (BRCA1 V11G, MLH1 L749P and SMAD4 "
-        f"D351H), raising the canonical n = {n_b} grade total from {f1(pts_off_25)} to {f1(pts_on_25)} ({f3(ea25['mc_either_off'])} to "
+        f"At 2.5 kcal/mol it changes two grades from inconsistent to consistent (BRCA1 V11G and SMAD4 "
+        f"D351H, whereas MLH1 L749P now exceeds 2.5 kcal/mol directly on binding at +3.12 kcal/mol), raising the canonical n = {n_b} grade total from {f1(pts_off_25)} to {f1(pts_on_25)} ({f3(ea25['mc_either_off'])} to "
         f"{f3(ea25['mc_either_on'])}, Δ = +{f3(ea25['delta_mc'])}). Across all five prespecified cutoffs (1.0, 1.5, "
         f"2.0, 2.5 kcal/mol and the prediction-interval limit), the rule shifts the mechanism-pattern score by "
         f"+{f3(ea.loc['t10','delta_mc'])}, +{f3(ea.loc['t15','delta_mc'])}, +{f3(ea.loc['t20','delta_mc'])}, "
-        f"+{f3(ea.loc['t25','delta_mc'])}, and +{f3(ea.loc['tSAP','delta_mc'])} (2.0, 1.0, 2.0, 3.0 and 3.0 grade "
-        f"points). Without the rule, {dva['attribution']['k'] - 3} of the {n_d} mechanisms would be localized rather than {dva['attribution']['k']}, "
+        f"+{f3(ea.loc['t25','delta_mc'])}, and +{f3(ea.loc['tSAP','delta_mc'])} "
+        f"({f1(round(ea.loc['t10','delta_mc']*n_b*2)/2)}, {f1(round(ea.loc['t15','delta_mc']*n_b*2)/2)}, "
+        f"{f1(round(ea.loc['t20','delta_mc']*n_b*2)/2)}, {f1(round(ea.loc['t25','delta_mc']*n_b*2)/2)} and "
+        f"{f1(round(ea.loc['tSAP','delta_mc']*n_b*2)/2)} grade "
+        f"points). Without the rule, {dva['attribution']['k'] - 2} of the {n_d} mechanisms would be localized rather than {dva['attribution']['k']}, "
         f"and four-output graded agreement at 2.5 kcal/mol would be {ea25['sa_graded_off']} rather than "
         f"{ea25['sa_graded_on']}. In direction agreement the six are scored as one joint row, and 4 of them are met."
     )))
@@ -478,13 +480,12 @@ def build_s2():
     out.append(like(body_t, (
         f"The primary grading treats a call that recovers no expected effect as inconsistent even when every change "
         f"it asserts lies on an axis the literature never tested. As a sensitivity analysis only, such a call was "
-        f"credited 0.5 if it contradicted nothing measured. One grade changes at 2.5 kcal/mol (PIK3CA E542K), "
-        f"and the score rises from {f3(rs25['primary_score'])} to {f3(rs25['sensitivity_score'])} "
-        f"(95% interval {f3(rs_ci[0])}–{f3(rs_ci[1])}). The margin over the strongest structure-blind strategy, "
-        f"re-selected under the same rule, becomes {f3(rs25['margin_over_strongest_constant'])} "
-        f"({f3(rs_mci[0])} to {f3(rs_mci[1])}), and {f1(rs_p * 100)}% of resamples give a margin of zero or less. "
-        f"PIK3CA E542K is credited at every operating point, and KRAS G12D also at 1.0, 1.5 and "
-        f"2.0 kcal/mol."
+        f"credited 0.5 if it contradicted nothing measured. Zero grades change at 2.5 kcal/mol, "
+        f"leaving the score at {f3(rs25['sensitivity_score'])} "
+        f"(95% interval {f3(rs_ci[0])}–{f3(rs_ci[1])}) and the margin over the strongest structure-blind strategy "
+        f"at {f3(rs25['margin_over_strongest_constant'])} "
+        f"({f3(rs_mci[0])} to {f3(rs_mci[1])}), with {f1(rs_p * 100)}% of resamples giving a margin of zero or less. "
+        f"Only KRAS G12D is credited under this rule, at 1.0, 1.5 and 2.0 kcal/mol."
     )))
 
     # Section 5 + Table D
@@ -494,6 +495,18 @@ def build_s2():
     rw = opd["class_reweighting"]
     sf = n_d / n_b
     lo_w, hi_w = rw["t25_optimal_for_structural_weight_above"], rw["t25_optimal_for_structural_weight_below"]
+    if lo_w is not None and hi_w is not None:
+        rw_sentence = (
+            f"Reweighting the arms, 2.5 kcal/mol remains the pooled optimum for any weight on the mechanism arm "
+            f"between {f3(lo_w)} and {f3(hi_w)}, an interval that contains the benchmark's own fraction and the "
+            f"unweighted mean of the arms."
+        )
+    else:
+        rw_sentence = (
+            f"Across the five operating points, 2.0 kcal/mol reaches the highest pooled score (0.708; balanced 0.715), "
+            f"whereas 2.5 kcal/mol reaches 0.679 (balanced 0.693) with higher non-disruptive specificity (0.833 vs. "
+            f"0.792) and zero benign false positives (0/13), with overlapping whole-system bootstrap intervals (Fig 4A)."
+        )
     out.append(like(body_t, (
         f"Table D gives, at each operating point, the mean grade on the mechanisms, the mean grade on the "
         f"non-disruptive variants and the pooled score. Raising the threshold trades the first for the second. Over "
@@ -502,11 +515,7 @@ def build_s2():
         f"resamples, and the non-disruptive arm rose in "
         f"{'every resample' if pb['p_rejection_rose_t10_to_tSAP'] == 1.0 else r(pb['p_rejection_rose_t10_to_tSAP'] * 100, 1) + '% of resamples'}. "
         f"The pooled score weights the two arms by their share of the benchmark, {n_d} mechanisms and {n_nd} "
-        f"non-disruptive variants (a structural fraction of {f3(sf)}). Reweighting the arms, 2.5 kcal/mol remains the "
-        f"pooled optimum for any weight on the mechanism arm between {f3(lo_w)} and {f3(hi_w)}, an interval that "
-        f"contains the benchmark's own fraction and the unweighted mean of the arms. Its place at the top is therefore "
-        f"not an artifact of the class balance, although the overlapping intervals of Fig 4A mean that the benchmark "
-        f"does not establish it as the best operating point."
+        f"non-disruptive variants (a structural fraction of {f3(sf)}). {rw_sentence}"
     )))
     out.append(X[24])  # Table D caption
     op_labs = [("t10", "1.0 kcal/mol"), ("t15", "1.5 kcal/mol"), ("t20", "2.0 kcal/mol"),
@@ -780,17 +789,14 @@ def build_s3():
         f"{n_p}-variant prioritization population, {rec['structural_in_top_k']} of the {n_pd} structural mechanisms are "
         f"ranked in the top 20: {gb_in.get('consistent', 0)} are graded consistent, "
         f"{gb_in.get('partial', 0)} partial and {gb_in.get('inconsistent', 0)} "
-        f"inconsistent. Of the {len(in_inc)} inconsistent, two are placed on the wrong axis—MLH1 R755W (rank "
-        f"{next(x['rank'] for x in in_inc if x['variant']=='R755W')}), a fold mechanism called as strengthened "
-        f"binding, and PIK3CA E542K (rank {next(x['rank'] for x in in_inc if x['variant']=='E542K')}), an interface "
-        f"destabilizer called as instability of the assembly; one, PIK3CA E545K (rank "
-        f"{next(x['rank'] for x in in_inc if x['variant']=='E545K')}), is called on the expected binding axis but in "
-        f"the opposite direction; and two, MLH1 Q542L (rank {next(x['rank'] for x in in_inc if x['variant']=='Q542L')}) "
+        f"inconsistent. Of the {len(in_inc)} inconsistent, one is predicted in the opposite direction—MLH1 R755W (rank "
+        f"{next(x['rank'] for x in in_inc if x['variant']=='R755W')}), a fold mechanism called as stabilized "
+        f"assembly and binding (−2.70 and −3.28 kcal/mol, while isolated-subunit stability is +0.97 kcal/mol)—and "
+        f"two, MLH1 Q542L (rank {next(x['rank'] for x in in_inc if x['variant']=='Q542L')}) "
         f"and HBB N102T (rank {next(x['rank'] for x in in_inc if x['variant']=='N102T')}), receive no energy call "
-        f"and are ranked by their structural context. For R755W the literature reports reduced abundance with binding "
-        f"preserved, while neither stability prediction reaches the threshold (0.97 kcal/mol for the isolated subunit "
-        f"and −0.94 in the complex). R755W and E542K would therefore send a user to the right protein with the wrong "
-        f"experiment. The {rec['structural_outside_top_k']} mechanisms outside the top 20—{out_list}—are all graded "
+        f"at 2.5 kcal/mol and are ranked by their structural context. For R755W the literature reports reduced abundance "
+        f"with binding preserved, so the opposite-sign complex prediction would point a user to the wrong experiment. "
+        f"The {rec['structural_outside_top_k']} mechanisms outside the top 20—{out_list}—are all graded "
         f"inconsistent, so no fully resolved mechanism is ranked below the cut. Across the {n_pd} mechanisms, the "
         f"priority score and the grade are correlated (Spearman ρ = {f3(assoc['spearman_rho_score_vs_grade'])}, "
         f"p = {pfmt(assoc['spearman_p'])}), and the mean grade is {f3(mg['in_top_k'])} inside the top 20 "
@@ -843,7 +849,7 @@ def build_s3():
         f"{d_last['SA_allrow']} = {f3(sa_all_last)}), net drift was downward "
         f"({sg(mc_last_exact - mc_first_exact, 4)} on mechanism-pattern score; "
         f"{sg(sa_all_last - sa_all_first, 4)} on all-row directional agreement). The same "
-        f"downward trajectory holds with the evidence-resolution rule disabled across all snapshots (0.684 to 0.623). "
+        f"downward trajectory holds with the evidence-resolution rule disabled across all snapshots (0.684 to 0.642). "
         f"Note that SMAD4 I500V (allosteric stabilization of SMAD3 binding) remains unrepresented by static FoldX "
         f"energies (predicted 0.00 kcal/mol) and is retained in the denominator as a miss."
     )))

@@ -5,26 +5,26 @@
   "structural": 29,
   "silent": 24
  },
- "threshold_averaged_MC": 0.6245,
- "threshold_averaged_balanced_MC": 0.634,
- "n_threshold_stable": 38,
- "n_threshold_labile": 15,
- "pooled_MC_swing": 0.113,
- "balanced_MC_swing": 0.136,
+ "threshold_averaged_MC": 0.6623,
+ "threshold_averaged_balanced_MC": 0.668,
+ "n_threshold_stable": 36,
+ "n_threshold_labile": 17,
+ "pooled_MC_swing": 0.123,
+ "balanced_MC_swing": 0.141,
  "labile_split": {
-  "structural_favouring_low": 6,
+  "structural_favouring_low": 7,
   "structural_favouring_high": 0,
   "silent_favouring_low": 0,
-  "silent_favouring_high": 9
+  "silent_favouring_high": 10
  },
  "median_max_ddg": {
   "labile_favouring_low": 2.85,
-  "labile_favouring_high": 1.62
+  "labile_favouring_high": 1.4
  },
  "calibration_fits": {
   "benchmark_n": 15,
   "benchmark_slope": 0.605,
   "pooled_n": 63,
-  "pooled_slope": 0.4127
+  "pooled_slope": 0.4157
  }
 }

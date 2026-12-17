@@ -22,7 +22,7 @@
  "MC_tier_ablated": 0.6792,
  "MC_tier_ablated_n": 57,
  "N_variants": 61,
- "SA": 0.7025,
+ "SA": 0.6783,
  "SA_by_axis": {
   "assembled_either": [
    4,
@@ -30,14 +30,14 @@
    0.6667
   ],
   "binding": [
-   17,
-   23,
-   0.7391
+   11,
+   16,
+   0.6875
   ],
   "fold": [
-   17,
-   22,
-   0.7727
+   16,
+   23,
+   0.6957
   ],
   "monomer": [
    19,
@@ -51,12 +51,12 @@
   ]
  },
  "SA_cluster_ci95": [
-  0.6377,
-  0.7795
+  0.6,
+  0.7684
  ],
  "SA_total": [
-  85,
-  121
+  78,
+  115
  ],
  "annotated_disruptors": {
   "binding": 15,
@@ -73,7 +73,7 @@
  ],
  "bootstrap_n": 2000,
  "bootstrap_unit": "system (cluster)",
- "canonical_sha256": "496a5c6054bfae95b21784bfb2ce43e137b75c9457eb2ac5771760e16beb83a6",
+ "canonical_sha256": "49e8dd8e6d40faf8952667e816f1cef351d921290669c0bf8fb3bfaa49802f95",
  "canonical_source": "reference_outputs/scored_61var_canonical.csv",
  "disruptor_definitions": {
   "ANNOTATED": "literature annotation for that axis contains 'destab' (ground-truth side only)",
@@ -218,9 +218,9 @@
   0.7083
  ],
  "stress_noise_label_identical_frac": 0.3,
- "stress_noise_sd": 0.0105,
+ "stress_noise_sd": 0.0111,
  "stress_permutation": {
-  "MC_null_mean": 0.3594,
+  "MC_null_mean": 0.367,
   "MC_observed": 0.6792,
   "p": 0.0005
  },

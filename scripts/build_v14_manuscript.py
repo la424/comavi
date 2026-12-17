@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build COMAVI_manuscript_v14.1.docx, docs/COMAVI_manuscript_current.txt, and PLOS_submission_v14.1/.
+"""Build COMAVI_manuscript_v14.2.docx, docs/COMAVI_manuscript_current.txt, and PLOS_submission_v14.2/.
 
 Clones exact Word XML styles/formatting from PLOS_submission_v13.3/COMAVI_manuscript_v13.3.docx
 (read-only, never modified) using stdlib XML helpers (docs/manuscript/si/docx_tools/).
@@ -26,7 +26,7 @@ from scipy import stats
 REPO = Path(__file__).resolve().parents[1]
 RO = REPO / "reference_outputs"
 V13_DIR = REPO.parent / "PLOS_submission_v13.3"
-V14_DIR = REPO.parent / "PLOS_submission_v14.1"
+V14_DIR = REPO.parent / "PLOS_submission_v14.2"
 
 sys.path.insert(0, str(REPO / "docs" / "manuscript" / "si" / "docx_tools"))
 sys.path.insert(0, str(REPO / "scripts"))
@@ -378,7 +378,7 @@ def build_manuscript():
         f"scoring the assembled complex detected {ad['all_three']['detection']}, named the published process in "
         f"{dva['attribution']['k']} cases, and ranked {v1_p['top20']['hits']} of {n_pd} complex disruptions in the "
         f"top 20 of {n_p} candidates. Open-source predictors matched directional agreement and benign specificity "
-        f"while closely tracking FoldX priority rankings, though 9 disruptive variants were missed overall at the "
+        f"while closely tracking FoldX priority rankings, though {n_d - dva['detection']['k']} disruptive variants were missed overall at the "
         f"default cutoff. Testing protein–DNA and zinc-binding sites showed that DNA interfaces are "
         f"best summarized by contact geometry, whereas zinc sites require explicit metal awareness."
     )
@@ -544,8 +544,8 @@ def build_manuscript():
         f"interval (CI) of {f2(sc['detection_gain']['ci95'][0])} to {f2(sc['detection_gain']['ci95'][1])} on "
         f"this detection gain (point {f3(sc['detection_gain']['point'])}) and {f2(sc['net_gain']['ci95'][0])} to "
         f"{f2(sc['net_gain']['ci95'][1])} on the net gain after subtracting the added FP rate (point "
-        f"{f3(sc['net_gain']['point'])}; 1 added FP at 2.5 kcal/mol). The {n_only_cx} disruptive variants found only "
-        f"through the assembled-complex disruption types are 6 of the 11 interface destabilizers, 5 of the 6 mixed "
+        f"{f3(sc['net_gain']['point'])}; {ad['all_three']['false_calls'] - ad['isolated_subunit']['false_calls']} added FPs at 2.5 kcal/mol). The {n_only_cx} disruptive variants found only "
+        f"through the assembled-complex disruption types are 5 of the 11 interface destabilizers, 5 of the 6 mixed "
         f"disruptive variants and two of the 11 fold disruptive variants, drawn from 7 of the 13 complexes, and including "
         f"the assembled complex improved performance at each of the 5 prespecified cutoffs (Fig 2C; S2 Table; S3 Table, "
         f"threshold_sweep sheet)."
@@ -556,17 +556,18 @@ def build_manuscript():
         f"{ad['isolated_subunit_and_binding']['attribution']} of {n_d} localized, "
         f"{ad['isolated_subunit_and_binding']['false_calls']} FP), adding assembled-complex stability—the quantity "
         f"neither ELASPIC nor MAVISp computes—raised detection from {ad['isolated_subunit_and_binding']['detection']} "
-        f"to {ad['all_three']['detection']} TP and doubled correct assignment to the literature-implicated "
-        f"disruption type, from {ad['isolated_subunit_and_binding']['attribution']} to "
-        f"{ad['all_three']['attribution']} of {n_d} variants, with no additional false positives at 2.5 kcal/mol "
-        f"(Fig 2D; S2 Text, Table C)."
+        f"to {ad['all_three']['detection']} TP and raised correct assignment to the literature-implicated "
+        f"disruption type from {ad['isolated_subunit_and_binding']['attribution']} to "
+        f"{ad['all_three']['attribution']} of {n_d} variants (18 of {n_d} requiring matching sign), adding one false "
+        f"positive at 2.5 kcal/mol (kinase-domain variant PIK3CA H1047R at +2.54 kcal/mol, 0.04 kcal/mol above the "
+        f"cutoff, while benign controls remained 0/{bs['n14_ledger']['n']}; Fig 2D; S2 Text, Table C)."
     ))
     add_p(body_t, (
         "Two variants illustrate both the value of including the assembled complex and why folding and binding are "
         "calculated separately. The predicted effect of CFH R78G on isolated-subunit stability is minimal (0.93 "
         "kcal/mol), whereas its predicted effect on binding to C3b is substantial (6.12 kcal/mol), consistent with a "
         "measured increase in Kd from 10–14 μM to >35 μM [@pechtl2011]. Similarly, VWF R1334Q has little predicted "
-        "effect on stability of the isolated A1 domain (0.01 kcal/mol) but weakens predicted binding to GPIbα by 4.11 "
+        "effect on stability of the isolated A1 domain (0.01 kcal/mol) but weakens predicted binding to GPIbα by 5.10 "
         "kcal/mol, consistent with impaired affinity without loss of domain folding [@tischer2025]. Both variants "
         "would be missed considering isolated-subunit stability alone. Because FoldX BuildModel computes the folding "
         "energy of the chain within the complex whereas AnalyseComplex computes the interaction energy between chains "
@@ -649,15 +650,18 @@ def build_manuscript():
         f"{n_d} disruptive variants (detection, {f3(dva['detection']['rate'])}), and an implicated disruption type "
         f"reached it for {dva['attribution']['k']} (attribution, {f3(dva['attribution']['rate'])}). No disruption type "
         f"reached it for {dva['correct_rejection']['k']} of the {n_nd} non-disruptive variants (correct rejection, "
-        f"{f3(dva['correct_rejection']['rate'])}), leaving {n_nd - dva['correct_rejection']['k']} FP (MSH2 A636P, "
-        f"MSH2 C697F, and PIK3R1 N564D) and mean grades of {f3(v_full['arm_mechanism'])} for disruptive variants and "
-        f"{f3(v_full['arm_non_disruptive'])} for non-disruptive controls. Only 2 detected variants were assigned an "
-        f"incorrect disruption type: PIK3CA E542K (curated to disrupt the interface but detected as "
-        f"assembled-complex instability) and MLH1 R755W (curated to disrupt folding but detected as strengthened "
-        f"binding). Of the 9 FN missed at 2.5 kcal/mol, 4 had measured experimental effects below 2.5 kcal/mol "
-        f"(0.93–1.57 kcal/mol: KRAS G12D and G12V, BRCA1 R1751Q and L1664P), 2 had larger measured effects that FoldX "
-        f"underpredicted (HBB N102T, 3.0 kcal/mol; BRCA1 V1736A, 4.2 kcal/mol), and 3 lacked quantitative ΔΔG "
-        f"measurements (S3 Table, missed_mechanisms sheet)."
+        f"{f3(dva['correct_rejection']['rate'])}), leaving {n_nd - dva['correct_rejection']['k']} FP (PIK3CA H1047R, "
+        f"PIK3R1 N564D, MSH2 A636P, and MSH2 C697F; 0/{bs['n14_ledger']['n']} benign controls) and mean grades of "
+        f"{f3(v_full['arm_mechanism'])} for disruptive variants and {f3(v_full['arm_non_disruptive'])} for "
+        f"non-disruptive controls. Every detected variant reached the threshold on a literature-implicated disruption "
+        f"type ({dva['attribution']['k']} of {dva['detection']['k']} by magnitude); one detected variant, MLH1 R755W, "
+        f"was predicted in the opposite direction (−2.70 kcal/mol assembled-complex stability and −3.28 kcal/mol "
+        f"binding), giving 18 of {n_d} under sign-aware attribution. Of the {n_d - dva['detection']['k']} FN missed at "
+        f"2.5 kcal/mol, 4 had measured experimental effects below 2.5 kcal/mol (0.93–1.57 kcal/mol: KRAS G12D and G12V, "
+        f"BRCA1 R1751Q and L1664P), 2 had larger measured effects that FoldX underpredicted (HBB N102T, 3.0 kcal/mol; "
+        f"BRCA1 V1736A, 4.2 kcal/mol), and 4 lacked quantitative ΔΔG measurements (including PIK3CA E545K, predicted in "
+        f"the right destabilizing direction at +2.21 kcal/mol binding and +2.32 kcal/mol assembled-complex stability "
+        f"and recovered at 2.0 kcal/mol; S3 Table, missed_mechanisms sheet)."
     ))
     ea25 = ea.loc["t25"]
     pts_off_25 = round(ea25["mc_either_off"] * n_b * 2) / 2
@@ -676,8 +680,9 @@ def build_manuscript():
         f"assay before inspecting predictions and was applied identically to COMAVI and all 31 baselines. On the "
         f"canonical n = {n_b} benchmark at 2.5 kcal/mol, it shifts the headline mechanism-pattern score from "
         f"{f3(ea25['mc_either_off'])} ({f1(pts_off_25)} of {n_b}) to {f3(ea25['mc_either_on'])} ({f1(pts_on_25)} of {n_b}; Δ = "
-        f"+{f3(ea25['delta_mc'])}, +3.0 grade points; S2 Text, Section 3) and raises attribution from {dva['attribution']['k'] - 3} to "
-        f"{dva['attribution']['k']} of {n_d} (crediting BRCA1 V11G, MLH1 L749P, and SMAD4 D351H). Across all "
+        f"+{f3(ea25['delta_mc'])}, +{f1(pts_on_25 - pts_off_25)} grade points; S2 Text, Section 3) and raises attribution from {dva['attribution']['k'] - 2} to "
+        f"{dva['attribution']['k']} of {n_d} (crediting BRCA1 V11G and SMAD4 D351H, whereas MLH1 L749P now exceeds "
+        f"2.5 kcal/mol directly on partner binding at +3.12 kcal/mol). Across all "
         f"{sa77['n_axes']} directional expectations passing the replicate-uncertainty filter (S1 Text, Section 5), "
         f"predicted directions agreed with curated expectations for {sa77['foldx51']['k']} of the {sa77['n_axes']} "
         f"disruption types overall ({f3(sa77['foldx51']['value'])}): {sw25['axis_monomer_k']} of {sw25['axis_monomer_n']} "
@@ -694,12 +699,16 @@ def build_manuscript():
     # Results 4: Cutoffs
     add_raw(37)
     add_p(body_t, (
-        f"As expected, the mechanism-pattern score peaked at an intermediate cutoff across the 5 prespecified "
-        f"operating points ({f3(sw['t10']['whole_variant'])}, {f3(sw['t15']['whole_variant'])}, "
-        f"{f3(sw['t20']['whole_variant'])}, {f3(sw['t25']['whole_variant'])}, and {f3(sw['tSAP']['whole_variant'])} "
-        f"at 1.0, 1.5, 2.0, 2.5, and the 95% prediction-interval limit of 2.9/3.5 kcal/mol, respectively; Fig 4A). "
+        f"Across the 5 prespecified operating points, the mechanism-pattern score reached its maximum of "
+        f"{f3(sw['t20']['whole_variant'])} ({f1(sw['t20']['whole_variant_k'])} of {n_b}) at 2.0 kcal/mol and "
+        f"{f3(sw['t25']['whole_variant'])} ({f1(sw['t25']['whole_variant_k'])} of {n_b}) at the 2.5 kcal/mol balanced "
+        f"reference cutoff where benign false positives drop to 0/{bs['n14_ledger']['n']} "
+        f"({f3(sw['t10']['whole_variant'])}, {f3(sw['t15']['whole_variant'])}, {f3(sw['t20']['whole_variant'])}, "
+        f"{f3(sw['t25']['whole_variant'])}, and {f3(sw['tSAP']['whole_variant'])} at 1.0, 1.5, 2.0, 2.5, and the 95% "
+        f"prediction-interval limit of 2.9/3.5 kcal/mol, respectively; Fig 4A). "
         f"Raising the cutoff increased specificity from {sw['t10']['correct_rejection_k']} of {n_nd} TN at 1.0 "
-        f"kcal/mol to {sw['tSAP']['correct_rejection_k']} of {n_nd} TN at 2.5 kcal/mol and the prediction-interval "
+        f"kcal/mol to {sw['t25']['correct_rejection_k']} of {n_nd} TN at 2.5 kcal/mol and "
+        f"{sw['tSAP']['correct_rejection_k']} of {n_nd} TN at the prediction-interval "
         f"limit, while reducing sensitivity from {sw['t10']['detection_k']} to {sw['tSAP']['detection_k']} TP "
         f"(Fig 4B). Attribution declined more gently, from {sw['t10']['attribution_k']} to "
         f"{sw['tSAP']['attribution_k']} variants, showing that stricter cutoffs primarily trade sensitivity for "
@@ -734,8 +743,8 @@ def build_manuscript():
         "[@kiger1998,@kwiatkowski1998,@bonaventura1968]—we supplemented them with 48 binding ΔΔG measurements from "
         "SKEMPI 2.0 [@jankauskaite2019] across 2 well-characterized complexes (barnase–barstar and TEM1–BLIP; S1 Fig). "
         "Predicted ΔΔG rank-correlated significantly with measured ΔΔG (Spearman ρ = 0.47; p = 1.1 × 10⁻⁴; Fig 5A), "
-        "but with a least-squares slope of 0.41, so prediction errors grew increasingly negative as measured "
-        "destabilization increased (ρ = −0.67; Fig 5B). On average, a measured destabilization of 2.5 kcal/mol "
+        "but with a least-squares slope of 0.42, so prediction errors grew increasingly negative as measured "
+        "destabilization increased (ρ = −0.66; Fig 5B). On average, a measured destabilization of 2.5 kcal/mol "
         "corresponded to a predicted 1.42 kcal/mol. Within the benchmark targets, predictions tracked measured values "
         "closely for both BRCA1 BRCT (ρ = 0.72; Fig 5C) and hemoglobin (ρ = 0.80; Fig 5D), aside from the 2 "
         "underpredicted outliers noted above (BRCA1 V1736A and HBB N102T)."
@@ -764,7 +773,7 @@ def build_manuscript():
         f"the top 20), with Tier 1–2 recovering {ft['tp']} of {n_pd} disruptive variants together with {ft['fp']} of "
         f"the {n_pnd} non-disruptive variants (specificity {f3(ft['specificity'])}; Fisher p = {f3(ft_fp)}, "
         f"within-target permutation p = {f3(ft['within_system_permutation_p'])}; S2 Text, Section 6). As illustrated by "
-        f"HBB N102T and MLH1 Q542L (ranked 33rd and 29th by energy alone, but placed in Tier 1 context), the two "
+        f"HBB N102T and MLH1 Q542L (ranked 34th and 22nd by energy alone, but placed in Tier 1 context), the two "
         f"components failed on different variants, so combining them improved recovery overall. Crossing energy calls "
         f"with Tier 1–2 versus Tier 3–4 context also defined 4 descriptive categories of supporting evidence (Methods; "
         f"S2 Text, Section 7; S3 Table, evidence_states sheet). At 2.5 kcal/mol, all 15 energetically detected "
@@ -780,11 +789,13 @@ def build_manuscript():
     add_p(body_t, (
         f"However, a high priority rank did not guarantee accurate mechanism attribution: of the "
         f"{rgo['recovery']['structural_in_top_k']} disruptive variants ranked in the top 20, {gb_in['consistent']} "
-        f"received full credit, {gb_in['partial']} partial credit, and {gb_in['inconsistent']} no credit. Two of "
-        f"those 5 (PIK3CA E545K and MLH1 R755W) were predicted to have strongly favorable binding energies (−4.6 and "
-        f"−9.7 kcal/mol), failing to capture release of an inhibitory contact [@miled2007,@zhao2008] and monomer fold "
-        f"destabilization [@kosinski2010,@larsenledet2025], respectively. Details of the "
-        f"{rgo['recovery']['structural_outside_top_k']} disruptive variants ranked 29th to 35th are given in S3 Text."
+        f"received full credit, {gb_in['partial']} partial credit, and {gb_in['inconsistent']} no credit. One of "
+        f"those {gb_in['inconsistent']} (MLH1 R755W) was predicted to have strongly favorable assembled-complex and "
+        f"binding energies (−2.70 and −3.28 kcal/mol), failing to capture monomer fold destabilization "
+        f"[@kosinski2010,@larsenledet2025], while the other two (MLH1 Q542L and HBB N102T) remained sub-threshold at "
+        f"2.5 kcal/mol and were elevated by Tier 1 structural context. Details of the "
+        f"{rgo['recovery']['structural_outside_top_k']} disruptive variants ranked 21st to 35th (starting with PIK3CA "
+        f"E545K at rank 21) are given in S3 Text."
     ))
 
     # Results 7: Pathogenicity (AM37)
@@ -813,7 +824,8 @@ def build_manuscript():
         "structure, and scores low on both AlphaMissense (0.223) and COMAVI (0.275). In addition, CFH R78G and "
         "PIK3CA H1047R fall in AlphaMissense's ambiguous range (0.398 and 0.538), but both receive a clear structural "
         "signal from COMAVI: R78G is predicted to disrupt binding with a high priority score (0.818), and H1047R sits "
-        "in Tier 2 structural context despite having no energy call at 2.5 kcal/mol. COMAVI thus supplies testable "
+        "in Tier 2 structural context with a borderline assembled-complex stability signal (+2.54 kcal/mol). COMAVI "
+        "thus supplies testable "
         "structural hypotheses where pathogenicity scores are ambiguous, whereas a silent structural result never "
         "excludes pathogenicity (S3 Text)."
     ))
@@ -1078,8 +1090,8 @@ def build_manuscript():
         "strong concordance on the shared stability axis and the structural coverage gap COMAVI addresses. Thirty-one "
         "of the 61 candidate benchmark variants are present in MAVISp with isolated-subunit stability values (all on "
         "AlphaFold monomer models), only 3 carry partner-binding energies, and 0 carry assembled-complex stability. "
-        "Across the 31 shared monomer predictions, COMAVI and MAVISp agree closely (Spearman ρ = 0.743, Pearson r = "
-        "0.794, mean |Δ| = 0.97 kcal/mol) and grade comparably against curated monomer expectations at 2.5 kcal/mol "
+        "Across the 31 shared monomer predictions, COMAVI and MAVISp agree closely (Spearman ρ = 0.742, Pearson r = "
+        "0.810, mean |Δ| = 0.95 kcal/mol) and grade comparably against curated monomer expectations at 2.5 kcal/mol "
         f"(13/20 vs. 12/20 overall; 12/18 vs. 11/18 on the {n_b}-variant graded benchmark). Because MAVISp evaluates "
         "AlphaFold monomer models whereas COMAVI uses experimental and AlphaFold 3 complex models, structures are "
         "unmatched and MAVISp provides orthogonal modules COMAVI omits (such as long-range allostery and "
@@ -1102,10 +1114,10 @@ def build_manuscript():
     add_p(body_t, (
         f"Four main limitations affect how COMAVI outputs should be interpreted. First, FoldX is far more reliable "
         f"at predicting the direction and rank order of energetic changes than their absolute magnitudes (regression "
-        f"slope 0.41 across 63 measured values; see also [@buss2018,@sapozhnikov2023]). Large destabilizations are "
+        f"slope 0.42 across 63 measured values; see also [@buss2018,@sapozhnikov2023]). Large destabilizations are "
         f"systematically underestimated, so stringent cutoffs miss genuine moderate effects, including 4 benchmark "
         f"variants with measured effects below 2.5 kcal/mol. Sign inversions can also occur at strained wild-type "
-        f"sites, as seen for barnase Glu73 and PIK3CA E545K. Second, because COMAVI relies on static coordinates, "
+        f"sites, as seen for barnase Glu73 and MLH1 R755W. Second, because COMAVI relies on static coordinates, "
         f"it cannot detect variants acting through catalysis, conformational dynamics, aggregation, unmodeled ligands "
         f"or partners, or post-translational modification (for example, allosteric binding stabilization in SMAD4 "
         f"I500V); a silent prediction therefore indicates only the absence of modeled disruption in the supplied "
@@ -1124,7 +1136,7 @@ def build_manuscript():
         f"{f1(dva['headline_score']['total'] - n_nd)} grade points by which COMAVI exceeds calling no variant "
         f"disrupted, the BRCT domain contributes 5.0 and the hemoglobin tetramer 3.5 (S1 Text). Localization also "
         f"depends on how the six expectations of a change measured only as an amount of complex are scored: without "
-        f"the evidence-resolution rule, {dva['attribution']['k'] - 3} rather than "
+        f"the evidence-resolution rule, {dva['attribution']['k'] - 2} rather than "
         f"{dva['attribution']['k']} of the {n_d} disruptive variants are localized, and the canonical "
         f"mechanism-pattern score shifts from {f3(ea25['mc_either_on'])} ({f1(pts_on_25)} of {n_b}) to "
         f"{f3(ea25['mc_either_off'])} ({f1(pts_off_25)} of {n_b}, Δ = +{f3(ea25['delta_mc'])}; S2 Text, Section 3). "
@@ -1191,7 +1203,9 @@ def build_manuscript():
         "kcal/mol. Structures underwent 1 pass of RepairPDB. Each variant was evaluated across 5 replicates of "
         "BuildModel on the isolated subunit and on the assembled complex, mutating a single target chain in "
         "homo-oligomeric assemblies (such as chain B in the hemoglobin tetramer, PDB 2HHB), and AnalyseComplex was "
-        "run on each mutant complex to calculate ΔΔG for binding to each partner subunit. All ΔΔG values are mutant "
+        "run on each mutant complex replicate paired against its matched BuildModel wild-type replicate "
+        "(IE(mut_i) − IE(WT_i)) to calculate ΔΔG for binding to each partner subunit without baseline relaxation drift. "
+        "All ΔΔG values are mutant "
         "minus wild type, so positive values indicate destabilization. Means and standard deviations across the 5 "
         "replicates are retained; although values for every partner are preserved, summary concordance outputs select "
         "the partner with the largest-magnitude ΔΔG (max |ΔΔG|) and the priority score selects the largest normalized "
@@ -1291,8 +1305,8 @@ def build_manuscript():
         f"the mechanism-pattern score (full definitions and denominators in S1 Text, Section 3 and Table B). True "
         f"positives and true negatives defined sensitivity (TP / {n_d}) and specificity (TN / {n_nd}), and "
         f"attribution measured the fraction of the {n_d} disruptive variants with a call on the literature-implicated "
-        f"disruption type (a magnitude criterion not requiring sign match; requiring matching sign gives 17 of {n_d}, "
-        f"excluding PIK3CA E545K predicted at −4.63 kcal/mol). Across the {sa77['n_axes']} directional expectations passing site pLDDT ≥ 50 and having a "
+        f"disruption type (a magnitude criterion not requiring sign match; requiring matching sign gives 18 of {n_d}, "
+        f"excluding MLH1 R755W predicted at −2.70 kcal/mol assembled-complex stability and −3.28 kcal/mol binding). Across the {sa77['n_axes']} directional expectations passing site pLDDT ≥ 50 and having a "
         f"95% replicate interval (mean ± 1.96 SD) excluding zero ({len(lb) - sa77['n_axes']} failed the replicate "
         f"check and none failed pLDDT; S1 Text, Section 5), predicted signs were compared against curated directions."
     ))
@@ -1349,7 +1363,7 @@ def build_manuscript():
     add_p(body_t, (
         "Scoring and statistics for the FoldX benchmark used Python 3.11 with pandas 2.3.3, NumPy 2.4.6, SciPy "
         "1.17.1, and scikit-learn 1.9.0. All code, benchmark reference outputs, figure scripts, validation records, "
-        "and regression tests are available at https://github.com/la424/comavi (release v1.1.3, archived at Zenodo "
+        "and regression tests are available at https://github.com/la424/comavi (release v1.2.0, archived at Zenodo "
         "DOI 10.5281/zenodo.21284083; the original FoldX-only benchmark baseline is preserved at branch v7.7-finalize, "
         "commit 7f60a4e). All AlphaFold 3 benchmark and zinc-coordination input structures, together with the complete "
         "list of experimental RCSB PDB accessions and checksums, are publicly archived at Zenodo (DOI "
@@ -1451,9 +1465,9 @@ def build_manuscript():
     assert 150 <= as_words <= 200, f"Author Summary outside 150-200 words ({as_words})"
     print(f"Citations: {len(cr.order)} unique references, strict 1..{len(cr.order)} first-citation order PASS")
 
-    # Write PLOS_submission_v14.1/COMAVI_manuscript_v14.1.docx
+    # Write PLOS_submission_v14.2/COMAVI_manuscript_v14.2.docx
     V14_DIR.mkdir(parents=True, exist_ok=True)
-    ms_dst = V14_DIR / "COMAVI_manuscript_v14.1.docx"
+    ms_dst = V14_DIR / "COMAVI_manuscript_v14.2.docx"
     doc_xml = pre + "".join(x for x, _ in entries) + post
     write_docx(src, ms_dst, doc_xml)
     print(f"wrote {ms_dst} ({ms_dst.stat().st_size} bytes)")

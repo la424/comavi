@@ -122,25 +122,25 @@
      "relaxed": 25
     },
     "fold": {
-     "strict": 23,
-     "relaxed": 31
+     "strict": 25,
+     "relaxed": 33
     },
     "binding": {
-     "strict": 11,
-     "relaxed": 14
+     "strict": 16,
+     "relaxed": 17
     }
    },
    "evaluable": {
     "monomer": 60,
-    "fold": 45,
-    "binding": 32
+    "fold": 46,
+    "binding": 25
    }
   },
   "four_way_concordance": {
    "meaning": "evidence strictness across tier, ddG, AlphaMissense and Franklin; only the ddG voter depends on pLDDT",
    "mean_fraction": {
-    "strict": 0.5327,
-    "relaxed": 0.6355
+    "strict": 0.5556,
+    "relaxed": 0.6667
    }
   }
  }

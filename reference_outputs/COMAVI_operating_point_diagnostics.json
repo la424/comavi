@@ -9,33 +9,33 @@
  "point_estimates": {
   "t10": {
    "threshold_kcal_mol": "1.0",
-   "recovery": 0.6207,
-   "correct_rejection": 0.5
+   "recovery": 0.6897,
+   "correct_rejection": 0.4583
   },
   "t15": {
    "threshold_kcal_mol": "1.5",
-   "recovery": 0.5517,
-   "correct_rejection": 0.625
+   "recovery": 0.6552,
+   "correct_rejection": 0.7083
   },
   "t20": {
    "threshold_kcal_mol": "2.0",
-   "recovery": 0.5345,
+   "recovery": 0.6379,
    "correct_rejection": 0.7917
   },
   "t25": {
    "threshold_kcal_mol": "2.5",
-   "recovery": 0.5172,
-   "correct_rejection": 0.875
+   "recovery": 0.5517,
+   "correct_rejection": 0.8333
   },
   "tSAP": {
    "threshold_kcal_mol": "2.9/2.9/3.5",
-   "recovery": 0.4483,
+   "recovery": 0.4828,
    "correct_rejection": 0.875
   }
  },
  "class_reweighting": {
-  "t25_optimal_for_structural_weight_below": 0.783,
-  "t25_optimal_for_structural_weight_above": 0.0,
+  "t25_optimal_for_structural_weight_below": null,
+  "t25_optimal_for_structural_weight_above": null,
   "benchmark_structural_fraction": 0.5472,
   "note": "The weight at which 2.5 stops being the pooled argmax, compared against the benchmark's own structural fraction. Both are computed here; neither is typed."
  },
@@ -45,54 +45,54 @@
   "unit": "protein system",
   "recovery": {
    "t10": {
-    "mean": 0.6107,
+    "mean": 0.6861,
     "ci95": [
-     0.391,
-     0.762
+     0.517,
+     0.816
     ]
    },
    "t15": {
-    "mean": 0.5454,
+    "mean": 0.6558,
     "ci95": [
-     0.323,
-     0.722
+     0.5,
+     0.8
     ]
    },
    "t20": {
-    "mean": 0.5288,
+    "mean": 0.6392,
     "ci95": [
-     0.316,
-     0.695
+     0.5,
+     0.778
     ]
    },
    "t25": {
-    "mean": 0.5101,
+    "mean": 0.5478,
     "ci95": [
-     0.308,
-     0.66
+     0.38,
+     0.674
     ]
    },
    "tSAP": {
-    "mean": 0.4437,
+    "mean": 0.4814,
     "ci95": [
-     0.276,
-     0.574
+     0.345,
+     0.595
     ]
    }
   },
   "correct_rejection": {
    "t10": {
-    "mean": 0.5082,
+    "mean": 0.4676,
     "ci95": [
-     0.3,
-     0.727
+     0.273,
+     0.688
     ]
    },
    "t15": {
-    "mean": 0.6334,
+    "mean": 0.7163,
     "ci95": [
-     0.457,
-     0.833
+     0.5,
+     0.944
     ]
    },
    "t20": {
@@ -103,9 +103,9 @@
     ]
    },
    "t25": {
-    "mean": 0.8816,
+    "mean": 0.8413,
     "ci95": [
-     0.741,
+     0.667,
      1.0
     ]
    },
@@ -117,7 +117,7 @@
     ]
    }
   },
-  "p_recovery_fell_t10_to_tSAP": 0.9981,
+  "p_recovery_fell_t10_to_tSAP": 0.9994,
   "p_rejection_rose_t10_to_tSAP": 1.0
  }
 }

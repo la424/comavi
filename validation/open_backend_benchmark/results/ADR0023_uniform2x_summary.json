@@ -7,10 +7,10 @@
   "paired_permutations": 10000,
   "cluster_bootstrap_draws": 2000,
   "inputs_sha256": {
-    "validation/open_backend_benchmark/results/benchmark_61_open_vs_foldx.csv": "ce64fd1a4b84b70f3a83e0e10eb7c2c619c8d532ce589b49e7c0860a648b81f0",
-    "validation/open_backend_benchmark/results/calibration_63_open_vs_foldx.csv": "7185ce8ef8d2d94f19546583a41a65ae40ca22471564ad4bde10f2ce25d1dd1a",
+    "validation/open_backend_benchmark/results/benchmark_61_open_vs_foldx.csv": "5ca3bf74e891922a5b05668cf60466488fe0b70478e55eb82b181f30e0919717",
+    "validation/open_backend_benchmark/results/calibration_63_open_vs_foldx.csv": "f31c035b26d8174ae3c69921120497335a772001e6b4093f4132da4a1914649a",
     "validation/isds_v2/results/2ocj_monomer_isds_v2.csv": "50d42b221729874458e95ca283b9d293fa40a3965d87ae08136ea49ca08cc802",
-    "reference_outputs/isds_v1/ISDS_v1_alphamissense_common_set.csv": "beb3504de39dbef9a88b0ff863128da5673a068208fb9adaafc58ef4e1aba31c",
+    "reference_outputs/isds_v1/ISDS_v1_alphamissense_common_set.csv": "9d4b9563cc77de6df3e53d6f2d88a8c2c832925731e2a0e37e751519804547f2",
     "validation/open_backend_benchmark/results/ADR0023_adjudication_summary.json": "5473952405a0655dfdeeda9450293be285d0c53d262ba05e8fe355ace00200c3",
     "validation/open_backend_benchmark/run_open_benchmark.py": "fee51e9ac87e6f1971829176833f4dce55bbd063d2b493b9f995ff8b772b2021"
   },
@@ -46,35 +46,35 @@
       -0.147738,
       0.060015
     ],
-    "paired_permutation_p": 0.519648
+    "paired_permutation_p": 0.527047
   },
   "SA_foldx_matched_n79": {
-    "n_axes": 77,
+    "n_axes": 71,
     "foldx51": {
-      "k": 57,
-      "value": 0.74026,
+      "k": 50,
+      "value": 0.704225,
       "ci95_exact": [
-        0.627744,
-        0.833567
+        0.584067,
+        0.806703
       ],
       "by_axis": {
         "mono": "19/26",
-        "cx": "17/22",
-        "bind": "17/23",
+        "cx": "16/23",
+        "bind": "11/16",
         "joint": "4/6"
       }
     },
     "mit_uniform2x": {
-      "k": 56,
-      "value": 0.727273,
+      "k": 50,
+      "value": 0.704225,
       "ci95_exact": [
-        0.613804,
-        0.822591
+        0.584067,
+        0.806703
       ],
       "by_axis": {
         "mono": "20/26",
-        "cx": "16/22",
-        "bind": "18/23",
+        "cx": "16/23",
+        "bind": "12/16",
         "joint": "2/6"
       }
     },
@@ -91,8 +91,8 @@
       ],
       "by_axis": {
         "mono": "23/30",
-        "cx": "19/25",
-        "bind": "25/33",
+        "cx": "18/25",
+        "bind": "26/33",
         "joint": "4/6"
       }
     },
@@ -115,14 +115,15 @@
   "nondisruptive_specificity_n27": {
     "n": 24,
     "foldx51": {
-      "correct_rejections": 21,
-      "value": 0.875,
+      "correct_rejections": 20,
+      "value": 0.833333,
       "ci95_exact": [
-        0.676389,
-        0.973441
+        0.626158,
+        0.952646
       ],
-      "silent_fpr": 0.125,
+      "silent_fpr": 0.166667,
       "false_calls": [
+        "pi3k:H1047R",
         "pi3k:N564D",
         "msh2_msh6:A636P",
         "msh2_msh6:C697F"
@@ -294,8 +295,8 @@
     "mlh1_k618e": {
       "foldx51": {
         "dominant_axis": "fold_complex",
-        "max_abs_ddg": 1.1737,
-        "margin_to_threshold": 1.3263
+        "max_abs_ddg": 1.6676,
+        "margin_to_threshold": 0.8324
       },
       "mit_uniform2x": {
         "dominant_axis": "monomer",
@@ -313,10 +314,10 @@
     "n_systems": 12,
     "valid_bootstrap_draws": 2000,
     "foldx51": {
-      "value": 0.807692,
+      "value": 0.85,
       "ci95_cluster": [
-        0.634607,
-        0.966667
+        0.687972,
+        0.986364
       ]
     },
     "mit_uniform2x": {
@@ -326,12 +327,12 @@
         0.979494
       ]
     },
-    "delta_mit_minus_foldx": 0.065385,
+    "delta_mit_minus_foldx": 0.023077,
     "delta_ci95_cluster": [
-      -0.120043,
-      0.226346
+      -0.142857,
+      0.165229
     ],
-    "paired_permutation_p": 0.392561
+    "paired_permutation_p": 0.767723
   },
   "heldout_binding_1JTG_2HHB_n29": {
     "n": 29,
@@ -364,15 +365,15 @@
         0.200191,
         0.844802
       ],
-      "pearson_r": 0.736217,
-      "pearson_p": 5.30679e-06,
+      "pearson_r": 0.73845,
+      "pearson_p": 4.80119e-06,
       "pearson_ci95_bootstrap": [
-        0.353642,
-        0.914365
+        0.357744,
+        0.914974
       ],
-      "ols_slope": 0.502079,
-      "ols_intercept": 0.640451,
-      "zero_intercept_k0": 0.630467
+      "ols_slope": 0.508223,
+      "ols_intercept": 0.638677,
+      "zero_intercept_k0": 0.636255
     }
   },
   "out_of_sample_2ocj_thermompnn": {
@@ -410,8 +411,8 @@
   "homology_sensitivity": {
     "rationale": "Protein-level training overlap (no PDB-ID overlap): calmodulin CALM1 has a 97%-identical domain in MegaScale train (2RRT); TNNI3's partner troponin C (TNNC1) has a 57%-identical EF-hand homolog (2AMI). Metrics recomputed with those benchmark targets removed.",
     "inputs_sha256": {
-      "reference_outputs/isds_v1/ISDS_v1_per_variant.csv": "2a7bce6638dd46483641b63fc81835f705352ada329b17912236599228fafc11",
-      "validation/isds_v2/results/ADR0024_evaluation_summary.json": "eaf336109ea35e2bd8f292c1421c5a978ae246ec840014cb77e7b65721f7ceff"
+      "reference_outputs/isds_v1/ISDS_v1_per_variant.csv": "a9dd7f30ebf16310f118f6706c063ff05b47ce9b811d4da1bad58d51f0d6f232",
+      "validation/isds_v2/results/ADR0024_evaluation_summary.json": "eb6661082d7c3514e5e7cc450dd00b8673164c418091691904abbb5c9e0b4f3b"
     },
     "excl_CALM1": {
       "excluded_systems": [
@@ -422,14 +423,14 @@
         "n": 50,
         "foldx51": 0.66,
         "mit_uniform2x": 0.63,
-        "paired_permutation_p": 0.739926
+        "paired_permutation_p": 0.741826
       },
       "SA_foldx_matched": {
-        "n_axes": 77,
-        "foldx51": "57/77",
-        "foldx51_value": 0.74026,
-        "mit_uniform2x": "56/77",
-        "mit_uniform2x_value": 0.727273,
+        "n_axes": 71,
+        "foldx51": "50/71",
+        "foldx51_value": 0.704225,
+        "mit_uniform2x": "50/71",
+        "mit_uniform2x_value": 0.704225,
         "paired_permutation_p": 1.0
       },
       "SA_all_raw_sign": {
@@ -442,8 +443,8 @@
       },
       "nondisruptive_specificity": {
         "n": 21,
-        "foldx51": "18/21",
-        "foldx51_value": 0.857143,
+        "foldx51": "17/21",
+        "foldx51_value": 0.809524,
         "mit_uniform2x": "18/21",
         "mit_uniform2x_value": 0.857143,
         "paired_permutation_p": 1.0
@@ -452,17 +453,17 @@
         "n": 33,
         "n_pathogenic": 23,
         "n_benign": 10,
-        "foldx51": 0.847826,
+        "foldx51": 0.873913,
         "mit_uniform2x": 0.878261,
-        "paired_permutation_p": 0.690331
+        "paired_permutation_p": 0.963604
       },
       "P46_priority_auroc": {
         "n": 40,
         "n_disruptive": 21,
-        "isds_v1_foldx": 0.839599,
+        "isds_v1_foldx": 0.83208,
         "isds_v2_mit": 0.827068,
-        "spearman_rho_v2_vs_v1": 0.942589,
-        "paired_permutation_p": 0.493951
+        "spearman_rho_v2_vs_v1": 0.949343,
+        "paired_permutation_p": 0.823018
       }
     },
     "excl_CALM1_TNNI3": {
@@ -475,14 +476,14 @@
         "n": 49,
         "foldx51": 0.653061,
         "mit_uniform2x": 0.622449,
-        "paired_permutation_p": 0.736026
+        "paired_permutation_p": 0.738526
       },
       "SA_foldx_matched": {
-        "n_axes": 75,
-        "foldx51": "55/75",
-        "foldx51_value": 0.733333,
-        "mit_uniform2x": "54/75",
-        "mit_uniform2x_value": 0.72,
+        "n_axes": 69,
+        "foldx51": "48/69",
+        "foldx51_value": 0.695652,
+        "mit_uniform2x": "48/69",
+        "mit_uniform2x_value": 0.695652,
         "paired_permutation_p": 1.0
       },
       "SA_all_raw_sign": {
@@ -495,8 +496,8 @@
       },
       "nondisruptive_specificity": {
         "n": 20,
-        "foldx51": "17/20",
-        "foldx51_value": 0.85,
+        "foldx51": "16/20",
+        "foldx51_value": 0.8,
         "mit_uniform2x": "17/20",
         "mit_uniform2x_value": 0.85,
         "paired_permutation_p": 1.0
@@ -505,17 +506,17 @@
         "n": 32,
         "n_pathogenic": 23,
         "n_benign": 9,
-        "foldx51": 0.835749,
+        "foldx51": 0.864734,
         "mit_uniform2x": 0.89372,
-        "paired_permutation_p": 0.420758
+        "paired_permutation_p": 0.684132
       },
       "P46_priority_auroc": {
         "n": 39,
         "n_disruptive": 21,
-        "isds_v1_foldx": 0.830688,
+        "isds_v1_foldx": 0.822751,
         "isds_v2_mit": 0.81746,
-        "spearman_rho_v2_vs_v1": 0.938866,
-        "paired_permutation_p": 0.49655
+        "spearman_rho_v2_vs_v1": 0.946356,
+        "paired_permutation_p": 0.819818
       }
     },
     "binding_1JTG_test_only": {
@@ -540,23 +541,23 @@
           "binding": 1.0
         },
         "foldx51": {
-          "MC_n56": 0.566038,
-          "MC_points": 30.0,
-          "SA_foldx_matched": "52/77",
-          "SA_all_raw_sign": "66/94",
-          "nondisruptive_TN_n27": 12,
-          "nondisruptive_specificity": 0.5,
-          "benign14_false_positives": 5,
+          "MC_n56": 0.584906,
+          "MC_points": 31.0,
+          "SA_foldx_matched": "50/71",
+          "SA_all_raw_sign": "70/94",
+          "nondisruptive_TN_n27": 11,
+          "nondisruptive_specificity": 0.458333,
+          "benign14_false_positives": 4,
           "measured_destab_recovery_n42": 27,
           "measured_destab_recovery_non1BRS": "18/23",
           "measured_destab_recovery_non1BRS_value": 0.782609,
-          "sensitivity_TP_n29": "24/29",
-          "attribution_n29": "20/29"
+          "sensitivity_TP_n29": "23/29",
+          "attribution_n29": "22/29"
         },
         "mit_uniform2x": {
           "MC_n56": 0.641509,
           "MC_points": 34.0,
-          "SA_foldx_matched": "58/77",
+          "SA_foldx_matched": "53/71",
           "SA_all_raw_sign": "73/94",
           "nondisruptive_TN_n27": 12,
           "nondisruptive_specificity": 0.5,
@@ -575,23 +576,23 @@
           "binding": 1.5
         },
         "foldx51": {
-          "MC_n56": 0.584906,
-          "MC_points": 31.0,
-          "SA_foldx_matched": "54/77",
-          "SA_all_raw_sign": "68/94",
-          "nondisruptive_TN_n27": 15,
-          "nondisruptive_specificity": 0.625,
-          "benign14_false_positives": 3,
+          "MC_n56": 0.679245,
+          "MC_points": 36.0,
+          "SA_foldx_matched": "52/71",
+          "SA_all_raw_sign": "73/94",
+          "nondisruptive_TN_n27": 17,
+          "nondisruptive_specificity": 0.708333,
+          "benign14_false_positives": 2,
           "measured_destab_recovery_n42": 23,
           "measured_destab_recovery_non1BRS": "17/23",
           "measured_destab_recovery_non1BRS_value": 0.73913,
-          "sensitivity_TP_n29": "21/29",
-          "attribution_n29": "18/29"
+          "sensitivity_TP_n29": "22/29",
+          "attribution_n29": "21/29"
         },
         "mit_uniform2x": {
           "MC_n56": 0.698113,
           "MC_points": 37.0,
-          "SA_foldx_matched": "61/77",
+          "SA_foldx_matched": "55/71",
           "SA_all_raw_sign": "76/94",
           "nondisruptive_TN_n27": 16,
           "nondisruptive_specificity": 0.666667,
@@ -610,23 +611,23 @@
           "binding": 2.0
         },
         "foldx51": {
-          "MC_n56": 0.650943,
-          "MC_points": 34.5,
-          "SA_foldx_matched": "56/77",
-          "SA_all_raw_sign": "70/94",
+          "MC_n56": 0.707547,
+          "MC_points": 37.5,
+          "SA_foldx_matched": "52/71",
+          "SA_all_raw_sign": "73/94",
           "nondisruptive_TN_n27": 19,
           "nondisruptive_specificity": 0.791667,
           "benign14_false_positives": 1,
           "measured_destab_recovery_n42": 18,
           "measured_destab_recovery_non1BRS": "13/23",
           "measured_destab_recovery_non1BRS_value": 0.565217,
-          "sensitivity_TP_n29": "21/29",
-          "attribution_n29": "18/29"
+          "sensitivity_TP_n29": "22/29",
+          "attribution_n29": "21/29"
         },
         "mit_uniform2x": {
           "MC_n56": 0.688679,
           "MC_points": 36.5,
-          "SA_foldx_matched": "59/77",
+          "SA_foldx_matched": "53/71",
           "SA_all_raw_sign": "74/94",
           "nondisruptive_TN_n27": 18,
           "nondisruptive_specificity": 0.75,
@@ -647,21 +648,21 @@
         "foldx51": {
           "MC_n56": 0.679245,
           "MC_points": 36.0,
-          "SA_foldx_matched": "57/77",
+          "SA_foldx_matched": "50/71",
           "SA_all_raw_sign": "71/94",
-          "nondisruptive_TN_n27": 21,
-          "nondisruptive_specificity": 0.875,
+          "nondisruptive_TN_n27": 20,
+          "nondisruptive_specificity": 0.833333,
           "benign14_false_positives": 0,
           "measured_destab_recovery_n42": 12,
           "measured_destab_recovery_non1BRS": "10/23",
           "measured_destab_recovery_non1BRS_value": 0.434783,
-          "sensitivity_TP_n29": "20/29",
-          "attribution_n29": "18/29"
+          "sensitivity_TP_n29": "19/29",
+          "attribution_n29": "19/29"
         },
         "mit_uniform2x": {
           "MC_n56": 0.632075,
           "MC_points": 33.5,
-          "SA_foldx_matched": "56/77",
+          "SA_foldx_matched": "50/71",
           "SA_all_raw_sign": "71/94",
           "nondisruptive_TN_n27": 20,
           "nondisruptive_specificity": 0.833333,
@@ -680,10 +681,10 @@
           "binding": 3.0
         },
         "foldx51": {
-          "MC_n56": 0.613208,
-          "MC_points": 32.5,
-          "SA_foldx_matched": "52/77",
-          "SA_all_raw_sign": "66/94",
+          "MC_n56": 0.641509,
+          "MC_points": 34.0,
+          "SA_foldx_matched": "47/71",
+          "SA_all_raw_sign": "68/94",
           "nondisruptive_TN_n27": 21,
           "nondisruptive_specificity": 0.875,
           "benign14_false_positives": 0,
@@ -691,12 +692,12 @@
           "measured_destab_recovery_non1BRS": "8/23",
           "measured_destab_recovery_non1BRS_value": 0.347826,
           "sensitivity_TP_n29": "16/29",
-          "attribution_n29": "14/29"
+          "attribution_n29": "15/29"
         },
         "mit_uniform2x": {
           "MC_n56": 0.59434,
           "MC_points": 31.5,
-          "SA_foldx_matched": "54/77",
+          "SA_foldx_matched": "48/71",
           "SA_all_raw_sign": "69/94",
           "nondisruptive_TN_n27": 20,
           "nondisruptive_specificity": 0.833333,
@@ -715,23 +716,23 @@
           "binding": 3.5
         },
         "foldx51": {
-          "MC_n56": 0.575472,
-          "MC_points": 30.5,
-          "SA_foldx_matched": "51/77",
-          "SA_all_raw_sign": "65/94",
+          "MC_n56": 0.59434,
+          "MC_points": 31.5,
+          "SA_foldx_matched": "45/71",
+          "SA_all_raw_sign": "66/94",
           "nondisruptive_TN_n27": 21,
           "nondisruptive_specificity": 0.875,
           "benign14_false_positives": 0,
           "measured_destab_recovery_n42": 6,
           "measured_destab_recovery_non1BRS": "6/23",
           "measured_destab_recovery_non1BRS_value": 0.26087,
-          "sensitivity_TP_n29": "13/29",
+          "sensitivity_TP_n29": "12/29",
           "attribution_n29": "12/29"
         },
         "mit_uniform2x": {
           "MC_n56": 0.603774,
           "MC_points": 32.0,
-          "SA_foldx_matched": "54/77",
+          "SA_foldx_matched": "48/71",
           "SA_all_raw_sign": "69/94",
           "nondisruptive_TN_n27": 21,
           "nondisruptive_specificity": 0.875,
@@ -750,23 +751,23 @@
           "binding": 3.5
         },
         "foldx51": {
-          "MC_n56": 0.641509,
-          "MC_points": 34.0,
-          "SA_foldx_matched": "55/77",
-          "SA_all_raw_sign": "69/94",
+          "MC_n56": 0.660377,
+          "MC_points": 35.0,
+          "SA_foldx_matched": "49/71",
+          "SA_all_raw_sign": "70/94",
           "nondisruptive_TN_n27": 21,
           "nondisruptive_specificity": 0.875,
           "benign14_false_positives": 0,
           "measured_destab_recovery_n42": 8,
           "measured_destab_recovery_non1BRS": "8/23",
           "measured_destab_recovery_non1BRS_value": 0.347826,
-          "sensitivity_TP_n29": "18/29",
+          "sensitivity_TP_n29": "16/29",
           "attribution_n29": "16/29"
         },
         "mit_uniform2x": {
           "MC_n56": 0.584906,
           "MC_points": 31.0,
-          "SA_foldx_matched": "53/77",
+          "SA_foldx_matched": "47/71",
           "SA_all_raw_sign": "68/94",
           "nondisruptive_TN_n27": 20,
           "nondisruptive_specificity": 0.833333,
@@ -827,11 +828,11 @@
       },
       "all_3_terms": {
         "terms": "isolated-subunit stability + assembled-complex stability + partner binding",
-        "detected_n29": "20/29",
-        "localized_n29": "18/29",
-        "complex_detected_n21": "15/21",
-        "complex_localized_n21": "13/21",
-        "nondisruptive_false_positives_n27": "3/24"
+        "detected_n29": "19/29",
+        "localized_n29": "19/29",
+        "complex_detected_n21": "14/21",
+        "complex_localized_n21": "14/21",
+        "nondisruptive_false_positives_n27": "4/24"
       }
     },
     "mit_uniform2x": {
@@ -884,7 +885,7 @@
             3.2927
           ],
           "binding": [
-            2.3057
+            2.3989
           ]
         },
         "mit_uniform2x": {
@@ -907,6 +908,58 @@
       }
     },
     {
+      "gene": "pik3ca",
+      "variant": "E545K",
+      "system": "pi3k",
+      "multi_chain_complex": true,
+      "curated_terms": {
+        "binding": "destab"
+      },
+      "curated_either_assembled_or_binding": false,
+      "detected_by": "mit_uniform2x",
+      "calls_2_5": {
+        "foldx51": {},
+        "mit_uniform2x": {
+          "fold_complex": "destab",
+          "binding": "destab"
+        }
+      },
+      "localized_2_5": {
+        "foldx51": false,
+        "mit_uniform2x": true
+      },
+      "ddg_kcal_mol": {
+        "foldx51": {
+          "monomer": [
+            0.0807
+          ],
+          "fold_complex": [
+            2.3163
+          ],
+          "binding": [
+            2.2075
+          ]
+        },
+        "mit_uniform2x": {
+          "monomer": [
+            -0.124128
+          ],
+          "fold_complex": [
+            4.856934
+          ],
+          "binding": [
+            7.310742
+          ]
+        }
+      },
+      "missed_engine_max_abs_ddg": 2.3163,
+      "missed_engine_first_recovery_cutoff": 2.0,
+      "missed_engine_calls_at_recovery": {
+        "fold_complex": "destab",
+        "binding": "destab"
+      }
+    },
+    {
       "gene": "mlh1",
       "variant": "R755W",
       "system": "mlh1_pms2",
@@ -919,12 +972,13 @@
       "detected_by": "foldx51",
       "calls_2_5": {
         "foldx51": {
+          "fold_complex": "stab",
           "binding": "stab"
         },
         "mit_uniform2x": {}
       },
       "localized_2_5": {
-        "foldx51": false,
+        "foldx51": true,
         "mit_uniform2x": false
       },
       "ddg_kcal_mol": {
@@ -933,10 +987,10 @@
             0.9673
           ],
           "fold_complex": [
-            -0.9432
+            -2.6964
           ],
           "binding": [
-            -9.6643
+            -3.2812
           ]
         },
         "mit_uniform2x": {
@@ -989,8 +1043,8 @@
             2.8501
           ],
           "binding": [
-            -0.03,
-            1.5986,
+            -0.0338,
+            1.6506,
             0.0
           ]
         },
@@ -1048,7 +1102,7 @@
           ],
           "binding": [
             0.0001,
-            -0.1374,
+            -0.1298,
             0.0001
           ]
         },
@@ -1233,7 +1287,7 @@
             4.7285
           ],
           "binding": [
-            4.1078
+            5.1003
           ]
         },
         "mit_uniform2x": {

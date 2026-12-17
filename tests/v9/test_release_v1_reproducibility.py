@@ -130,7 +130,7 @@ class ThresholdSweepRecordTests(unittest.TestCase):
                    "nondisruptive_false_positives_n27"))
                for m in ("foldx51", "mit_uniform2x") for t in ("isolated_subunit_only", "all_3_terms")}
         self.assertEqual(got, {("foldx51", "isolated_subunit_only"): ("7", "5", "2", "0", "2"),
-                               ("foldx51", "all_3_terms"): ("20", "18", "15", "13", "3"),
+                               ("foldx51", "all_3_terms"): ("19", "19", "14", "14", "4"),
                                ("mit_uniform2x", "isolated_subunit_only"): ("9", "6", "4", "1", "3"),
                                ("mit_uniform2x", "all_3_terms"): ("16", "15", "11", "10", "4")})
         pt = self.data["threshold_sweep"]["points"]["2.5"]
@@ -138,11 +138,11 @@ class ThresholdSweepRecordTests(unittest.TestCase):
             self.assertEqual(ab[m]["all_3_terms"]["detected_n29"], pt[m]["sensitivity_TP_n29"])
             self.assertEqual(ab[m]["all_3_terms"]["localized_n29"], pt[m]["attribution_n29"])
 
-    def test_eight_detection_disagreements(self) -> None:
+    def test_nine_detection_disagreements(self) -> None:
         dd = self.data["detection_disagreements_2_5"]
         by = {(d["gene"].upper(), d["variant"]): d for d in dd}
         self.assertEqual(sorted(k for k, d in by.items() if d["detected_by"] == "mit_uniform2x"),
-                         [("BRCA1", "L1664P"), ("HBB", "N102T")])
+                         [("BRCA1", "L1664P"), ("HBB", "N102T"), ("PIK3CA", "E545K")])
         missed = [d for d in dd if d["detected_by"] == "foldx51"]
         self.assertEqual(len(missed), 6)
         rec = [d for d in missed if d["missed_engine_first_recovery_cutoff"] is not None]
@@ -152,9 +152,9 @@ class ThresholdSweepRecordTests(unittest.TestCase):
         self.assertEqual({d["missed_engine_first_recovery_cutoff"] for d in rec}, {1.5, 2.0})
         self.assertNotIn(("TNNI3", "R145G"), by)
         r755 = by[("MLH1", "R755W")]
-        self.assertEqual(r755["calls_2_5"]["foldx51"], {"binding": "stab"})
-        self.assertFalse(r755["localized_2_5"]["foldx51"])
-        self.assertEqual(round(min(r755["ddg_kcal_mol"]["foldx51"]["binding"]), 2), -9.66)
+        self.assertEqual(r755["calls_2_5"]["foldx51"], {"fold_complex": "stab", "binding": "stab"})
+        self.assertTrue(r755["localized_2_5"]["foldx51"])
+        self.assertEqual(round(min(r755["ddg_kcal_mol"]["foldx51"]["binding"]), 2), -3.28)
 
     def test_sweep_points_and_foldx_manuscript_values(self) -> None:
         pts = self.data["threshold_sweep"]["points"]

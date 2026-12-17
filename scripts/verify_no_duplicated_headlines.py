@@ -73,6 +73,8 @@ ALLOWED = {
         "ADR-0023 adjudication record; tests/v9/test_decision_record_baselines.py gates its FoldX baseline",
     "docs/v9/ADR_0025_v14_citation_and_benchmark_rebaseline.md":
         "signed ADR 0025 decision record for the v14.0/v1.1.0 benchmark rebaseline",
+    "docs/v9/ADR_0026_v12_repairpdb_and_matched_wt_binding.md":
+        "signed ADR 0026 decision record for the v1.2.0 FoldX RepairPDB + matched-WT remediation",
     "docs/COMAVI_v7_canonical_benchmark_ledger.md":
         "immutable historical v7.7 ledger (archived; old SA CI lower bound 0.685 is not a current MC claim)",
 }

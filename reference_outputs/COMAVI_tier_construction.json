@@ -412,16 +412,16 @@
   "context_representable_only": "not computable from shipped data; no context-representability column exists in COMAVI_evidence_ledger.csv or scored_61var_canonical.csv"
  },
  "detection_auc": {
-  "energy": 0.794,
+  "energy": 0.79,
   "tier": 0.779,
-  "combined_zsum": 0.838,
+  "combined_zsum": 0.827,
   "delta_combined_minus_energy_ci": [
-   -0.036,
-   0.116
+   -0.029,
+   0.104
   ],
   "delta_combined_minus_tier_ci": [
-   -0.009,
-   0.131
+   -0.014,
+   0.113
   ],
   "note": "Same-cohort, not externally validated. The tier's interface bonus is partly definitional for structural class (15/21), so the combination gain is not independent of ground truth."
  }

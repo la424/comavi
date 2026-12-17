@@ -150,7 +150,7 @@ def compute_isds_row(row: pd.Series, fold_cols: Iterable[str], bind_cols: Iterab
         'isds_dominant_signed_ddg': dominant.signed_value,
         'isds_available': True,
         'isds_version': ISDS_VERSION,
-        'max_abs_energy_recomputed': dominant.abs_value,
+        'max_abs_energy_recomputed': max(x.abs_value for x in vals),
     }
 
 

@@ -7,11 +7,11 @@
  },
  "observed": {
   "score": 0.6792,
-  "arm_curated_silent": 0.875,
-  "arm_committed_structural": 0.5172,
-  "unweighted_mean_of_arms": 0.6961,
-  "gap_weighted_minus_balanced": -0.0169,
-  "note": "The cohort is close to balanced (45.3% curated silent), so the weighted score and the unweighted mean of the two arms differ by 0.017. The headline is therefore close to a balanced measure rather than an average dominated by the easier class, but it is not exactly one and both are reported."
+  "arm_curated_silent": 0.8333,
+  "arm_committed_structural": 0.5517,
+  "unweighted_mean_of_arms": 0.6925,
+  "gap_weighted_minus_balanced": -0.0133,
+  "note": "The cohort is close to balanced (45.3% curated silent), so the weighted score and the unweighted mean of the two arms differ by 0.013. The headline is therefore close to a balanced measure rather than an average dominated by the easier class, but it is not exactly one and both are reported."
  },
  "baselines": {
   "never_fire": {
@@ -82,7 +82,7 @@
   ],
   "margin_over_best_constant": 0.2169,
   "best_balanced": 0.5,
-  "observed_balanced": 0.6961,
+  "observed_balanced": 0.6925,
   "labels": {
    "Monomer fold destabilization": {
     "score": 0.1887,

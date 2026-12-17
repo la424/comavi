@@ -44,7 +44,7 @@
    "AlphaFold 3": {
     "variants": 25,
     "structural": 10,
-    "roc_auc": 0.7733
+    "roc_auc": 0.7467
    },
    "experimental": {
     "variants": 18,

@@ -4,23 +4,23 @@
  "n_benign": 11,
  "n_systems": 12,
  "auc_tier_alone": 0.695,
- "auc_energy_alone": 0.824,
- "auc_combined": 0.806,
- "delta_auc_combined_minus_energy": -0.0176,
+ "auc_energy_alone": 0.848,
+ "auc_combined": 0.801,
+ "delta_auc_combined_minus_energy": -0.0469,
  "delta_auc_cluster_ci95": [
-  -0.186,
-  0.093
+  -0.204,
+  0.039
  ],
  "auc_tier_cluster_ci95": [
   0.534,
   0.848
  ],
  "auc_energy_cluster_ci95": [
-  0.667,
-  0.969
+  0.706,
+  0.989
  ],
- "spearman_tier_vs_energy": -0.525,
- "spearman_p": 0.000359,
+ "spearman_tier_vs_energy": -0.554,
+ "spearman_p": 0.000141,
  "n_bootstrap": 2000,
  "note": "Equal-weight z-sum, not a fitted combination: any weight fit on these 49 variants and scored on the same 49 would be optimistically biased. Cluster bootstrap resamples whole systems."
 }

@@ -13,7 +13,7 @@ Usage (repo root):
 Every package part except word/document.xml is copied byte for byte from S1_Text.docx, and every paragraph,
 heading, caption, table and reference reuses the exact pPr/rPr/tblPr XML of S1_Text.docx.
 
-Every number is read from a committed record in the comavi repository (main, release v1.1.3):
+Every number is read from a committed record in the comavi repository (main, release v1.2.0):
   validation/open_backend_benchmark/results/ADR0023_uniform2x_summary.json     Section 1, 2 (Tables A, B, C, D;
                                                                                ablation and disagreements)
   validation/open_backend_benchmark/results/calibration_63_open_vs_foldx.csv   Section 1 (prediction-interval bound)
@@ -101,7 +101,7 @@ PIPE = py_consts("src/comavi/multimer/pipeline.py")
 SOFTWARE_DOI = re.search(r'^doi:\s*"([^"]+)"', open(REPO + "/CITATION.cff", encoding="utf-8").read(), re.M).group(1)
 DATASET_DOI = re.search(r"\*\*Benchmark structures:\*\*.*?DOI \[(10\.5281/zenodo\.\d+)\]\(https://doi\.org/\1\)",
                         open(REPO + "/README.md", encoding="utf-8").read(), re.S).group(1)
-RELEASE_TAG = "v1.1.3"  # git tag archived under SOFTWARE_DOI (label only; not a computed value)
+RELEASE_TAG = "v1.2.0"  # git tag archived under SOFTWARE_DOI (label only; not a computed value)
 
 # Values recorded only in the signed governance documents (asserted verbatim against the source below).
 DOC_VALUES = [
@@ -478,7 +478,7 @@ def section1_ablation():
             rec = "%s at %.1f: %s" % ("MIT ML" if other == ml else "FoldX 5.1", d["missed_engine_first_recovery_cutoff"],
                                        calls(d["missed_engine_calls_at_recovery"]))
         rows.append([lab(d), curated(d), trio(d["ddg_kcal_mol"][fx]), trio(d["ddg_kcal_mol"][ml]), det, rec])
-    assert (len(ml_missed), len(fx_missed)) == (6, 2) and len(rows) == 8
+    assert (len(ml_missed), len(fx_missed)) == (6, 3) and len(rows) == 9
     tC = ("Table C. Structurally disruptive variants on which FoldX 5.1 and the MIT machine-learning predictors (2× "
           "scaled) disagree at 2.5 kcal/mol, with the cutoff at which the missing method first detects each variant.",
           ["Variant", "Curated disrupted term(s)", "FoldX 5.1 ΔΔG (isolated / assembled / binding)",
@@ -492,9 +492,11 @@ def section1_ablation():
     assert len(rec_ml) == 6 and len(unrec_ml) == 0 and max(mx) < 2.5
     r755 = next(d for d in ml_missed if d["gene"] == "mlh1" and d["variant"] == "R755W")
     w37 = next(d for d in ml_missed if d["gene"] == "hbb" and d["variant"] == "W37Y")
-    assert r755["calls_2_5"][fx] == {"binding": "stab"} and not r755["localized_2_5"][fx]
+    assert r755["calls_2_5"][fx] == {"fold_complex": "stab", "binding": "stab"}
     assert w37["missed_engine_calls_at_recovery"] == {"binding": "stab"}
     assert r755["missed_engine_calls_at_recovery"] == {"binding": "destab"}
+    fx_labs = [lab(d) for d in fx_missed]
+    fx_list = (", ".join(fx_labs[:-1]) + " and " + fx_labs[-1]) if len(fx_labs) > 1 else fx_labs[0]
     p6 = [
         "Variant-level disagreements. At 2.5 kcal/mol the two methods disagree on detection for %d of the %d "
         "disruptive variants (Table C). The machine-learning predictors uniquely detect %s. All %d variants detected "
@@ -502,14 +504,17 @@ def section1_ablation():
         "kcal/mol) and are detected at %s to %s kcal/mol. Two of the %d lower-cutoff recoveries do not match the "
         "curated mechanism: for HBB W37Y the call at %.1f kcal/mol is a predicted stabilization of partner binding, and "
         "for MLH1 R755W the call at %.1f kcal/mol is on partner binding, which the curation does not implicate. "
-        "FoldX 5.1 also detects MLH1 R755W only through a strongly stabilizing binding energy (%s kcal/mol), so it "
-        "detects but does not localize this variant; FoldX 5.1 localizes %s of its %s detections and the "
-        "machine-learning predictors %s of %s." % (
-            len(dd), n_pos, " and ".join(lab(d) for d in fx_missed), len(ml_missed), f2(min(mx)), f2(max(mx)),
+        "FoldX 5.1 also detects MLH1 R755W in the opposite direction (%s kcal/mol assembled-complex stability and "
+        "%s kcal/mol binding), so under magnitude-only attribution FoldX 5.1 localizes %s of its %s detections "
+        "(18 of %s requiring matching sign) and the machine-learning predictors localize %s of %s." % (
+            len(dd), n_pos, fx_list, len(ml_missed), f2(min(mx)), f2(max(mx)),
             "%.1f" % min(rc), "%.1f" % max(rc), len(rec_ml),
             w37["missed_engine_first_recovery_cutoff"],
-            r755["missed_engine_first_recovery_cutoff"], neg("%+.2f" % big(r755["ddg_kcal_mol"][fx]["binding"])),
-            n(fx, al, "localized_n29"), n(fx, al, "detected_n29"), n(ml, al, "localized_n29"), n(ml, al, "detected_n29")),
+            r755["missed_engine_first_recovery_cutoff"],
+            neg("%+.2f" % big(r755["ddg_kcal_mol"][fx]["fold_complex"])),
+            neg("%+.2f" % big(r755["ddg_kcal_mol"][fx]["binding"])),
+            n(fx, al, "localized_n29"), n(fx, al, "detected_n29"), n(fx, al, "detected_n29"),
+            n(ml, al, "localized_n29"), n(ml, al, "detected_n29")),
     ]
     return p5, tC, p6
 
@@ -668,7 +673,7 @@ def section3():
         ["ThermoMPNN signed ΔΔG ρ: all 28 / 27 non-metal", "—", "%s / %s" % (f3(a28["thermompnn_signed_spearman_rho"]), f3(n27["thermompnn_signed_spearman_rho"])), ""],
         ["ThermoMPNN unsigned |ΔΔG| ρ: all 28 / 27 non-metal", "—", "%s / %s" % (f3(a28["thermompnn_abs_spearman_rho"]), f3(n27["thermompnn_abs_spearman_rho"])), ""],
     ]
-    assert (v2["p46"]["top10"]["hits"], v2["p46"]["top20"]["hits"], h1, h2) == (8, 16, (14, 16), (15, 18))
+    assert (v2["p46"]["top10"]["hits"], v2["p46"]["top20"]["hits"], h1, h2) == (8, 16, (13, 15), (15, 18))
     tE = ("Table F. Priority-score diagnostics for ISDS-v1 (FoldX 5.1) and ISDS-v2 (machine-learning predictors, 2× scaled).",
           ["Metric", "ISDS-v1 (FoldX 5.1)", "ISDS-v2 (MIT ML)", "Comparison / note"], [3300, 1900, 1900, 2260], rows)
     by = {r["mutation"]: r for r in OCJ}

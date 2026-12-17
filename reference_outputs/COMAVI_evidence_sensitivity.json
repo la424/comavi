@@ -1,7 +1,7 @@
 {
   "analysis": "evidence-restricted views of the mechanism-pattern score at 2.5 kcal/mol",
   "files": {
-    "canonical_sha256": "496a5c6054bfae95b21784bfb2ce43e137b75c9457eb2ac5771760e16beb83a6",
+    "canonical_sha256": "6879a6bf79b625190179ced251bef2a8e5e650ad54958519a7d1b6d84b60508c",
     "ledger_sha256": "dcdf644b99d02ae85c68c58facb376e0a8dbc6eaf0e2a7283916bee76939f281"
   },
   "constant_labels_graded": 31,
@@ -29,14 +29,14 @@
         0.2857
       ],
       "margin_p_at_or_below_zero": 0.032,
-      "comavi_balanced": 0.6961,
+      "comavi_balanced": 0.6925,
       "comavi_balanced_ci95": [
-        0.5704,
-        0.8106
+        0.5793,
+        0.81
       ],
       "best_constant_balanced": 0.5,
-      "arm_mechanism": 0.5172,
-      "arm_non_disruptive": 0.875,
+      "arm_mechanism": 0.5517,
+      "arm_non_disruptive": 0.8333,
       "removed": []
     },
     "without_population_only_negatives": {
@@ -59,14 +59,14 @@
         0.2838
       ],
       "margin_p_at_or_below_zero": 0.07,
-      "comavi_balanced": 0.6872,
+      "comavi_balanced": 0.6806,
       "comavi_balanced_ci95": [
-        0.5444,
+        0.5497,
         0.8063
       ],
       "best_constant_balanced": 0.5,
-      "arm_mechanism": 0.5172,
-      "arm_non_disruptive": 0.8571,
+      "arm_mechanism": 0.5517,
+      "arm_non_disruptive": 0.8095,
       "removed": [
         "PIK3R1 M326I",
         "PMS2 G857A",
@@ -93,14 +93,14 @@
         0.2683
       ],
       "margin_p_at_or_below_zero": 0.064,
-      "comavi_balanced": 0.6836,
+      "comavi_balanced": 0.6759,
       "comavi_balanced_ci95": [
-        0.5519,
+        0.5571,
         0.8056
       ],
       "best_constant_balanced": 0.5,
-      "arm_mechanism": 0.5172,
-      "arm_non_disruptive": 0.85,
+      "arm_mechanism": 0.5517,
+      "arm_non_disruptive": 0.8,
       "removed": [
         "CALM1 D96V",
         "CALM1 N98S",
@@ -128,14 +128,14 @@
         0.25
       ],
       "margin_p_at_or_below_zero": 0.204,
-      "comavi_balanced": 0.6704,
+      "comavi_balanced": 0.6582,
       "comavi_balanced_ci95": [
-        0.519,
+        0.504,
         0.8108
       ],
       "best_constant_balanced": 0.5,
-      "arm_mechanism": 0.5172,
-      "arm_non_disruptive": 0.8235,
+      "arm_mechanism": 0.5517,
+      "arm_non_disruptive": 0.7647,
       "removed": [
         "PIK3R1 M326I",
         "PMS2 G857A",

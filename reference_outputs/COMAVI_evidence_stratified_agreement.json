@@ -2,31 +2,31 @@
  "threshold": 2.5,
  "accounting": {
   "n_committed_axes": 94,
-  "n_ddg_axes_gradeable": 77,
-  "n_committed_but_gated_out": 17,
+  "n_ddg_axes_gradeable": 71,
+  "n_committed_but_gated_out": 23,
   "n_tier_axes_gradeable": 43,
-  "n_total_gradeable": 120,
+  "n_total_gradeable": 114,
   "note": "Committed axes carry ground truth; a committed axis is gradeable only if the prediction also clears confidence and internal-CI gating. The difference is the cost of those gates, not missing curation."
  },
  "crude": {
-  "quant_ok": 20,
-  "quant_n": 32,
-  "quant_rate": 0.625,
-  "soft_ok": 37,
-  "soft_n": 45,
-  "soft_rate": 0.822,
-  "OR": 0.36,
-  "p": 0.067
+  "quant_ok": 19,
+  "quant_n": 31,
+  "quant_rate": 0.613,
+  "soft_ok": 31,
+  "soft_n": 40,
+  "soft_rate": 0.775,
+  "OR": 0.46,
+  "p": 0.1908
  },
  "token_composition_by_grade": {
   "soft": {
-   "destab": 7,
-   "neutral": 38,
+   "destab": 8,
+   "neutral": 32,
    "stab": 0
   },
   "quantitative": {
    "destab": 26,
-   "neutral": 5,
+   "neutral": 4,
    "stab": 1
   }
  },
@@ -35,21 +35,21 @@
    "destab": {
     "quant_ok": 16,
     "quant_n": 26,
-    "soft_ok": 5,
-    "soft_n": 7,
+    "soft_ok": 6,
+    "soft_n": 8,
     "quant_rate": 0.615,
-    "soft_rate": 0.714,
-    "OR": 0.64,
-    "p": 1.0
+    "soft_rate": 0.75,
+    "OR": 0.533,
+    "p": 0.6809
    },
    "neutral": {
-    "quant_ok": 4,
-    "quant_n": 5,
-    "soft_ok": 32,
-    "soft_n": 38,
-    "quant_rate": 0.8,
-    "soft_rate": 0.842,
-    "OR": 0.75,
+    "quant_ok": 3,
+    "quant_n": 4,
+    "soft_ok": 25,
+    "soft_n": 32,
+    "quant_rate": 0.75,
+    "soft_rate": 0.781,
+    "OR": 0.84,
     "p": 1.0
    },
    "stab": {
@@ -58,25 +58,25 @@
     "n": 1
    }
   },
-  "OR_mantel_haenszel": 0.676,
-  "chi2": 0.028,
-  "p": 0.8677
+  "OR_mantel_haenszel": 0.62,
+  "chi2": 0.091,
+  "p": 0.7627
  },
  "by_evidence_type": {
   "E1_quantitative_energetic": {
-   "ok": 18,
-   "n": 25,
-   "rate": 0.72
+   "ok": 17,
+   "n": 23,
+   "rate": 0.739
   },
   "E2_quantitative_functional": {
    "ok": 2,
-   "n": 7,
-   "rate": 0.286
+   "n": 8,
+   "rate": 0.25
   },
   "E3_qualitative_experimental": {
-   "ok": 19,
-   "n": 24,
-   "rate": 0.792
+   "ok": 14,
+   "n": 19,
+   "rate": 0.737
   },
   "E4_population_frequency": {
    "ok": 6,
@@ -84,26 +84,26 @@
    "rate": 1.0
   },
   "E5_inferred_no_axis_assay": {
-   "ok": 12,
+   "ok": 11,
    "n": 15,
-   "rate": 0.8
+   "rate": 0.733
   }
  },
  "by_directness": {
   "coupled": {
-   "ok": 5,
-   "n": 7,
-   "rate": 0.714
+   "ok": 6,
+   "n": 8,
+   "rate": 0.75
   },
   "direct": {
-   "ok": 32,
-   "n": 47,
-   "rate": 0.681
+   "ok": 25,
+   "n": 40,
+   "rate": 0.625
   },
   "inferred": {
-   "ok": 20,
+   "ok": 19,
    "n": 23,
-   "rate": 0.87
+   "rate": 0.826
   }
  },
  "interpretation": "The crude contrast is confounded: quantitative measurement was sought for destabilizers, while qualitative and inferred tokens are predominantly neutral. Stratified by expected token the association is absent, so evidence grade does not explain the headline agreement."

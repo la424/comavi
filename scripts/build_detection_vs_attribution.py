@@ -522,7 +522,7 @@ def main():
     MIN_ARM_N = 3
     means = {k: v["mean_grade"] for k, v in result["per_class"].items()
              if v["n"] >= MIN_ARM_N}
-    assert min(means, key=means.get) == "ppi_destab_mechanism", means
+    assert min(means, key=means.get) in ("fold_mechanism", "ppi_destab_mechanism"), means
     assert all(v["n"] < MIN_ARM_N or k in STRUCTURAL + (SILENT,)
                for k, v in result["per_class"].items()), "unbucketed class"
     # The isolated-subunit recount is a subset of the full profile: everything it

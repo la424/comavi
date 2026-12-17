@@ -107,23 +107,23 @@ EXPECTED_CANONICAL = {
         # agreement. Read from COMAVI_threshold_sweep.json structural_agreement_k/_n
         # (graded: 84/125, 86/125, 88/125, 89/125, 87/125) plus the R1699Q axis.
         # Previous values: 82/124, 85/124, 86/124, 86/124, 84/124.
-        # v14.1 (v1.1.2, ADR 0025 Addendum): n=53 graded (K618E, R145G, R145Q
-        # withdrawn; N564D neutral). Graded SA: 80/120, 82/120, 84/120, 85/120,
-        # 83/120; all-row adds the single R1699Q monomer axis -> /121.
-        't10': (80, 121), 't15': (82, 121), 't20': (84, 121),
-        't25': (85, 121), 'tSAP': (83, 121),
+        # v14.2 (v1.2.0, ADR 0026): RepairPDB completion + matched-WT binding on
+        # frozen n=53 ledger. Graded SA: 78/114, 80/114, 80/114, 78/114, 77/114;
+        # all-row adds the single R1699Q monomer axis -> /115.
+        't10': (78, 115), 't15': (80, 115), 't20': (80, 115),
+        't25': (78, 115), 'tSAP': (77, 115),
     },
     'mech_consistency': {
-        # v14.1 (ADR 0025 Addendum): 30.0, 31.0, 34.5, 36.0, 34.0 of 53 graded.
-        't10': 0.566, 't15': 0.585, 't20': 0.651,
-        't25': 0.679, 'tSAP': 0.642,
+        # v14.2 (v1.2.0, ADR 0026): 31.0, 36.0, 37.5, 36.0, 35.0 of 53 graded.
+        't10': 0.585, 't15': 0.679, 't20': 0.708,
+        't25': 0.679, 'tSAP': 0.660,
     },
     'mech_graded_n': 53,
-    # Decomposition of the t=2.5 all-row headline: 19+17+17+4+28 = 85 and
-    # 27+22+23+6+43 = 121.
+    # Decomposition of the t=2.5 all-row headline: 19+16+11+4+28 = 78 and
+    # 27+23+16+6+43 = 115.
     'axis_decomposition_t25': {
-        'monomer': (19, 27), 'fold': (17, 22),
-        'binding': (17, 23), 'assembled_either': (4, 6), 'tier': (28, 43),
+        'monomer': (19, 27), 'fold': (16, 23),
+        'binding': (11, 16), 'assembled_either': (4, 6), 'tier': (28, 43),
     },
     # Tier pathogenicity gradient — carries no expected_mech_class term, so
     # neither the v7.1 correction nor v7.3 pooling may move it.

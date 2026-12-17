@@ -6,25 +6,25 @@
   "variant_bootstrap": 2000
  },
  "files": {
-  "canonical_sha256": "496a5c6054bfae95b21784bfb2ce43e137b75c9457eb2ac5771760e16beb83a6",
-  "stress_draws_sha256": "4ab66245d0119d52e06c52e6a4510ad1b2aefd88a6440ddf739b5996834eed09",
+  "canonical_sha256": "49e8dd8e6d40faf8952667e816f1cef351d921290669c0bf8fb3bfaa49802f95",
+  "stress_draws_sha256": "708ce87afc0af405279fd84c6cdd36472d2ddf753628d790d486a0ddd91db5a9",
   "stress_script_sha256": "df7eb854a77adfe59334c8130429b4f63ad3c985122ea75c31d987c7028c146d",
-  "stress_summary_sha256": "00c94a86fe51d8519260c2847d73da3d0578ea84c6c41a4323a8a147dabcf63d"
+  "stress_summary_sha256": "efda056327a9ab10942f643c8f08de42a8cad63dbeac49d2268692a5b700d379"
  },
  "observed": {
   "mechanism_consistency": 0.6792452830188679,
-  "structural_agreement": 0.7083333333333334
+  "structural_agreement": 0.6842105263157895
  },
  "population": {
   "all_row_structural_agreement": [
-   85,
-   121
+   78,
+   115
   ],
   "canonical_rows": 61,
   "mechanism_graded_variants": 53,
   "primary_structural_agreement": [
-   85,
-   120
+   78,
+   114
   ],
   "system_labels": [
    "brca1_bard1",
@@ -61,16 +61,16 @@
   },
   "sa": {
    "full_precision": [
-    0.6376705029838021,
-    0.7795347829227768
+    0.6,
+    0.7684269442262371
    ],
    "reportable_3": [
-    0.638,
-    0.78
+    0.6,
+    0.768
    ],
    "rounded_4": [
-    0.6377,
-    0.7795
+    0.6,
+    0.7684
    ]
   }
  },
@@ -78,29 +78,29 @@
   "mc": {
    "full_precision": [
     0.5566037735849056,
-    0.7926886792452817
+    0.7924528301886793
    ],
    "reportable_3": [
     0.557,
-    0.793
+    0.792
    ],
    "rounded_4": [
     0.5566,
-    0.7927
+    0.7925
    ]
   },
   "sa": {
    "full_precision": [
-    0.6160696428571429,
-    0.7951123254401942
+    0.5825842945874001,
+    0.7807017543859649
    ],
    "reportable_3": [
-    0.616,
-    0.795
+    0.583,
+    0.781
    ],
    "rounded_4": [
-    0.6161,
-    0.7951
+    0.5826,
+    0.7807
    ]
   }
  }

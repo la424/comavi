@@ -20,8 +20,8 @@
  "four_state_t25": {
   "convergent": {
    "n": 17,
-   "structural": 15,
-   "rate": 0.8824
+   "structural": 14,
+   "rate": 0.8235
   },
   "energy_only": {
    "n": 1,
@@ -30,8 +30,8 @@
   },
   "context_only": {
    "n": 11,
-   "structural": 2,
-   "rate": 0.1818
+   "structural": 3,
+   "rate": 0.2727
   },
   "neither": {
    "n": 14,
@@ -254,24 +254,26 @@
  "stratum_mc": {
   "convergent_all": {
    "n": 17,
-   "mc": 0.5882
+   "mc": 0.6471
   },
   "convergent_structural_gt": {
-   "n": 15,
-   "mc": 0.6667
+   "n": 14,
+   "mc": 0.7857
   },
   "convergent_silent_gt": {
-   "n": 2,
+   "n": 3,
    "mc": 0.0,
    "variants": [
     "C697F",
+    "H1047R",
     "N564D"
    ]
   },
   "tier_only_structural_gt": {
-   "n": 2,
+   "n": 3,
    "mc": 0.0,
    "variants": [
+    "E545K",
     "N102T",
     "Q542L"
    ]
@@ -282,15 +284,15 @@
   "n_pathogenic": 31,
   "n_benign": 11,
   "n_systems": 12,
-  "auc_energy": 0.824,
+  "auc_energy": 0.8475,
   "auc_tier": 0.695,
-  "auc_combined": 0.8065,
-  "spearman_tier_vs_energy": -0.5249,
-  "spearman_p": 0.00035906065001702845,
-  "auc_delta_combined_minus_energy": -0.0175,
+  "auc_combined": 0.8006,
+  "spearman_tier_vs_energy": -0.5541,
+  "spearman_p": 0.00014054068780787801,
+  "auc_delta_combined_minus_energy": -0.0469,
   "auc_delta_cluster_bootstrap_ci": [
-   -0.169,
-   0.094
+   -0.189,
+   0.046
   ],
   "auc_delta_bootstrap_n": 2000
  }

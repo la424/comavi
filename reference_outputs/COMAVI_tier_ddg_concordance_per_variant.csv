@@ -3,9 +3,9 @@ V11G,brca1_bard1,pathogenic,Tier 1,1,True,True,True,ppi_destab_mechanism,both ag
 C61G,brca1_bard1,pathogenic,Tier 1,1,True,True,True,fold_mechanism,both agree (tier 1-2 + ΔΔG fires),partial,True,0.5,2
 K45R,brca1_bard1,benign,Tier 3,3,False,False,False,structurally_silent,neither,consistent,False,1.0,0
 E100Q,brca1_bard1,vus,Tier 4,4,False,False,False,structurally_silent,neither,consistent,False,1.0,0
-E542K,pi3k,pathogenic_gof,Tier 2,2,True,True,True,ppi_destab_mechanism,both agree (tier 1-2 + ΔΔG fires),inconsistent,True,0.0,2
+E542K,pi3k,pathogenic_gof,Tier 2,2,True,True,True,ppi_destab_mechanism,both agree (tier 1-2 + ΔΔG fires),consistent,True,1.0,2
 E545K,pi3k,pathogenic_gof,Tier 2,2,True,False,True,ppi_destab_mechanism,tier only (ΔΔG silent),inconsistent,True,0.0,1
-H1047R,pi3k,pathogenic_gof,Tier 2,2,True,False,False,structurally_silent,tier only (ΔΔG silent),consistent,True,1.0,1
+H1047R,pi3k,pathogenic_gof,Tier 2,2,True,True,False,structurally_silent,both agree (tier 1-2 + ΔΔG fires),inconsistent,True,0.0,2
 N564D,pi3k,pathogenic,Tier 2,2,True,True,False,structurally_silent,both agree (tier 1-2 + ΔΔG fires),inconsistent,True,0.0,2
 M326I,pi3k,benign,Tier 4,4,False,False,False,structurally_silent,neither,consistent,False,1.0,0
 Q542L,mlh1_pms2,pathogenic,Tier 1,1,True,False,True,ppi_destab_mechanism,tier only (ΔΔG silent),inconsistent,True,0.0,1

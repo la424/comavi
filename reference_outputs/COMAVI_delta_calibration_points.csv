@@ -9,11 +9,11 @@ M1783T,3.73,2.8551,Monomer fold,BRCA1 BRCT,GdmCl unfolding,True,-0.8748999999999
 V1736A,4.2,1.2414,Monomer fold,BRCA1 BRCT,GdmCl unfolding,True,-2.9586,2.9586,True,False,1.7000000000000002,1.2586,False
 A1843P,4.89,6.4287,Monomer fold,BRCA1 BRCT,GdmCl unfolding,True,1.5387000000000004,1.5387000000000004,False,False,2.3899999999999997,3.9287,False
 Y1853C,6.04,3.3869,Monomer fold,BRCA1 BRCT,GdmCl unfolding,True,-2.6531000000000002,2.6531000000000002,False,False,3.54,0.8868999999999998,False
-N102T,3.0,-0.1374,Binding,Hb tetramer,assembly energetics,True,-3.1374,3.1374,True,False,0.5,2.6374,False
-W37Y,2.0,1.5986,Binding,Hb tetramer,assembly energetics,True,-0.4014,0.4014,False,False,0.5,0.9014,True
-W37A,5.0,4.5339,Binding,Hb tetramer,assembly energetics,True,-0.46609999999999996,0.46609999999999996,False,False,2.5,2.0339,False
-W37G,7.0,5.449,Binding,Hb tetramer,assembly energetics,True,-1.5510000000000002,1.5510000000000002,False,False,4.5,2.949,False
-W37E,9.0,5.1379,Binding,Hb tetramer,assembly energetics,True,-3.8621,3.8621,False,False,6.5,2.6379,False
+N102T,3.0,-0.1298,Binding,Hb tetramer,assembly energetics,True,-3.1298,3.1298,True,False,0.5,2.6298,False
+W37Y,2.0,1.6506,Binding,Hb tetramer,assembly energetics,True,-0.34939999999999993,0.34939999999999993,False,False,0.5,0.8493999999999999,True
+W37A,5.0,4.6415,Binding,Hb tetramer,assembly energetics,True,-0.35850000000000026,0.35850000000000026,False,False,2.5,2.1414999999999997,False
+W37G,7.0,5.4992,Binding,Hb tetramer,assembly energetics,True,-1.5008,1.5008,False,False,4.5,2.9992,False
+W37E,9.0,5.1954,Binding,Hb tetramer,assembly energetics,True,-3.8045999999999998,3.8045999999999998,False,False,6.5,2.6954000000000002,False
 DA54A,-0.528,-0.469,Binding,Barnase–barstar,SPR/ITC (SKEMPI),False,0.05900000000000005,0.05900000000000005,False,False,3.028,2.969,False
 YD29F,-0.132,0.49,Binding,Barnase–barstar,SPR/ITC (SKEMPI),False,0.622,0.622,False,False,2.632,2.01,False
 WD44F,0.056,1.732,Binding,Barnase–barstar,SPR/ITC (SKEMPI),False,1.676,1.676,False,False,2.444,0.768,False

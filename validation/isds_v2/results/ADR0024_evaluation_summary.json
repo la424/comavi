@@ -1,14 +1,14 @@
 {
   "adr": "ADR 0024",
-  "timestamp_utc": "2026-12-17T03:49:59Z",
+  "timestamp_utc": "2026-12-17T18:53:28Z",
   "seed": 20260821,
   "bootstrap_draws": 10000,
   "uniform_scale_k": 0.5,
   "inputs_sha256": {
-    "benchmark_61_open_vs_foldx.csv": "ce64fd1a4b84b70f3a83e0e10eb7c2c619c8d532ce589b49e7c0860a648b81f0",
-    "scored_61var_canonical.csv": "496a5c6054bfae95b21784bfb2ce43e137b75c9457eb2ac5771760e16beb83a6",
-    "ISDS_v1_per_variant.csv": "2a7bce6638dd46483641b63fc81835f705352ada329b17912236599228fafc11",
-    "ISDS_v1_alphamissense_common_set.csv": "beb3504de39dbef9a88b0ff863128da5673a068208fb9adaafc58ef4e1aba31c",
+    "benchmark_61_open_vs_foldx.csv": "5ca3bf74e891922a5b05668cf60466488fe0b70478e55eb82b181f30e0919717",
+    "scored_61var_canonical.csv": "6879a6bf79b625190179ced251bef2a8e5e650ad54958519a7d1b6d84b60508c",
+    "ISDS_v1_per_variant.csv": "a9dd7f30ebf16310f118f6706c063ff05b47ce9b811d4da1bad58d51f0d6f232",
+    "ISDS_v1_alphamissense_common_set.csv": "9d4b9563cc77de6df3e53d6f2d88a8c2c832925731e2a0e37e751519804547f2",
     "arm2_calibration_apo_vs_holo.csv": "df3f578a62ba2bb72ad72968cf82d1a1d28bf51e07ff1d48b54fdc272d4aa8c3",
     "2OCJ.pdb": "77dca9ab340b140cdf1a504d4b29a247ddee49af1a8da6129497e46a2b3cf4af"
   },
@@ -20,15 +20,15 @@
         "n": 43,
         "n_systems": 13,
         "n_pos": 21,
-        "auroc": 0.8377,
+        "auroc": 0.829,
         "ci95": [
-          0.7083,
-          0.946
+          0.6979,
+          0.9405
         ],
         "valid_bootstrap_draws": 10000,
-        "ap": 0.789,
-        "auroc_E_only": 0.7922,
-        "delta_auroc_isds_minus_E": 0.0455,
+        "ap": 0.7786,
+        "auroc_E_only": 0.7879,
+        "delta_auroc_isds_minus_E": 0.0411,
         "delta_auroc_vs_foldx": 0.0,
         "delta_auroc_vs_foldx_cluster_ci95": null,
         "perm_p_vs_foldx": 1.0,
@@ -42,24 +42,24 @@
         },
         "top20": {
           "k": 20,
-          "hits": 17,
-          "tie_averaged_hits": 17.0,
+          "hits": 16,
+          "tie_averaged_hits": 16.0,
           "n_pos": 21,
-          "precision": 0.85,
-          "recall": 0.8095
+          "precision": 0.8,
+          "recall": 0.7619
         },
         "spearman_rho_vs_foldx": 1.0,
         "spearman_p_vs_foldx": 0.0,
-        "loso_min": 0.8079,
+        "loso_min": 0.7974,
         "loso_min_system": "brca1_bard1",
-        "loso_max": 0.8783,
+        "loso_max": 0.8677,
         "loso_max_system": "msh2_msh6"
       },
       "am39": {
         "n": 36,
         "n_pos": 26,
         "n_neg": 10,
-        "auroc": 0.8115,
+        "auroc": 0.8192,
         "delta_auroc_vs_foldx": 0.0,
         "perm_p_vs_foldx": 1.0
       },
@@ -68,10 +68,10 @@
         "n_tier_bearing": 11,
         "n_unscored_no_tier_brct": 2,
         "max_score": 0.5024,
-        "median_score": 0.3131,
+        "median_score": 0.2779,
         "count_ge_0p65": 0,
         "count_ge_0p70": 0,
-        "mlh1_k618e_score": 0.4774,
+        "mlh1_k618e_score": 0.5159,
         "top3_benign": [
           {
             "system": "msh2_msh6",
@@ -88,8 +88,8 @@
             "gene": "pms2",
             "variant": "G857A",
             "tier": "Tier 2",
-            "score": 0.4565,
-            "E": 0.2464,
+            "score": 0.4587,
+            "E": 0.2507,
             "C": 0.6667,
             "dominant_axis": "complex_context"
           },
@@ -121,12 +121,12 @@
         "ap": 0.7884,
         "auroc_E_only": 0.7403,
         "delta_auroc_isds_minus_E": 0.0649,
-        "delta_auroc_vs_foldx": -0.0325,
+        "delta_auroc_vs_foldx": -0.0238,
         "delta_auroc_vs_foldx_cluster_ci95": [
-          -0.0859,
-          0.0222
+          -0.0782,
+          0.0579
         ],
-        "perm_p_vs_foldx": 0.2264,
+        "perm_p_vs_foldx": 0.3821,
         "top10": {
           "k": 10,
           "hits": 8,
@@ -143,8 +143,8 @@
           "precision": 0.8,
           "recall": 0.7619
         },
-        "spearman_rho_vs_foldx": 0.9387,
-        "spearman_p_vs_foldx": 1.436976062850184e-20,
+        "spearman_rho_vs_foldx": 0.9444,
+        "spearman_p_vs_foldx": 2.024649913510383e-21,
         "loso_min": 0.7699,
         "loso_min_system": "hemoglobin_tetramer",
         "loso_max": 0.8496,
@@ -155,8 +155,8 @@
         "n_pos": 26,
         "n_neg": 10,
         "auroc": 0.8308,
-        "delta_auroc_vs_foldx": 0.0192,
-        "perm_p_vs_foldx": 0.4689
+        "delta_auroc_vs_foldx": 0.0115,
+        "perm_p_vs_foldx": 0.6961
       },
       "benign": {
         "n_ledger_total": 13,
@@ -216,12 +216,12 @@
         "ap": 0.7764,
         "auroc_E_only": 0.7273,
         "delta_auroc_isds_minus_E": 0.0736,
-        "delta_auroc_vs_foldx": -0.0368,
+        "delta_auroc_vs_foldx": -0.0281,
         "delta_auroc_vs_foldx_cluster_ci95": [
-          -0.0971,
-          0.0214
+          -0.0892,
+          0.0563
         ],
-        "perm_p_vs_foldx": 0.2259,
+        "perm_p_vs_foldx": 0.3762,
         "top10": {
           "k": 10,
           "hits": 8,
@@ -238,8 +238,8 @@
           "precision": 0.8,
           "recall": 0.7619
         },
-        "spearman_rho_vs_foldx": 0.9375,
-        "spearman_p_vs_foldx": 2.1191092753680535e-20,
+        "spearman_rho_vs_foldx": 0.9443,
+        "spearman_p_vs_foldx": 2.13739389808939e-21,
         "loso_min": 0.7658,
         "loso_min_system": "brca1_bard1",
         "loso_max": 0.8446,
@@ -250,8 +250,8 @@
         "n_pos": 26,
         "n_neg": 10,
         "auroc": 0.8308,
-        "delta_auroc_vs_foldx": 0.0192,
-        "perm_p_vs_foldx": 0.4689
+        "delta_auroc_vs_foldx": 0.0115,
+        "perm_p_vs_foldx": 0.6961
       },
       "benign": {
         "n_ledger_total": 13,
@@ -311,12 +311,12 @@
         "ap": 0.7795,
         "auroc_E_only": 0.7403,
         "delta_auroc_isds_minus_E": 0.0498,
-        "delta_auroc_vs_foldx": -0.0476,
+        "delta_auroc_vs_foldx": -0.039,
         "delta_auroc_vs_foldx_cluster_ci95": [
-          -0.0957,
-          -0.004
+          -0.0844,
+          0.008
         ],
-        "perm_p_vs_foldx": 0.0464,
+        "perm_p_vs_foldx": 0.0946,
         "top10": {
           "k": 10,
           "hits": 8,
@@ -333,8 +333,8 @@
           "precision": 0.8,
           "recall": 0.7619
         },
-        "spearman_rho_vs_foldx": 0.9058,
-        "spearman_p_vs_foldx": 7.016860856006956e-17,
+        "spearman_rho_vs_foldx": 0.9165,
+        "spearman_p_vs_foldx": 6.543971826689801e-18,
         "loso_min": 0.7553,
         "loso_min_system": "brca1_bard1",
         "loso_max": 0.8321,
@@ -345,8 +345,8 @@
         "n_pos": 26,
         "n_neg": 10,
         "auroc": 0.8308,
-        "delta_auroc_vs_foldx": 0.0192,
-        "perm_p_vs_foldx": 0.5796
+        "delta_auroc_vs_foldx": 0.0115,
+        "perm_p_vs_foldx": 0.7507
       },
       "benign": {
         "n_ledger_total": 13,
@@ -406,12 +406,12 @@
         "ap": 0.7959,
         "auroc_E_only": 0.7403,
         "delta_auroc_isds_minus_E": 0.0498,
-        "delta_auroc_vs_foldx": -0.0476,
+        "delta_auroc_vs_foldx": -0.039,
         "delta_auroc_vs_foldx_cluster_ci95": [
-          -0.1143,
-          0.0108
+          -0.1091,
+          0.041
         ],
-        "perm_p_vs_foldx": 0.0599,
+        "perm_p_vs_foldx": 0.1332,
         "top10": {
           "k": 10,
           "hits": 8,
@@ -428,8 +428,8 @@
           "precision": 0.8,
           "recall": 0.7619
         },
-        "spearman_rho_vs_foldx": 0.8907,
-        "spearman_p_vs_foldx": 1.2751543695270345e-15,
+        "spearman_rho_vs_foldx": 0.8931,
+        "spearman_p_vs_foldx": 8.25780701755387e-16,
         "loso_min": 0.7528,
         "loso_min_system": "hemoglobin_tetramer",
         "loso_max": 0.8396,
@@ -440,8 +440,8 @@
         "n_pos": 26,
         "n_neg": 10,
         "auroc": 0.8346,
-        "delta_auroc_vs_foldx": 0.0231,
-        "perm_p_vs_foldx": 0.48
+        "delta_auroc_vs_foldx": 0.0154,
+        "perm_p_vs_foldx": 0.6604
       },
       "benign": {
         "n_ledger_total": 13,
@@ -505,17 +505,17 @@
       },
       {
         "band": "[0.4, 0.6)",
-        "n": 12,
-        "n_pos": 3,
+        "n": 13,
+        "n_pos": 4,
         "n_neg": 9,
-        "pos_rate": 0.25
+        "pos_rate": 0.3077
       },
       {
         "band": "[0.6, 0.8)",
-        "n": 7,
-        "n_pos": 6,
+        "n": 6,
+        "n_pos": 5,
         "n_neg": 1,
-        "pos_rate": 0.8571
+        "pos_rate": 0.8333
       },
       {
         "band": "[0.8, 1.0]",
@@ -565,7 +565,7 @@
   },
   "out_of_sample_2ocj_monomer": {
     "csv_path": "validation/isds_v2/results/2ocj_monomer_isds_v2.csv",
-    "worker_elapsed_s": 0.1782,
+    "worker_elapsed_s": 0.2346,
     "all_28": {
       "n": 28,
       "n_destab_ge_2": 10,

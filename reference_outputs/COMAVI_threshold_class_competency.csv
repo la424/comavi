@@ -1,6 +1,6 @@
 expected_mech_class,n,t10,t15,t20,t25,tSAP,threshold_averaged
 fold_mechanism,11,0.636,0.545,0.545,0.5,0.409,0.527
 mixed_structural,6,0.833,0.833,0.75,0.75,0.583,0.75
-ppi_destab_mechanism,11,0.545,0.455,0.455,0.455,0.455,0.473
+ppi_destab_mechanism,11,0.727,0.727,0.727,0.545,0.545,0.655
 ppi_stab_mechanism,1,0.0,0.0,0.0,0.0,0.0,0.0
-structurally_silent,24,0.5,0.625,0.792,0.875,0.875,0.733
+structurally_silent,24,0.458,0.708,0.792,0.833,0.875,0.733

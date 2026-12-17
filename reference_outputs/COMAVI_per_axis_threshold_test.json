@@ -4,13 +4,13 @@
   "t_monomer": 2.5,
   "t_complex_fold": 2.5,
   "t_binding": 2.5,
-  "detection_k": 20,
+  "detection_k": 19,
   "detection_n": 29,
-  "attribution_k": 18,
+  "attribution_k": 19,
   "attribution_n": 29,
   "interface_attribution_k": 7,
   "interface_attribution_n": 12,
-  "correct_rejection_k": 21,
+  "correct_rejection_k": 20,
   "correct_rejection_n": 24
  },
  "binding_threshold_sweep": [
@@ -18,71 +18,71 @@
    "t_monomer": 2.5,
    "t_complex_fold": 2.5,
    "t_binding": 1.0,
-   "detection_k": 20,
+   "detection_k": 21,
    "detection_n": 29,
-   "attribution_k": 18,
+   "attribution_k": 21,
    "attribution_n": 29,
-   "interface_attribution_k": 7,
+   "interface_attribution_k": 9,
    "interface_attribution_n": 12,
-   "correct_rejection_k": 19,
+   "correct_rejection_k": 20,
    "correct_rejection_n": 24
   },
   {
    "t_monomer": 2.5,
    "t_complex_fold": 2.5,
    "t_binding": 1.5,
-   "detection_k": 20,
+   "detection_k": 21,
    "detection_n": 29,
-   "attribution_k": 18,
+   "attribution_k": 21,
    "attribution_n": 29,
-   "interface_attribution_k": 7,
+   "interface_attribution_k": 9,
    "interface_attribution_n": 12,
-   "correct_rejection_k": 19,
+   "correct_rejection_k": 20,
    "correct_rejection_n": 24
   },
   {
    "t_monomer": 2.5,
    "t_complex_fold": 2.5,
    "t_binding": 2.0,
-   "detection_k": 20,
+   "detection_k": 21,
    "detection_n": 29,
-   "attribution_k": 18,
+   "attribution_k": 21,
    "attribution_n": 29,
-   "interface_attribution_k": 7,
+   "interface_attribution_k": 9,
    "interface_attribution_n": 12,
-   "correct_rejection_k": 21,
+   "correct_rejection_k": 20,
    "correct_rejection_n": 24
   },
   {
    "t_monomer": 2.5,
    "t_complex_fold": 2.5,
    "t_binding": 2.5,
-   "detection_k": 20,
+   "detection_k": 19,
    "detection_n": 29,
-   "attribution_k": 18,
+   "attribution_k": 19,
    "attribution_n": 29,
    "interface_attribution_k": 7,
    "interface_attribution_n": 12,
-   "correct_rejection_k": 21,
+   "correct_rejection_k": 20,
    "correct_rejection_n": 24
   }
  ],
  "best_by_interface_attribution": {
   "t_monomer": 2.5,
   "t_complex_fold": 2.5,
-  "t_binding": 2.5,
-  "detection_k": 20,
+  "t_binding": 2.0,
+  "detection_k": 21,
   "detection_n": 29,
-  "attribution_k": 18,
+  "attribution_k": 21,
   "attribution_n": 29,
-  "interface_attribution_k": 7,
+  "interface_attribution_k": 9,
   "interface_attribution_n": 12,
-  "correct_rejection_k": 21,
+  "correct_rejection_k": 20,
   "correct_rejection_n": 24
  },
  "gain_over_reference": {
-  "attribution": 0,
-  "interface_attribution": 0,
+  "attribution": 2,
+  "interface_attribution": 2,
   "correct_rejection": 0,
   "in_sample": true,
   "note": "The operating point is selected on the variants it is evaluated on, so the gain is an upper bound."
@@ -94,26 +94,26 @@
    {
     "system": "kras_craf",
     "variant": "G12D",
-    "predicted_binding": 0.057,
+    "predicted_binding": 0.015,
     "predicted_complex_fold": 2.286
    },
    {
     "system": "kras_craf",
     "variant": "G12V",
-    "predicted_binding": 0.058,
+    "predicted_binding": 0.014,
     "predicted_complex_fold": 0.248
    },
    {
     "system": "mlh1_pms2",
     "variant": "Q542L",
-    "predicted_binding": 0.393,
-    "predicted_complex_fold": 1.073
+    "predicted_binding": 2.035,
+    "predicted_complex_fold": 1.239
    },
    {
     "system": "pi3k",
-    "variant": "E542K",
-    "predicted_binding": 0.616,
-    "predicted_complex_fold": 3.154
+    "variant": "E545K",
+    "predicted_binding": 2.208,
+    "predicted_complex_fold": 2.316
    },
    {
     "system": "smad4_smad3",
@@ -124,16 +124,14 @@
   ]
  },
  "unreachable_by_any_threshold": {
-  "k": 5,
+  "k": 3,
   "of_missed": 5,
   "n": 12,
   "floor_kcal_mol": 1.0,
-  "median_predicted_binding": 0.058,
+  "median_predicted_binding": 0.014,
   "variants": [
    "kras_craf G12D",
    "kras_craf G12V",
-   "mlh1_pms2 Q542L",
-   "pi3k E542K",
    "smad4_smad3 I500V"
   ],
   "below_floor_but_attributed_via_assembled_stability": 1,
