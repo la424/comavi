@@ -27,7 +27,7 @@ def _make_full_data(chain_lengths: list[tuple[str, int]], inter_protein_pae: flo
             tplddt.append(91.5 if length > 1 else 99.0)
     n = len(tchains)
     pae = [[0.5 for _ in range(n)] for _ in range(n)]
-    # Mark polymer chains (>=10 tokens) vs single-token ions
+    # Mark polymer chains vs single-token ions.
     counts = {cid: length for cid, length in chain_lengths}
     for i in range(n):
         for j in range(n):
@@ -60,13 +60,16 @@ class TestWave2AF3DomainGate(unittest.TestCase):
         v_clash, _ = ev.evaluate_e5_gate(0.75, 0.75, 2.0, 1.0)
         self.assertEqual(v_clash, "GATE_OUT")
 
+        self.assertEqual(ev.evaluate_e5_gate(0.75, 0.75, 2.0, -1.0)[0], "GATE_OUT")
+        self.assertEqual(ev.evaluate_e5_gate(0.75, None, 2.0, 0.0)[0], "GATE_OUT")
+
     def test_zip_holo_zn_ion_cannot_mask_bad_protein_interface(self):
         """A ZN ion with PAE 0.8 A and chain_pair_iptm 0.88 must NOT rescue a bad protein-protein dock."""
         with tempfile.TemporaryDirectory() as td:
             zpath = Path(td) / "fold_zic3_zf_gli3_zf_holo10zn.zip"
             summary = {
                 "chain_ids": ["A", "B", "C"],
-                "chain_ptm": [0.78, 0.76, None],
+                "chain_ptm": [0.78, 0.76, 0.98],
                 "chain_pair_iptm": [
                     [0.78, 0.28, 0.88],
                     [0.28, 0.76, 0.85],
@@ -94,10 +97,11 @@ class TestWave2AF3DomainGate(unittest.TestCase):
                     json.dumps(full_data),
                 )
 
-            rows = ev.scan_af3_directory(Path(td))
+            rows = ev.scan_af3_directory(Path(td), include_pending=False)
             self.assertEqual(len(rows), 1)
             r = rows[0]
-            self.assertEqual(r["e5_verdict"], "GATE_OUT")
+            self.assertEqual(r["e5_af3_verdict"], "GATE_OUT")
+            self.assertEqual(r["foldx_repair_status"], "BLOCKED_AF3_GATE")
             self.assertAlmostEqual(r["protein_pair_iptm"], 0.28)
             self.assertAlmostEqual(r["pae_min_angstrom"], 12.4)
             self.assertIn("iptm=0.28<0.55", r["gate_reasons"])
@@ -132,16 +136,82 @@ class TestWave2AF3DomainGate(unittest.TestCase):
             )
 
             out_csv = Path(td) / "gate.csv"
-            rc = ev.main(["--af3-dir", str(td), "--out-csv", str(out_csv)])
+            rc = ev.main(["--af3-dir", str(td), "--out-csv", str(out_csv), "--no-pending"])
             self.assertEqual(rc, 0)
             with open(out_csv, "r", encoding="utf-8") as fh:
                 recs = list(csv.DictReader(fh))
             self.assertEqual(len(recs), 1)
-            self.assertEqual(recs[0]["e5_verdict"], "ADOPT")
-            self.assertEqual(recs[0]["gate_reasons"], "PASS_ALL_E5")
+            self.assertEqual(recs[0]["e5_af3_verdict"], "ADOPT")
+            self.assertEqual(recs[0]["foldx_repair_status"], "PENDING_FOLDX_RENEWAL")
+            self.assertEqual(recs[0]["gate_reasons"], "PASS_AF3_CRITERIA")
             key_plddts = json.loads(recs[0]["key_site_plddts"])
             self.assertAlmostEqual(key_plddts["DVL2_D441Y"], 96.4)
             self.assertAlmostEqual(key_plddts["DVL2_R415Q"], 91.5)
+
+    def test_server_zip_layout_and_pending_manifest_jobs(self):
+        job = "dvl2_dep_vangl2_cterm"
+        summary = {
+            "chain_ids": ["A", "B"],
+            "chain_ptm": [0.79, 0.61],
+            "chain_pair_iptm": [[0.79, 0.19], [0.19, 0.61]],
+            "chain_pair_pae_min": [[0.76, 11.83], [11.64, 0.76]],
+            "iptm": 0.19,
+            "has_clash": 0,
+        }
+        full_data = _make_full_data([("A", 28), ("B", 2)], inter_protein_pae=11.6)
+        del full_data["token_plddts"]
+        cif = """data_model
+loop_
+_atom_site.group_PDB
+_atom_site.id
+_atom_site.type_symbol
+_atom_site.label_atom_id
+_atom_site.label_alt_id
+_atom_site.label_comp_id
+_atom_site.label_asym_id
+_atom_site.label_seq_id
+_atom_site.pdbx_PDB_ins_code
+_atom_site.Cartn_x
+_atom_site.Cartn_y
+_atom_site.Cartn_z
+_atom_site.occupancy
+_atom_site.B_iso_or_equiv
+_atom_site.pdbx_PDB_model_num
+ATOM 1 C CA . ARG A  2 ? 0 0 0 1  70.2 1
+ATOM 2 C CA . ASP A 28 ? 0 4 0 1  81.3 1
+ATOM 3 O OD1 . ASP A 28 ? 1 4 0 1  64.0 1
+ATOM 4 C CA . GLU B  1 ? 4 0 0 1  70.0 1
+ATOM 5 O OE1 . GLU B  1 ? 4 4 0 1  70.0 1
+ATOM 6 H H . GLU B  1 ? 1 3 0 1 100.0 1
+"""
+        layouts = [
+            (f"fold_{job}", [{"name": job}]),
+            (f"nested/FOLD_{job.upper()}", {"name": "different_request_name"}),
+            ("nested/renamed", {"name": f"FOLD_{job.upper()}"}),
+        ]
+        for prefix, request in layouts:
+            with self.subTest(prefix=prefix), tempfile.TemporaryDirectory() as td:
+                with zipfile.ZipFile(Path(td) / f"fold_{job}.zip", "w") as zf:
+                    zf.writestr(f"{prefix}_summary_confidences_0.json", json.dumps(summary))
+                    zf.writestr(f"{prefix}_full_data_0.json", json.dumps(full_data))
+                    zf.writestr(f"{prefix}_model_0.cif", cif)
+                    zf.writestr(f"{prefix}_job_request.json", json.dumps(request))
+
+                rows = ev.scan_af3_directory(Path(td))
+                self.assertEqual(len(rows), 7)
+                scored, *pending = rows
+                self.assertEqual(scored["job_name"], job)
+                self.assertEqual(scored["e5_af3_verdict"], "GATE_OUT")
+                self.assertEqual(scored["foldx_repair_status"], "BLOCKED_AF3_GATE")
+                self.assertEqual(scored["protein_pair_iptm"], 0.19)
+                self.assertEqual(scored["pae_min_angstrom"], 11.6)
+                self.assertEqual(scored["dvl2_d441_plddt"], 81.3)
+                self.assertEqual(scored["dvl2_d441_partner_dist_A"], 3.0)
+                self.assertEqual(scored["dvl2_r415_plddt"], 70.2)
+                self.assertEqual(scored["dvl2_r415_partner_dist_A"], 4.0)
+                self.assertEqual(scored["dvl2_r415_nearest_partner"], "VANGL2:GLU239")
+                self.assertEqual({r["e5_af3_verdict"] for r in pending}, {"PENDING_AF3_OUTPUT"})
+                self.assertEqual({r["foldx_repair_status"] for r in pending}, {"PENDING_AF3_OUTPUT"})
 
 
 if __name__ == "__main__":
