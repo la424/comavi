@@ -19,7 +19,7 @@
   "committed_change_count": 193,
   "conclusion": "ADR 0026 FoldX 5.1 RepairPDB completion and matched-WT AnalyseComplex remediation; evidence ledger (n=53) and MIT ML energies held strictly frozen; historical archives untouched.",
   "decision_record": "docs/v9/ADR_0026_v12_repairpdb_and_matched_wt_binding.md",
-  "head_commit": "5cad1514eb18af343eb89ba3bf69ae74556dc68d",
+  "head_commit": "54076ca436607583e68e14640d01f6499a6c35d0",
   "historical_archives_untouched": {
     "v3_0_1_methods": "63c67fe33b6983d9e76b464a3ee12223dd98a9ff",
     "v7_7_finalize": "7f60a4e93576591b16734ac8c9c61a7786e27c20"
