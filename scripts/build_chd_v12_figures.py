@@ -25,6 +25,7 @@ import matplotlib.patches as mpatches
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
+from sklearn.metrics import cohen_kappa_score
 
 REPO = Path(__file__).resolve().parents[1]
 DESK = Path.home() / "Desktop" / "COMAVI_for_Notebook"
@@ -433,11 +434,24 @@ def build_figure3(col: pd.DataFrame, v2: pd.DataFrame) -> None:
     ax1.spines["right"].set_visible(False)
 
     # --- Panel B: ISDS-v1 (FoldX 5.1) vs ISDS-v2 (MIT ML ThermoMPNN + StaB-ddG 2x) ---
-    rho_all, p_all = spearmanr(v2["isds_v1_foldx"], v2["isds_v2_mit_ml"])
-    v2_pat = v2[v2["cohort"] == "patient_population"]
-    v2_zic = v2[v2["cohort"] == "known_pathogenic_control"]
+    v2_c = v2.copy()
+    v2_c["tier_num"] = v2_c["min_tier"].astype(str).str.extract(r"(\d)").astype(float)
+    v2_c["C"] = (4.0 - v2_c["tier_num"]) / 3.0
+    v2_c["E1"] = 2.0 * v2_c["isds_v1_foldx"] - v2_c["C"]
+    v2_c["E2"] = 2.0 * v2_c["isds_v2_mit_ml"] - v2_c["C"]
+    v2_c["fx_max_abs"] = v2_c[["foldx_ddg_monomer", "foldx_best_complex_fold", "foldx_best_complex_bind"]].abs().max(axis=1)
+
+    rho_all, p_all = spearmanr(v2_c["isds_v1_foldx"], v2_c["isds_v2_mit_ml"])
+    v2_pat = v2_c[v2_c["cohort"] == "patient_population"]
+    v2_zic = v2_c[v2_c["cohort"] == "known_pathogenic_control"]
     rho_pat, _ = spearmanr(v2_pat["isds_v1_foldx"], v2_pat["isds_v2_mit_ml"])
     rho_zic, _ = spearmanr(v2_zic["isds_v1_foldx"], v2_zic["isds_v2_mit_ml"])
+    rho_e_all, _ = spearmanr(v2_c["E1"], v2_c["E2"])
+    rho_e_pat, _ = spearmanr(v2_pat["E1"], v2_pat["E2"])
+    h1 = v2_c["fx_max_abs"] >= 2.0
+    h2 = v2_c["ml_max_abs_ddg_2x"] >= 2.0
+    agree_20 = int((h1 == h2).sum())
+    kappa_20 = float(cohen_kappa_score(h1, h2))
 
     ax2.plot([0, 1], [0, 1], color="#94A3B8", ls="--", lw=1.0, zorder=1, label="Identity (y = x)")
     ax2.scatter(v2_pat["isds_v1_foldx"], v2_pat["isds_v2_mit_ml"], s=52, c=TEAL, marker="o",
@@ -450,7 +464,7 @@ def build_figure3(col: pd.DataFrame, v2: pd.DataFrame) -> None:
         "KPNA6 I498T": ("KPNA6 I498T\n(MIT +3.03/+2.59)", (0.69, 0.50), TEAL),
         "SHROOM3 G60V": ("SHROOM3 G60V\n(Benign; MIT +3.65)", (0.58, 0.34), BLUE),
         "ROCK2 T367M": ("ROCK2 T367M\n(neutral both)", (0.42, 0.20), "#475569"),
-        "DVL2 D441Y": ("DVL2 D441Y\n(MIT +3.29 DEP fold\nhypothesis)", (0.20, 0.72), AMBER),
+        "DVL2 D441Y": ("DVL2 D441Y\n(MIT +3.29 DEP fold\nhypothesis)", (0.19, 0.65), AMBER),
         "ZIC3 C297F": ("ZIC3 C297F", (0.88, 0.96), PURPLE),
         "ZIC3 H318N": ("ZIC3 H318N\n(metal caveat)", (0.52, 0.92), PURPLE),
     }
@@ -466,10 +480,15 @@ def build_figure3(col: pd.DataFrame, v2: pd.DataFrame) -> None:
         )
 
     ax2.text(
-        0.04, 0.96,
-        f"All evaluable (n = {len(v2)}):\nSpearman ρ = {rho_all:.4f}\n(p = {p_all:.1e})\nOpen MIT ML (2×, seed 42)",
-        fontsize=7.6, va="top", ha="left", color="#0F172A",
-        bbox=dict(boxstyle="round,pad=0.35", fc="#F8FAFC", ec="#94A3B8", lw=0.8),
+        0.03, 0.97,
+        f"Composite ISDS (n = {len(v2_c)}):\n"
+        f"  ρ = {rho_all:.3f} (pts {rho_pat:.3f}; shared C)\n"
+        f"Energy-only E1 vs E2:\n"
+        f"  ρ = {rho_e_all:.3f} (pts {rho_e_pat:.3f})\n"
+        f"Binary ≥2.0: {agree_20}/{len(v2_c)} (κ = {kappa_20:.2f})",
+        fontsize=6.8, va="top", ha="left", color="#0F172A",
+        bbox=dict(boxstyle="round,pad=0.30", fc="#F8FAFC", ec="#94A3B8", lw=0.8),
+        zorder=8,
     )
 
     ax2.set_xlim(-0.02, 1.02)

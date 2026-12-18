@@ -155,8 +155,9 @@ def main() -> int:
         "0.881", "0.850", "0.819", "0.42",
         "10.5281/zenodo.21284083", "10.5281/zenodo.25200570",
         "la424/comavi-workbench", "e6dbe8c", "v1.2.0",
-        # CHD v1.2.0 clean FoldX & MIT ML numbers
+        # CHD v1.2.0 clean FoldX & MIT ML numbers (including energy-only concordance & kappa)
         f"{rho_all:.3f}", f"{rho_pat:.3f}", f"{rho_zic:.3f}",
+        "0.570", "0.345", "0.942", "0.929", "0.199", "0.326", "32/43", "0.40",
         "+5.22", "+5.72", "+4.12", "+4.08", "+2.19", "+2.02",
         "+15.73", "+3.57", "+2.57", "+2.51", "+2.85",
         "+10.02", "+8.68", "+7.71",
