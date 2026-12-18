@@ -131,7 +131,7 @@ FoldX 5.1 on the literature-curated benchmark (61 variants, 14 protein systems; 
 
 - **Mechanism-pattern score:** 0.632 (33.5/53) vs. FoldX 0.679 (p = 0.53); **directional agreement:** 50/71 vs. 50/71 (p = 1.00).
 - **Non-disruptive specificity:** 20/24 (83.3%) vs. 20/24 (83.3%); **benign false positives:** 0/13 for both.
-- **Prioritization:** ISDS-v2 ROC AUC 0.805 vs. ISDS-v1 0.829 (ρ = 0.944, p = 0.382).
+- **Prioritization:** ISDS-v2 ROC AUC 0.805 vs. ISDS-v1 0.829 (ρ = 0.944, p = 0.382); composite ranking shares context term C, with energy-only E ρ = 0.689 and moderate binary agreement at 2.5 kcal/mol (34/43, κ = 0.560).
 - **Independent p53 2OCJ folding** (ThermoMPNN, n = 28): ρ = 0.781; 0.852 for the 27 non-Zn variants.
 
 These are internal, system-aware benchmark results. They do not establish external generalization or a

@@ -867,12 +867,14 @@ def section3():
         "ISDS-v2 applies the ISDS-v1 formula to the 2×-scaled machine-learning energies with a single reference "
         "constant of 2.5 kcal/mol for all 3 energy terms (main text Methods). Table F compares the two scores on the "
         "%d complex variants and on the independent p53 2OCJ set. Within the composite ranking, the 2 scores agree closely "
-        "(ρ = %s), reflecting both the shared structural-context term C (ρ = %s with ISDS-v1 and %s with ISDS-v2) and "
-        "substantial energy-only agreement (E_v1 vs. E_v2 ρ = %s, p = %s; max |ΔΔG| ρ = %s; binary 2.5 kcal/mol call "
-        "agreement %d/%d, κ = %s). ISDS-v2 places %d fewer disruptive variant%s in the top 10 and %d fewer in the top 20, and its "
+        "(ρ = %s), reflecting both the shared structural-context term C (ρ = %s with ISDS-v1 and %s with ISDS-v2) "
+        "alongside energy-only rank correlation (E_v1 vs. E_v2 ρ = %s, p = %s; max |ΔΔG| ρ = %s) and moderate binary "
+        "2.5 kcal/mol call agreement (%d/%d, κ = %s), so ρ = %s indexes agreement of the combined ranking rather than "
+        "of the two energy engines alone. ISDS-v2 places %d fewer disruptive variant%s in the top 10 and %d fewer in the top 20, and its "
         "high-score band (≥ 0.60) is slightly larger and similarly enriched (%d of %d disruptive vs. %d of %d)." % (
             n_p, f3(v2["p46"]["spearman_rho_vs_foldx"]), f3(ec["rho_c1"]), f3(ec["rho_c2"]),
             f3(ec["rho_e"]), _sci_p(ec["p_e"]), f3(ec["rho_max"]), ec["agree_p43"], ec["n_p43"], f3(ec["kappa_p43"]),
+            f3(v2["p46"]["spearman_rho_vs_foldx"]),
             d10, "" if d10 == 1 else "s", d20, h2[0], h2[1], h1[0], h1[1]),
         "Unsigned energies on 2OCJ. The energy component of both priority scores uses the magnitude |ΔΔG| because "
         "strongly stabilizing predictions at interfaces can also indicate disruption. On a folding-only dataset this "
