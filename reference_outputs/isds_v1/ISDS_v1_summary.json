@@ -56,15 +56,15 @@
       "Neither"
     ],
     "structural": [
-      15,
+      14,
       0,
-      2,
+      3,
       4
     ],
     "no_lesion": [
-      2,
+      3,
       1,
-      9,
+      8,
       10
     ]
   },
@@ -214,7 +214,7 @@
     }
   },
   "files": {
-    "canonical_input_sha256": "6879a6bf79b625190179ced251bef2a8e5e650ad54958519a7d1b6d84b60508c",
+    "canonical_input_sha256": "49e8dd8e6d40faf8952667e816f1cef351d921290669c0bf8fb3bfaa49802f95",
     "a636p_audit_sha256": "2418e563ee10ed3f046aad8f3cfc9efeb90cca3e8b14f5747cdb8484426316e6",
     "canonical_isds_audit_sha256": "460099ebd53c56a32261e7b56196acaf1f21e6ff42dca54a8c83f2970185205e",
     "per_variant_sha256": "a9dd7f30ebf16310f118f6706c063ff05b47ce9b811d4da1bad58d51f0d6f232"

@@ -122,7 +122,7 @@
  ],
  "sensitivity_invariance_is_identity": {
   "structural_variants_removed_by_requiring_strong_tier": {
-   "t10": 2,
+   "t10": 1,
    "t15": 1,
    "t20": 1,
    "t25": 0,
@@ -203,30 +203,29 @@
  "specificity_gain": {
   "by_threshold": {
    "t10": {
-    "specificity_energy_only": 0.5,
+    "specificity_energy_only": 0.455,
     "specificity_convergent": 0.682,
-    "gain": 0.182,
+    "gain": 0.227,
     "energy_only_cell_n": 6,
-    "energy_only_systems": 4,
+    "energy_only_systems": 5,
     "energy_only_distinct_residues": 6,
     "energy_only_variants": [
      "V384D",
-     "H718Y",
      "A636P",
      "G322D",
      "G12D",
+     "N98S",
      "R53H"
     ]
    },
    "t15": {
-    "specificity_energy_only": 0.636,
-    "specificity_convergent": 0.773,
-    "gain": 0.136,
-    "energy_only_cell_n": 4,
-    "energy_only_systems": 3,
-    "energy_only_distinct_residues": 4,
+    "specificity_energy_only": 0.727,
+    "specificity_convergent": 0.818,
+    "gain": 0.091,
+    "energy_only_cell_n": 3,
+    "energy_only_systems": 2,
+    "energy_only_distinct_residues": 3,
     "energy_only_variants": [
-     "V384D",
      "A636P",
      "G322D",
      "G12D"
@@ -246,8 +245,8 @@
     ]
    },
    "t25": {
-    "specificity_energy_only": 0.864,
-    "specificity_convergent": 0.909,
+    "specificity_energy_only": 0.818,
+    "specificity_convergent": 0.864,
     "gain": 0.045,
     "energy_only_cell_n": 1,
     "energy_only_systems": 1,

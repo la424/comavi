@@ -750,7 +750,15 @@ def build_manuscript():
         "underpredicted outliers noted above (BRCA1 V1736A and HBB N102T)."
     ))
     add_raw(43)  # Glu73 paragraph (exact same 63 calibration comparisons)
-    add_raw(44)  # Fig 5 caption
+    add_p2(fig_t, "Fig 5. Predicted versus measured ΔΔG across 63 biophysical comparisons. ", (
+        "(A) Predicted versus measured ΔΔG for all 63 comparisons across BRCA1 BRCT (indigo), hemoglobin (plum), "
+        "barnase–barstar (teal; open circles mark the 7 barnase Glu73 substitutions), and TEM1–BLIP (gold with "
+        "charcoal edge), with the least-squares fit (slope = 0.42) and 1:1 identity line shown. (B) Prediction error "
+        "(predicted minus measured) versus measured ΔΔG (ρ = −0.66). (C) Isolated-subunit stability versus measured "
+        "unfolding ΔG for BRCA1 BRCT (ρ = 0.72). (D) Predicted partner binding energy versus measured assembly energy "
+        "for hemoglobin β-chain variants (ρ = 0.80). Dash-dot lines mark the 2.5 kcal/mol reference cutoff and dashed "
+        "lines mark identity; positive values indicate destabilization."
+    ))
 
     # Results 6: Priority score (P44)
     add_raw(45)
@@ -776,8 +784,8 @@ def build_manuscript():
         f"HBB N102T and MLH1 Q542L (ranked 34th and 22nd by energy alone, but placed in Tier 1 context), the two "
         f"components failed on different variants, so combining them improved recovery overall. Crossing energy calls "
         f"with Tier 1–2 versus Tier 3–4 context also defined 4 descriptive categories of supporting evidence (Methods; "
-        f"S2 Text, Section 7; S3 Table, evidence_states sheet). At 2.5 kcal/mol, all 15 energetically detected "
-        f"complex disruptions were supported by Tier 1–2 context, while 1 of 3 energetic FPs (MSH2 A636P) fell in Tier 3."
+        f"S2 Text, Section 7; S3 Table, evidence_states sheet). At 2.5 kcal/mol, all 14 energetically detected "
+        f"complex disruptions were supported by Tier 1–2 context, while 1 of 4 energetic FPs (MSH2 A636P) fell in Tier 3."
     ))
     add_p2(fig_t, "Fig 6. Distribution and top-k recovery of priority scores. ", (
         f"(A) Priority scores for the {n_pd} variants curated as structurally disruptive (vermilion) and {n_pnd} "
@@ -864,12 +872,13 @@ def build_manuscript():
         f"{ab_ml['all_3_terms']['detected_n29'].split('/')[0]} with no added false positives "
         f"({ab_ml['all_3_terms']['nondisruptive_false_positives_n27'].replace('/', ' of ')}). Compared with FoldX's "
         f"{ad['all_three']['detection']} of {n_d} detections ({ad['all_three']['attribution']} localized) at 2.5 kcal/mol, "
-        f"the two methods disagreed on 8 disruptive variants: the machine-learning predictors uniquely detected 2 "
-        f"(HBB N102T and BRCA1 L1664P) and missed 6, all 6 of whose scaled energies sat just below the cutoff "
+        f"the two methods disagreed on 9 disruptive variants: the machine-learning predictors uniquely detected 3 "
+        f"(PIK3CA E545K, HBB N102T, and BRCA1 L1664P) and missed 6, all 6 of whose scaled energies sat just below the cutoff "
         f"(1.78 to 2.45 kcal/mol, all recovered at 1.5 to 2.0 kcal/mol; S4 Text, Section 1 and Table C). Across the full "
         f"1.0 to 3.5 kcal/mol cutoff sweep (S5 Fig; S4 Text, Table B), both engines traced the same "
-        f"sensitivity-versus-specificity trade-off: at 1.0 kcal/mol both detected "
-        f"{sw10['mit_uniform2x']['sensitivity_TP_n29'].replace('/', ' of ')} disruptions with fewer benign false "
+        f"sensitivity-versus-specificity trade-off: at 1.0 kcal/mol the machine-learning predictors detected "
+        f"{sw10['mit_uniform2x']['sensitivity_TP_n29'].replace('/', ' of ')} disruptions versus "
+        f"{sw10['foldx51']['sensitivity_TP_n29'].replace('/', ' of ')} for FoldX 5.1 with fewer benign false "
         f"positives for the machine-learning predictors ({sw10['mit_uniform2x']['benign14_false_positives']} vs. "
         f"{sw10['foldx51']['benign14_false_positives']} of {bs['n14_ledger']['n']}), and at 2.5 kcal/mol and above "
         f"neither engine produced a benign false positive. On 52 held-out experimental measurements (p53 2OCJ "
@@ -1078,8 +1087,9 @@ def build_manuscript():
         f"stability to the two-axis isolated-plus-binding analogue yielded "
         f"{ad['all_three']['detection'] - ad['isolated_subunit_and_binding']['detection']} additional true positives "
         f"({ad['isolated_subunit_and_binding']['detection']} to {ad['all_three']['detection']} of {n_d}) and "
-        f"doubled correct mechanism attribution ({ad['isolated_subunit_and_binding']['attribution']} to "
-        f"{ad['all_three']['attribution']} of {n_d}) with no added false positives at 2.5 kcal/mol. Second, COMAVI "
+        f"nearly doubled correct mechanism attribution ({ad['isolated_subunit_and_binding']['attribution']} to "
+        f"{ad['all_three']['attribution']} of {n_d}), adding one borderline false positive (PIK3CA H1047R at "
+        f"+2.54 kcal/mol; 0/{bs['n14_ledger']['n']} benign controls). Second, COMAVI "
         f"is a standalone pipeline that runs directly on any user-supplied complex structure and variant list rather "
         f"than relying on precomputed database entries. Third, it pairs its outputs with an auditable, evidence-linked "
         f"benchmark with written rationales, primary citations, and automated token-basis and citation-provenance "

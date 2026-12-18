@@ -242,10 +242,24 @@ def main():
         "all_demotions": _demotion_records(pop, structural=None),
     }
 
+    def _fires_numeric(frame: pd.DataFrame, spec) -> pd.Series:
+        if isinstance(spec, dict):
+            m_cut, f_cut, b_cut = float(spec["monomer"]), float(spec["fold"]), float(spec["binding"])
+        else:
+            m_cut = f_cut = b_cut = float(spec)
+        fired = pd.to_numeric(frame["ddg_monomer"], errors="coerce").abs().fillna(0.0) >= m_cut
+        for p in partners:
+            fc, bc = f"ddg_fold_{p}", f"ddg_binding_{p}"
+            if fc in frame.columns:
+                fired = fired | (pd.to_numeric(frame[fc], errors="coerce").abs().fillna(0.0) >= f_cut)
+            if bc in frame.columns:
+                fired = fired | (pd.to_numeric(frame[bc], errors="coerce").abs().fillna(0.0) >= b_cut)
+        return fired
+
     # ---- identity check 1: sensitivity invariance is forced, not observed -----
     forced = {}
     for tag, _spec in ac.THRESHOLD_SPECS:
-        fires = pop[f"p1_ddg_concordance_{tag}"].isin(FIRING_LABELS)
+        fires = _fires_numeric(pop, _spec)
         forced[tag] = int((fires & ~pop["strong_tier"] & pop["structural_gt"]).sum())
     out["sensitivity_invariance_is_identity"] = {
         "structural_variants_removed_by_requiring_strong_tier": forced,
@@ -275,7 +289,7 @@ def main():
     systems = pop["system"].unique()
     gain_rows = {}
     for tag, _spec in ac.THRESHOLD_SPECS:
-        fires = pop[f"p1_ddg_concordance_{tag}"].isin(FIRING_LABELS)
+        fires = _fires_numeric(pop, _spec)
         eo = pop[fires & ~pop["strong_tier"]]
         sil = pop[~pop["structural_gt"]]
         spec_e = float((~fires[sil.index]).mean())
@@ -289,7 +303,7 @@ def main():
             "energy_only_distinct_residues": int(eo["variant"].str[1:-1].nunique()),
             "energy_only_variants": eo["variant"].tolist(),
         }
-    ref = pop.assign(fires=pop["p1_ddg_concordance_t25"].isin(FIRING_LABELS))
+    ref = pop.assign(fires=_fires_numeric(pop, 2.5))
     # 200,000 draws, not 4,000. The gain is a ratio of small integers, so its
     # bootstrap distribution is discrete and the 97.5th percentile sits between
     # adjacent atoms (6/25 = 0.240, 7/29 = 0.241, 8/33 = 0.242). Measured seed

@@ -910,23 +910,21 @@ def main() -> None:
     component_binary = pd.DataFrame(component_rows)
     component_binary.to_csv(OUT / 'ISDS_v1_component_binary_baselines.csv', index=False)
 
-    # Four-state energy/context agreement at the reference threshold, for
-    # figures/isds_v1 panel b. Also previously a pair of literals in the figure.
-    # Same firing definition the tier verifiers use.
-    _FIRING = ('concordant_disruption', 'ddg_only')
-    _conc = next((c for c in ('p1_ddg_concordance_t25',
-                              'p1_ddg_concordance_t25_canonical')
-                  if c in df.columns), None)
-    four_state = None
-    if _conc is not None:
-        _f = df[_conc].isin(_FIRING).astype(bool)
-        _s = (_tier_no <= 2).astype(bool)
-        four_state = {
-            'labels': ['Convergent', 'Energy only', 'Context only', 'Neither'],
-            'structural': [int((_f & _s & _yb).sum()), int((_f & ~_s & _yb).sum()),
-                           int((~_f & _s & _yb).sum()), int((~_f & ~_s & _yb).sum())],
-            'no_lesion': [int((_f & _s & ~_yb).sum()), int((_f & ~_s & ~_yb).sum()),
-                          int((~_f & _s & ~_yb).sum()), int((~_f & ~_s & ~_yb).sum())]}
+    # Four-state energy/context agreement at the 2.5 kcal/mol reference cutoff,
+    # computed directly from the v1.2.0 numeric FoldX energies (matching
+    # COMAVI_threshold_sweep.json and build_evidence_state_tables.py).
+    _f = (
+        (df['abs_monomer'].fillna(0.0) >= 2.5)
+        | (df['abs_complex'].fillna(0.0) >= 2.5)
+        | (df['abs_binding'].fillna(0.0) >= 2.5)
+    ).astype(bool)
+    _s = (_tier_no <= 2).astype(bool)
+    four_state = {
+        'labels': ['Convergent', 'Energy only', 'Context only', 'Neither'],
+        'structural': [int((_f & _s & _yb).sum()), int((_f & ~_s & _yb).sum()),
+                       int((~_f & _s & _yb).sum()), int((~_f & ~_s & _yb).sum())],
+        'no_lesion': [int((_f & _s & ~_yb).sum()), int((_f & ~_s & ~_yb).sum()),
+                      int((~_f & _s & ~_yb).sum()), int((~_f & ~_s & ~_yb).sum())]}
 
     # AlphaMissense comparison on the complete 47-variant phenotype-labelled set.
     # This population is not identical to the 47-variant structural-prioritization set.

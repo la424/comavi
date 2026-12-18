@@ -53,37 +53,41 @@ import pathlib
 import pandas as pd
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
-CANON = REPO / "reference_outputs" / "scored_61var_canonical.csv"
-TIER_CALLS = REPO / "data" / "analysis_inputs" / "isds_v1" / "tier_comparator_variant_calls.csv"
+PER_VAR = REPO / "reference_outputs" / "isds_v1" / "ISDS_v1_per_variant.csv"
 SUMMARY = REPO / "reference_outputs" / "isds_v1" / "ISDS_v1_summary.json"
 OUT = REPO / "reference_outputs" / "isds_v1" / "ISDS_v1_evidence_state_tables.json"
 
-# Firing definition used by every tier verifier in this repository.
-FIRING = ("concordant_disruption", "ddg_only")
-THRESHOLDS = [("t10", "1.0 default"), ("t15", "1.5"), ("t20", "2.0"),
-              ("t25", "2.5 reference"), ("tSAP", "tSAP")]
+# Firing definition: exact numeric FoldX 5.1 thresholds on each axis
+# (matching COMAVI_threshold_sweep.json and analyze_isds_v1.py).
+FIRING = ("abs_monomer>=fold_cut", "abs_complex>=fold_cut", "abs_binding>=bind_cut")
+THRESHOLDS = [
+    ("t10", "1.0 default", 1.0, 1.0),
+    ("t15", "1.5", 1.5, 1.5),
+    ("t20", "2.0", 2.0, 2.0),
+    ("t25", "2.5 reference", 2.5, 2.5),
+    ("tSAP", "tSAP", 2.9, 3.5),
+]
 STATES = ["Convergent", "Energy only", "Context only", "Neither"]
 
 
 def load():
-    calls = pd.read_csv(TIER_CALLS)
-    canon = pd.read_csv(CANON, low_memory=False)
-    conc = [c for c in canon.columns if c.startswith("p1_ddg_concordance_")]
-    merged = calls.merge(canon[["system", "variant"] + conc],
-                         on=["system", "variant"], how="left")
-    assert len(merged) == len(calls), "merge changed row count"
-    truth = merged["structural_ground_truth"].astype(bool)
-    if "tier_number" in merged.columns:
-        tier = merged["tier_number"]
+    pv = pd.read_csv(PER_VAR)
+    truth = pv["structural_ground_truth"].astype(bool)
+    if "tier_number" in pv.columns:
+        tier = pv["tier_number"]
     else:
-        tier = merged["reported_tier"].str.extract(r"(\d)").astype(int)[0]
-    return merged, truth, tier <= 2
+        tier = pv["reported_tier"].str.extract(r"(\d)").astype(int)[0]
+    return pv, truth, tier <= 2
 
 
 def build(merged, truth, tier12):
     four, metrics = [], []
-    for tag, label in THRESHOLDS:
-        fires = merged["p1_ddg_concordance_" + tag].isin(FIRING)
+    for tag, label, fcut, bcut in THRESHOLDS:
+        fires = (
+            (merged["abs_monomer"].fillna(0.0) >= fcut)
+            | (merged["abs_complex"].fillna(0.0) >= fcut)
+            | (merged["abs_binding"].fillna(0.0) >= bcut)
+        )
         masks = [fires & tier12, fires & ~tier12, ~fires & tier12, ~fires & ~tier12]
         row = {"operating_point": label, "threshold": tag}
         for name, mask in zip(STATES, masks):

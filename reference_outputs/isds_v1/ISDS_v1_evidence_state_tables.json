@@ -5,8 +5,9 @@
   "no_lesion": 22
  },
  "firing_definition": [
-  "concordant_disruption",
-  "ddg_only"
+  "abs_monomer>=fold_cut",
+  "abs_complex>=fold_cut",
+  "abs_binding>=bind_cut"
  ],
  "four_evidence_states": [
   {
@@ -17,43 +18,43 @@
     "no_lesion": 7
    },
    "Energy only": {
-    "structural": 2,
-    "no_lesion": 4
+    "structural": 1,
+    "no_lesion": 5
    },
    "Context only": {
     "structural": 1,
     "no_lesion": 4
    },
    "Neither": {
-    "structural": 2,
-    "no_lesion": 7
+    "structural": 3,
+    "no_lesion": 6
    }
   },
   {
    "operating_point": "1.5",
    "threshold": "t15",
    "Convergent": {
-    "structural": 15,
-    "no_lesion": 5
+    "structural": 16,
+    "no_lesion": 4
    },
    "Energy only": {
     "structural": 1,
-    "no_lesion": 3
+    "no_lesion": 2
    },
    "Context only": {
-    "structural": 2,
-    "no_lesion": 6
+    "structural": 1,
+    "no_lesion": 7
    },
    "Neither": {
     "structural": 3,
-    "no_lesion": 8
+    "no_lesion": 9
    }
   },
   {
    "operating_point": "2.0",
    "threshold": "t20",
    "Convergent": {
-    "structural": 15,
+    "structural": 16,
     "no_lesion": 3
    },
    "Energy only": {
@@ -61,7 +62,7 @@
     "no_lesion": 2
    },
    "Context only": {
-    "structural": 2,
+    "structural": 1,
     "no_lesion": 8
    },
    "Neither": {
@@ -73,16 +74,16 @@
    "operating_point": "2.5 reference",
    "threshold": "t25",
    "Convergent": {
-    "structural": 15,
-    "no_lesion": 2
+    "structural": 14,
+    "no_lesion": 3
    },
    "Energy only": {
     "structural": 0,
     "no_lesion": 1
    },
    "Context only": {
-    "structural": 2,
-    "no_lesion": 9
+    "structural": 3,
+    "no_lesion": 8
    },
    "Neither": {
     "structural": 4,
@@ -93,7 +94,7 @@
    "operating_point": "tSAP",
    "threshold": "tSAP",
    "Convergent": {
-    "structural": 11,
+    "structural": 12,
     "no_lesion": 2
    },
    "Energy only": {
@@ -101,7 +102,7 @@
     "no_lesion": 1
    },
    "Context only": {
-    "structural": 6,
+    "structural": 5,
     "no_lesion": 9
    },
    "Neither": {
@@ -115,13 +116,13 @@
    "operating_point": "1.0 default",
    "threshold": "t10",
    "any_energetic_firing": {
-    "tp": 18,
-    "fn": 3,
-    "fp": 11,
-    "tn": 11,
-    "sensitivity": 0.857,
-    "specificity": 0.5,
-    "ppv": 0.621
+    "tp": 17,
+    "fn": 4,
+    "fp": 12,
+    "tn": 10,
+    "sensitivity": 0.81,
+    "specificity": 0.455,
+    "ppv": 0.586
    },
    "convergent_energy_and_tier": {
     "tp": 16,
@@ -137,88 +138,88 @@
    "operating_point": "1.5",
    "threshold": "t15",
    "any_energetic_firing": {
-    "tp": 16,
-    "fn": 5,
-    "fp": 8,
-    "tn": 14,
-    "sensitivity": 0.762,
-    "specificity": 0.636,
-    "ppv": 0.667
+    "tp": 17,
+    "fn": 4,
+    "fp": 6,
+    "tn": 16,
+    "sensitivity": 0.81,
+    "specificity": 0.727,
+    "ppv": 0.739
    },
    "convergent_energy_and_tier": {
-    "tp": 15,
-    "fn": 6,
-    "fp": 5,
-    "tn": 17,
-    "sensitivity": 0.714,
-    "specificity": 0.773,
-    "ppv": 0.75
+    "tp": 16,
+    "fn": 5,
+    "fp": 4,
+    "tn": 18,
+    "sensitivity": 0.762,
+    "specificity": 0.818,
+    "ppv": 0.8
    }
   },
   {
    "operating_point": "2.0",
    "threshold": "t20",
    "any_energetic_firing": {
-    "tp": 16,
-    "fn": 5,
+    "tp": 17,
+    "fn": 4,
     "fp": 5,
     "tn": 17,
-    "sensitivity": 0.762,
+    "sensitivity": 0.81,
     "specificity": 0.773,
-    "ppv": 0.762
+    "ppv": 0.773
    },
    "convergent_energy_and_tier": {
-    "tp": 15,
-    "fn": 6,
+    "tp": 16,
+    "fn": 5,
     "fp": 3,
     "tn": 19,
-    "sensitivity": 0.714,
+    "sensitivity": 0.762,
     "specificity": 0.864,
-    "ppv": 0.833
+    "ppv": 0.842
    }
   },
   {
    "operating_point": "2.5 reference",
    "threshold": "t25",
    "any_energetic_firing": {
-    "tp": 15,
-    "fn": 6,
-    "fp": 3,
-    "tn": 19,
-    "sensitivity": 0.714,
-    "specificity": 0.864,
-    "ppv": 0.833
+    "tp": 14,
+    "fn": 7,
+    "fp": 4,
+    "tn": 18,
+    "sensitivity": 0.667,
+    "specificity": 0.818,
+    "ppv": 0.778
    },
    "convergent_energy_and_tier": {
-    "tp": 15,
-    "fn": 6,
-    "fp": 2,
-    "tn": 20,
-    "sensitivity": 0.714,
-    "specificity": 0.909,
-    "ppv": 0.882
+    "tp": 14,
+    "fn": 7,
+    "fp": 3,
+    "tn": 19,
+    "sensitivity": 0.667,
+    "specificity": 0.864,
+    "ppv": 0.824
    }
   },
   {
    "operating_point": "tSAP",
    "threshold": "tSAP",
    "any_energetic_firing": {
-    "tp": 11,
-    "fn": 10,
+    "tp": 12,
+    "fn": 9,
     "fp": 3,
     "tn": 19,
-    "sensitivity": 0.524,
+    "sensitivity": 0.571,
     "specificity": 0.864,
-    "ppv": 0.786
+    "ppv": 0.8
    },
    "convergent_energy_and_tier": {
-    "tp": 11,
-    "fn": 10,
+    "tp": 12,
+    "fn": 9,
     "fp": 2,
     "tn": 20,
-    "sensitivity": 0.524,
+    "sensitivity": 0.571,
     "specificity": 0.909,
-    "ppv": 0.846
+    "ppv": 0.857
    }
   }
  ]
