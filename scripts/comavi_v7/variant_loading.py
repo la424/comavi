@@ -14,6 +14,11 @@ import pandas as pd
 from .config import SystemConfig
 
 
+def classify_multimer_construct_status(position_multi: int) -> str:
+    """Return 'out_of_construct' when an offset places a residue at <= 0."""
+    return "out_of_construct" if int(position_multi) <= 0 else "in_construct"
+
+
 def load_variants(
     csv_path: Path,
     configs: Dict[str, SystemConfig],
@@ -96,6 +101,7 @@ def load_variants(
 
     df["position_mono"] = df["position"] - df["position_mono_offset"]
     df["position_multi"] = df["position"] - df["position_multi_offset"]
+    df["multimer_construct_status"] = df["position_multi"].apply(classify_multimer_construct_status)
 
     if verbose:
         print(f"✓ Loaded {len(df)} variants from {csv_path.name}")

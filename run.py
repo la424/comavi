@@ -71,7 +71,7 @@ def _normalize_loaded_configs(configs, config_path):
 
 def main():
     ap = argparse.ArgumentParser(description="Run COMAVI structural scoring from a YAML systems config.")
-    ap.add_argument("--config", required=True, help="YAML systems config (see configs/chd_systems.yaml)")
+    ap.add_argument("--config", required=True, help="YAML systems config (see configs/benchmark_systems.yaml)")
     ap.add_argument("--variants", required=True, help="Variant CSV: gene,ref_aa,position,alt_aa[,system]")
     ap.add_argument("--structures", default="structures", help="Directory of AlphaFold/PDB structures")
     ap.add_argument("--out", default="results/run", help="Output directory")

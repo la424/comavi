@@ -68,8 +68,29 @@ _VARIANT_RE = re.compile(
 )
 
 INTERFACE_CONTACT_CUTOFF_A = 5.0  # Canonical COMAVI v7 heavy-atom contact cutoff
-FOLD_CALL_THRESHOLD_KCAL = 2.5
-BIND_CALL_THRESHOLD_KCAL = 2.0
+# Energy cutoff for mechanism calls: one uniform |ddG| cutoff for isolated-subunit
+# stability, assembled-complex stability and partner binding, as in the Paper 1
+# benchmark (2.5 kcal/mol reference). Priority scores (ISDS-v1/v2) are cutoff-free.
+DEFAULT_ENERGY_CUTOFF_KCAL = 2.5
+ENERGY_CUTOFF_PRESETS: dict[str, float] = {
+    "exploratory": 1.0,
+    "balanced": DEFAULT_ENERGY_CUTOFF_KCAL,
+    "high_confidence": 3.0,
+}
+# Kept for backward-compatible imports; both now equal the uniform default.
+FOLD_CALL_THRESHOLD_KCAL = DEFAULT_ENERGY_CUTOFF_KCAL
+BIND_CALL_THRESHOLD_KCAL = DEFAULT_ENERGY_CUTOFF_KCAL
+
+
+def validate_energy_cutoff(value: float) -> float:
+    """Return ``value`` as a float, rejecting non-finite or non-positive cutoffs."""
+    try:
+        cut = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"energy cutoff must be a number in kcal/mol, got {value!r}") from exc
+    if not math.isfinite(cut) or cut <= 0:
+        raise ValueError(f"energy cutoff must be a positive number of kcal/mol, got {value!r}")
+    return cut
 
 
 @dataclass(frozen=True)
@@ -95,6 +116,8 @@ class MultimerRunConfig:
     offline: bool = False
     feature_json: dict[str, Any] | Path | str | None = None
     thresholds: QCThresholds | None = None
+    # Uniform |ddG| cutoff (kcal/mol) for mechanism calls on all three energy terms.
+    energy_cutoff_kcal: float = DEFAULT_ENERGY_CUTOFF_KCAL
     # Optional injected runners for deterministic offline unit tests
     stab_ddg_runner: Callable[..., dict[str, dict[str, Any]]] | None = None
     foldx_runner: Callable[..., dict[str, dict[str, Any]]] | None = None
@@ -271,12 +294,14 @@ class MultimerRunResult:
     records: tuple[MultimerVariantRecord, ...]
     advisories: tuple[str, ...] = field(default_factory=tuple)
     isds_v2_eligible: bool = False
+    energy_cutoff_kcal: float = DEFAULT_ENERGY_CUTOFF_KCAL
 
     def to_dataframe(self) -> pd.DataFrame:
         rows = []
         for rec in self.records:
             d = rec.to_dict()
             d["advisories"] = "; ".join(str(a) for a in d["advisories"] if a)
+            d["energy_cutoff_kcal"] = self.energy_cutoff_kcal
             rows.append(d)
         return pd.DataFrame(rows)
 
@@ -300,6 +325,7 @@ class MultimerRunResult:
             "cofactor_mode": self.cofactor_mode,
             "isds_v1_eligible": self.isds_v1_eligible,
             "isds_v2_eligible": self.isds_v2_eligible,
+            "energy_cutoff_kcal": self.energy_cutoff_kcal,
             "inspection": self.inspection.to_dict(),
             "interface_residues_by_chain": self.interface_residues_by_chain,
             "records": [r.to_dict() for r in self.records],
@@ -604,8 +630,12 @@ def _classify_multimer_mechanism(
     ddg_complex_folding: float | None,
     ddg_binding: float | None,
     metal_coordinating: bool,
+    energy_cutoff_kcal: float = DEFAULT_ENERGY_CUTOFF_KCAL,
 ) -> tuple[str, str]:
-    """Return directional mechanism_call and actionable experimental scope_interpretation."""
+    """Return directional mechanism_call and actionable experimental scope_interpretation.
+
+    ``energy_cutoff_kcal`` is applied uniformly to |ddG| on all three energy terms.
+    """
 
     if backend_name == "geometry_only":
         if not evaluable:
@@ -634,10 +664,11 @@ def _classify_multimer_mechanism(
         )
 
     fold_vals = [v for v in (ddg_monomer, ddg_complex_folding) if v is not None]
-    fold_destab = any(v >= FOLD_CALL_THRESHOLD_KCAL for v in fold_vals)
-    fold_stab = (not fold_destab) and any(v <= -FOLD_CALL_THRESHOLD_KCAL for v in fold_vals)
-    bind_destab = ddg_binding is not None and ddg_binding >= BIND_CALL_THRESHOLD_KCAL
-    bind_stab = ddg_binding is not None and ddg_binding <= -BIND_CALL_THRESHOLD_KCAL
+    cut = energy_cutoff_kcal
+    fold_destab = any(v >= cut for v in fold_vals)
+    fold_stab = (not fold_destab) and any(v <= -cut for v in fold_vals)
+    bind_destab = ddg_binding is not None and ddg_binding >= cut
+    bind_stab = ddg_binding is not None and ddg_binding <= -cut
 
     if fold_destab and bind_destab:
         call = "fold_and_ppi_destabilization"
@@ -1022,6 +1053,7 @@ def run_multimer_pipeline(config: MultimerRunConfig) -> MultimerRunResult:
     isds_v1_eligible = bname == "foldx51" and cofactor_mode == "apo"
     system_name = config.system_name or f"{struct_path.stem}_{target_chain}_vs_{''.join(partner_chains)}"
     th = config.thresholds or QCThresholds()
+    energy_cutoff = validate_energy_cutoff(config.energy_cutoff_kcal)
 
     parsed_variants = _parse_multimer_variants(config.variants, default_gene=config.gene)
     structure, fmt = _load_biopython_structure(struct_path)
@@ -1341,6 +1373,7 @@ def run_multimer_pipeline(config: MultimerRunConfig) -> MultimerRunResult:
             ddg_complex_folding=ddg_c,
             ddg_binding=ddg_b,
             metal_coordinating=feat.metal_coordinating,
+            energy_cutoff_kcal=energy_cutoff,
         )
 
         isds_v2_res = compute_isds_v2(
@@ -1446,4 +1479,5 @@ def run_multimer_pipeline(config: MultimerRunConfig) -> MultimerRunResult:
         records=tuple(records),
         advisories=tuple(dict.fromkeys(a for a in run_advisories if a)),
         isds_v2_eligible=is_isds_v2_eligible(bname, calibration_mode),
+        energy_cutoff_kcal=energy_cutoff,
     )

@@ -127,6 +127,8 @@ case "$command_name" in
             fi
             cp "$pdb" "$mutant"
             printf 'REMARK 999 MOCK MUTANT %s\n' "$((index + 1))" >> "$mutant"
+            cp "$pdb" "WT_${mutant}"
+            printf 'REMARK 999 MOCK WT %s\n' "$((index + 1))" >> "WT_${mutant}"
             value=$(awk -v i="$index" 'BEGIN { printf "%.3f", 1.0 + (0.2 * i) }')
             total=$(awk -v a="$total" -v b="$value" 'BEGIN { printf "%.6f", a + b }')
             if [ "$index" -lt "$rows" ]; then
@@ -168,11 +170,19 @@ case "$command_name" in
         [ -f "$pdb" ] || exit 2
         stem=$(stem_of "$pdb")
         replicate=$(replicate_of "$pdb")
-        if [ "$replicate" -eq 0 ]; then
-            value='-10.000'
-        else
-            value=$(awk -v r="$replicate" 'BEGIN { printf "%.3f", -9.0 + (0.2 * (r - 1)) }')
-        fi
+        wt_shift="${MOCK_FOLDX_WT_SHIFT:-0}"
+        case "$stem" in
+            WT_*)
+                value=$(awk -v s="$wt_shift" 'BEGIN { printf "%.3f", -10.0 + s }')
+                ;;
+            *)
+                if [ "$replicate" -eq 0 ]; then
+                    value='-10.000'
+                else
+                    value=$(awk -v r="$replicate" -v s="$wt_shift" 'BEGIN { printf "%.3f", -9.0 + (0.2 * (r - 1)) + s }')
+                fi
+                ;;
+        esac
         if [ "${MOCK_FOLDX_HEADERLESS:-0}" = "1" ]; then
             printf '%s\t%s\n' "$pdb" "$value" > "${stem}_ST.fxout"
         else
@@ -187,11 +197,19 @@ case "$command_name" in
         [ -n "$chains" ] || exit 2
         stem=$(stem_of "$pdb")
         replicate=$(replicate_of "$pdb")
-        if [ "$replicate" -eq 0 ]; then
-            value='-20.000'
-        else
-            value=$(awk -v r="$replicate" 'BEGIN { printf "%.3f", -19.0 + (0.2 * (r - 1)) }')
-        fi
+        wt_shift="${MOCK_FOLDX_WT_SHIFT:-0}"
+        case "$stem" in
+            WT_*)
+                value=$(awk -v s="$wt_shift" 'BEGIN { printf "%.3f", -20.0 + s }')
+                ;;
+            *)
+                if [ "$replicate" -eq 0 ]; then
+                    value='-20.000'
+                else
+                    value=$(awk -v r="$replicate" -v s="$wt_shift" 'BEGIN { printf "%.3f", -19.0 + (0.2 * (r - 1)) + s }')
+                fi
+                ;;
+        esac
         group1='A'
         group2='B'
         if [ "${MOCK_FOLDX_WRONG_GROUPS:-0}" = "1" ]; then

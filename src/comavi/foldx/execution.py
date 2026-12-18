@@ -152,6 +152,7 @@ def run_foldx_protein(
         rotabase_provenance: FoldXDataFileProvenance | None = expected_rotabase
         repaired_path: Path | None = None
         mutant_paths: tuple[Path, ...] = ()
+        wildtype_paths: tuple[Path, ...] = ()
         build_values: tuple[float, ...] = ()
 
         repair_dir = work_root / "repair"
@@ -225,7 +226,7 @@ def run_foldx_protein(
                 )
 
         if repaired_path is not None and runtime_assets_ready:
-            build_values, mutant_paths = _run_build_model(
+            build_values, mutant_paths, wildtype_paths = _run_build_model(
                 state,
                 resolved,
                 executable,
@@ -253,12 +254,12 @@ def run_foldx_protein(
             )
 
         if resolved.specification.run_stability_crosscheck:
-            if repaired_path is not None and mutant_paths:
+            if repaired_path is not None and mutant_paths and wildtype_paths:
                 stability_values = _run_stability_crosscheck(
                     state,
                     resolved,
                     executable,
-                    repaired_path,
+                    wildtype_paths,
                     mutant_paths,
                     rotabase_path,
                     work_root,
@@ -285,13 +286,13 @@ def run_foldx_protein(
                 )
 
         for pair in resolved.partner_pairs:
-            if repaired_path is not None and mutant_paths:
+            if repaired_path is not None and mutant_paths and wildtype_paths:
                 binding_values = _run_binding_pair(
                     state,
                     resolved,
                     pair,
                     executable,
-                    repaired_path,
+                    wildtype_paths,
                     mutant_paths,
                     rotabase_path,
                     work_root,
@@ -379,7 +380,7 @@ def _run_build_model(
     work_root: Path,
     timeout_seconds: float,
     output_limit_bytes: int,
-) -> tuple[tuple[float, ...], tuple[Path, ...]]:
+) -> tuple[tuple[float, ...], tuple[Path, ...], tuple[Path, ...]]:
     build_dir = work_root / "build_model"
     build_dir.mkdir()
     local_pdb = build_dir / repaired_path.name
@@ -411,7 +412,7 @@ def _run_build_model(
             "BuildModel command failed or timed out",
             step_id=capture.record.step_id,
         )
-        return (), ()
+        return (), (), ()
     dif = _find_unique(build_dir, "Dif_*.fxout", "BuildModel difference file")
     if dif is None:
         _invalidate_command(
@@ -419,7 +420,7 @@ def _run_build_model(
             capture.record.step_id,
             "BuildModel returned success but no unique Dif_*.fxout was present",
         )
-        return (), ()
+        return (), (), ()
     raw = _find_unique(build_dir, "Raw_*.fxout", "BuildModel raw file")
     pdb_list = _find_unique(
         build_dir,
@@ -433,7 +434,7 @@ def _run_build_model(
             "BuildModel returned success but its Raw and PdbList outputs were "
             "not both uniquely present",
         )
-        return (), ()
+        return (), (), ()
     try:
         contract = parse_buildmodel_contract(
             dif,
@@ -447,7 +448,7 @@ def _run_build_model(
         )
     except FoldXExecutionError as exc:
         _invalidate_command(state, capture.record.step_id, str(exc))
-        return (), ()
+        return (), (), ()
     mutants = _discover_mutant_pdbs(
         state,
         build_dir,
@@ -460,7 +461,15 @@ def _run_build_model(
             capture.record.step_id,
             "BuildModel did not yield the exact expected number of mutant PDBs",
         )
-        return (), ()
+        return (), (), ()
+    wildtypes = _discover_matched_wt_pdbs(mutants)
+    if not wildtypes:
+        _invalidate_command(
+            state,
+            capture.record.step_id,
+            "BuildModel did not yield matched WT_* replicate PDBs for every mutant replicate",
+        )
+        return (), (), ()
     _add_file_artifact(state, "buildmodel_dif.fxout", dif, "foldx_buildmodel_dif")
     _add_file_artifact(state, "buildmodel_raw.fxout", raw, "foldx_buildmodel_raw")
     _add_file_artifact(
@@ -505,6 +514,13 @@ def _run_build_model(
             path,
             "foldx_mutant_structure",
         )
+    for index, path in enumerate(wildtypes, start=1):
+        _add_file_artifact(
+            state,
+            f"wildtype_{index:03d}.pdb",
+            path,
+            "foldx_wildtype_replicate_structure",
+        )
     for index, value in enumerate(table.values, start=1):
         state.observations.append(
             FoldXEnergyObservation(
@@ -516,38 +532,44 @@ def _run_build_model(
                 replicate_index=index,
             )
         )
-    return table.values, mutants
+    return table.values, mutants, wildtypes
 
 
 def _run_stability_crosscheck(
     state: _RunState,
     resolved: ResolvedProteinExecutionInputs,
     executable: Path,
-    repaired_path: Path,
+    wildtype_paths: tuple[Path, ...],
     mutant_paths: tuple[Path, ...],
     rotabase_path: Path | None,
     work_root: Path,
     timeout_seconds: float,
     output_limit_bytes: int,
 ) -> tuple[float, ...]:
-    wt_energy = _run_stability_one(
-        state,
-        resolved,
-        executable,
-        repaired_path,
-        rotabase_path,
-        work_root / "stability_wildtype",
-        step_id="003_stability_wildtype",
-        artifact_prefix="stability_wildtype",
-        structure_role="wildtype",
-        replicate_index=None,
-        timeout_seconds=timeout_seconds,
-        output_limit_bytes=output_limit_bytes,
-    )
-    if wt_energy is None:
+    if len(wildtype_paths) != len(mutant_paths):
         return ()
     deltas: list[float] = []
-    for index, mutant in enumerate(mutant_paths, start=1):
+    for index, (wt_pdb, mutant) in enumerate(
+        zip(wildtype_paths, mutant_paths), start=1
+    ):
+        wt_step = 2 + (2 * index) - 1
+        mut_step = 2 + (2 * index)
+        wt_energy = _run_stability_one(
+            state,
+            resolved,
+            executable,
+            wt_pdb,
+            rotabase_path,
+            work_root / f"stability_wildtype_{index:03d}",
+            step_id=f"{wt_step:03d}_stability_wildtype_{index:03d}",
+            artifact_prefix=f"stability_wildtype_{index:03d}",
+            structure_role="wildtype",
+            replicate_index=index,
+            timeout_seconds=timeout_seconds,
+            output_limit_bytes=output_limit_bytes,
+        )
+        if wt_energy is None:
+            return ()
         energy = _run_stability_one(
             state,
             resolved,
@@ -555,7 +577,7 @@ def _run_stability_crosscheck(
             mutant,
             rotabase_path,
             work_root / f"stability_mutant_{index:03d}",
-            step_id=f"{3 + index:03d}_stability_mutant_{index:03d}",
+            step_id=f"{mut_step:03d}_stability_mutant_{index:03d}",
             artifact_prefix=f"stability_mutant_{index:03d}",
             structure_role="mutant",
             replicate_index=index,
@@ -668,34 +690,38 @@ def _run_binding_pair(
     resolved: ResolvedProteinExecutionInputs,
     pair,
     executable: Path,
-    repaired_path: Path,
+    wildtype_paths: tuple[Path, ...],
     mutant_paths: tuple[Path, ...],
     rotabase_path: Path | None,
     work_root: Path,
     timeout_seconds: float,
     output_limit_bytes: int,
 ) -> tuple[float, ...]:
-    short = pair.partner_group_id[:16]
-    wt_energy = _run_analyse_complex_one(
-        state,
-        resolved,
-        executable,
-        repaired_path,
-        pair.analyse_complex_chains,
-        rotabase_path,
-        work_root / f"binding_{short}_wildtype",
-        step_id=f"binding_{short}_wildtype",
-        artifact_prefix=f"binding_{short}_wildtype",
-        structure_role="wildtype",
-        partner_group_id=pair.partner_group_id,
-        replicate_index=None,
-        timeout_seconds=timeout_seconds,
-        output_limit_bytes=output_limit_bytes,
-    )
-    if wt_energy is None:
+    if len(wildtype_paths) != len(mutant_paths):
         return ()
+    short = pair.partner_group_id[:16]
     deltas: list[float] = []
-    for index, mutant in enumerate(mutant_paths, start=1):
+    for index, (wt_pdb, mutant) in enumerate(
+        zip(wildtype_paths, mutant_paths), start=1
+    ):
+        wt_energy = _run_analyse_complex_one(
+            state,
+            resolved,
+            executable,
+            wt_pdb,
+            pair.analyse_complex_chains,
+            rotabase_path,
+            work_root / f"binding_{short}_wildtype_{index:03d}",
+            step_id=f"binding_{short}_wildtype_{index:03d}",
+            artifact_prefix=f"binding_{short}_wildtype_{index:03d}",
+            structure_role="wildtype",
+            partner_group_id=pair.partner_group_id,
+            replicate_index=index,
+            timeout_seconds=timeout_seconds,
+            output_limit_bytes=output_limit_bytes,
+        )
+        if wt_energy is None:
+            return ()
         energy = _run_analyse_complex_one(
             state,
             resolved,
@@ -1000,6 +1026,17 @@ def _discover_mutant_pdbs(
     if len(valid) != expected_runs or len({path.name for path in valid}) != expected_runs:
         return ()
     return valid
+
+
+def _discover_matched_wt_pdbs(mutants: tuple[Path, ...]) -> tuple[Path, ...]:
+    """Resolve the BuildModel-matched WT_<mutant> PDB for every mutant replicate."""
+    matched: list[Path] = []
+    for mutant in mutants:
+        wt_path = mutant.parent / f"WT_{mutant.name}"
+        if not wt_path.is_file() or wt_path.is_symlink():
+            return ()
+        matched.append(wt_path)
+    return tuple(matched)
 
 
 def _append_success_result(

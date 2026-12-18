@@ -3,7 +3,7 @@ systems:
     structure_type: AF
     pdb_file: fold_shroom3_actin_chain_model_0.pdb
     cif_file: fold_shroom3_actin_chain_model_0.cif
-    notes: 'CHD per-pairing system: shroom3 vs actin. Variants in shroom3.'
+    notes: 'CHD per-pairing system: shroom3 vs actin (SHROOM3 and partner variants).'
     genes:
       shroom3:
         chain: A
@@ -16,7 +16,7 @@ systems:
     structure_type: AF
     pdb_file: fold_shroom3_dvl2_model_0.pdb
     cif_file: fold_shroom3_dvl2_model_0.cif
-    notes: 'CHD per-pairing system: shroom3 vs dvl2. Variants in shroom3.'
+    notes: 'CHD per-pairing system: shroom3 vs dvl2 (SHROOM3 and DVL2 variants).'
     genes:
       shroom3:
         chain: A
@@ -30,7 +30,7 @@ systems:
     structure_type: AF
     pdb_file: fold_shroom3_ctnnb1_model_0.pdb
     cif_file: fold_shroom3_ctnnb1_model_0.cif
-    notes: 'CHD per-pairing system: shroom3 vs ctnnb1. Variants in shroom3.'
+    notes: 'CHD per-pairing system: shroom3 vs ctnnb1 (SHROOM3 and CTNNB1 variants).'
     genes:
       shroom3:
         chain: A
@@ -43,7 +43,7 @@ systems:
   shroom3_rock2:
     structure_type: AF
     pdb_file: fold_shroom3_rock2_model_0.pdb
-    notes: 'CHD per-pairing system: shroom3 vs rock2. Variants in shroom3.'
+    notes: 'CHD per-pairing system: shroom3 vs rock2 (SHROOM3 and ROCK2 variants).'
     genes:
       shroom3:
         chain: A
@@ -71,7 +71,7 @@ systems:
     structure_type: AF
     pdb_file: fold_zic3_gli3_model_0.pdb
     cif_file: fold_zic3_gli3_model_0.cif
-    notes: 'CHD per-pairing system: zic3 vs gli3. Variants in zic3.'
+    notes: 'CHD per-pairing system: zic3 vs gli3 (ZIC3 and GLI3 variants).'
     genes:
       zic3:
         chain: A
@@ -84,7 +84,7 @@ systems:
     structure_type: AF
     pdb_file: fold_zic3_kpna1_model_0.pdb
     cif_file: fold_zic3_kpna1_model_0.cif
-    notes: 'CHD per-pairing system: zic3 vs kpna1. Variants in zic3.'
+    notes: 'CHD per-pairing system: zic3 vs kpna1 (ZIC3 and KPNA1 variants).'
     genes:
       zic3:
         chain: A
@@ -97,7 +97,7 @@ systems:
     structure_type: AF
     pdb_file: fold_zic3_kpna6_model_0.pdb
     cif_file: fold_zic3_kpna6_model_0.cif
-    notes: 'CHD per-pairing system: zic3 vs kpna6. Variants in zic3.'
+    notes: 'CHD per-pairing system: zic3 vs kpna6 (ZIC3 and KPNA6 variants).'
     genes:
       zic3:
         chain: A
@@ -110,7 +110,7 @@ systems:
     structure_type: AF
     pdb_file: fold_zic3_mdfi_model_0.pdb
     cif_file: fold_zic3_mdfi_model_0.cif
-    notes: 'CHD per-pairing system: zic3 vs mdfi. Variants in zic3.'
+    notes: 'CHD per-pairing system: zic3 vs mdfi (ZIC3 and MDFI variants).'
     genes:
       zic3:
         chain: A
@@ -123,7 +123,7 @@ systems:
     structure_type: AF
     pdb_file: fold_zic3_tcf7l1_model_0.pdb
     cif_file: fold_zic3_tcf7l1_model_0.cif
-    notes: 'CHD per-pairing system: zic3 vs tcf7l1. Variants in zic3.'
+    notes: 'CHD per-pairing system: zic3 vs tcf7l1 (ZIC3 and TCF7L1 variants).'
     genes:
       zic3:
         chain: A

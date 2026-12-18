@@ -58,7 +58,7 @@ class FoldXProteinExecutionTests(unittest.TestCase):
         self.assertEqual(outcome.summary["status"], "success")
         self.assertFalse(outcome.resumed)
         self.assertEqual(manifest["run_fingerprint"], outcome.summary["run_fingerprint"])
-        self.assertEqual(outcome.summary["command_count"], 6)
+        self.assertEqual(outcome.summary["command_count"], 8)
         self.assertEqual(outcome.summary["result_count"], 2)
         results = execution["results"]
         self.assertEqual(
@@ -114,6 +114,52 @@ class FoldXProteinExecutionTests(unittest.TestCase):
         self.assertEqual(binding["partner_group_id"], inputs["partner_group_ids"][0])
         self.assertEqual(binding["replicate_count"], 3)
         self.assertAlmostEqual(binding["value"], 1.2)
+
+    def test_binding_and_stability_subtract_matched_wt_replicates(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(
+            os.environ,
+            {"MOCK_FOLDX_WT_SHIFT": "-4.5"},
+            clear=False,
+        ):
+            root = Path(tmp)
+            inputs, output, outcome = self._run(
+                root,
+                binding=True,
+                number_of_runs=3,
+            )
+            results = [
+                json.loads(line)
+                for line in (output / "structural_results.jsonl").read_text(
+                    encoding="utf-8"
+                ).splitlines()
+                if line.strip()
+            ]
+            commands = [
+                json.loads(line)
+                for line in (output / "command_records.jsonl").read_text(
+                    encoding="utf-8"
+                ).splitlines()
+                if line.strip()
+            ]
+        self.assertEqual(outcome.summary["status"], "success")
+        binding = next(
+            item for item in results if item["axis"] == "protein_protein_binding"
+        )
+        stability = next(
+            item for item in results if item["metric_name"] == "foldx_stability_delta"
+        )
+        # Matched WT_*_1_i subtraction cancels the -4.5 kcal/mol BuildModel
+        # neighbor-relaxation shift (unmatched pre-BuildModel subtraction would
+        # have yielded -3.3 instead of +1.2).
+        self.assertAlmostEqual(binding["value"], 1.2)
+        self.assertAlmostEqual(stability["value"], 1.2)
+        ac_pdbs = [
+            next(a.split("=", 1)[1] for a in c["arguments"] if a.startswith("--pdb="))
+            for c in commands
+            if c["command_name"] == "AnalyseComplex"
+        ]
+        self.assertEqual(sum(p.startswith("WT_") for p in ac_pdbs), 3)
+        self.assertEqual(sum(not p.startswith("WT_") for p in ac_pdbs), 3)
 
     def test_missing_repair_output_never_falls_back_to_input_coordinates(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, patch.dict(

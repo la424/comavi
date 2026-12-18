@@ -35,12 +35,14 @@ def repair_pdb(
     work_dir: Path,
     foldx_binary: Path,
     rotabase: Optional[Path] = None,
-    timeout: int = 600,
+    timeout: Optional[int] = None,
     verbose: bool = False,
     dry_run: bool = False,
 ) -> Path:
     """
-    Run FoldX RepairPDB. Returns path to repaired structure (or original on failure).
+    Run FoldX RepairPDB. Returns path to the repaired structure.
+    Raises RuntimeError if RepairPDB fails, times out, or omits *_Repair.pdb
+    (never falls back silently to unrepaired input coordinates).
     Cached per resolved input path.
     """
     if dry_run:
@@ -71,38 +73,28 @@ def repair_pdb(
         result = subprocess.run(
             cmd, capture_output=True, text=True, timeout=timeout, cwd=str(work_dir)
         )
-        if result.returncode != 0:
-            print(f"    RepairPDB FAILED (rc={result.returncode}) for {struct_name}")
-            print(f"    STDERR tail: {result.stderr[-400:]}")
-            _REPAIRED_CACHE[cache_key] = structure_path
-            return structure_path
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(
+            f"RepairPDB timed out after {timeout}s for {struct_name}; "
+            "refusing to fall back to unrepaired coordinates."
+        ) from exc
 
-        base = struct_name.replace(".pdb", "")
-        repaired = work_dir / f"{base}_Repair.pdb"
-        if not repaired.exists():
-            for f in work_dir.glob("*_Repair.pdb"):
-                repaired = f
-                break
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"RepairPDB failed (rc={result.returncode}) for {struct_name}; "
+            f"stderr tail: {result.stderr[-400:]}"
+        )
 
-        if repaired.exists():
-            _REPAIRED_CACHE[cache_key] = repaired
-            return repaired
-        else:
-            if verbose:
-                print(f"    RepairPDB: no _Repair.pdb found for {struct_name}, using original")
-            _REPAIRED_CACHE[cache_key] = structure_path
-            return structure_path
+    base = struct_name.replace(".pdb", "")
+    repaired = work_dir / f"{base}_Repair.pdb"
+    if not repaired.exists() or repaired.stat().st_size == 0:
+        raise RuntimeError(
+            f"RepairPDB exited 0 but did not produce non-empty {repaired.name} "
+            f"for {struct_name}; refusing to fall back to unrepaired coordinates."
+        )
 
-    except subprocess.TimeoutExpired:
-        if verbose:
-            print(f"    RepairPDB timeout for {struct_name}")
-        _REPAIRED_CACHE[cache_key] = structure_path
-        return structure_path
-    except Exception as e:
-        if verbose:
-            print(f"    RepairPDB exception for {struct_name}: {e}")
-        _REPAIRED_CACHE[cache_key] = structure_path
-        return structure_path
+    _REPAIRED_CACHE[cache_key] = repaired
+    return repaired
 
 
 # ============================================================================
@@ -195,8 +187,11 @@ def build_model(
                     except ValueError:
                         continue
 
-        if not ddg_values:
-            return None, None, [], None
+        if len(ddg_values) < n_runs:
+            raise RuntimeError(
+                f"BuildModel returned {len(ddg_values)} valid Dif_*.fxout replicates "
+                f"(expected {n_runs}) for {ref_aa}{position}{alt_aa} in {work_dir}"
+            )
 
         ddg_mean = round(mean(ddg_values), 4)
         ddg_sd = round(stdev(ddg_values), 4) if len(ddg_values) > 1 else 0.0
@@ -211,17 +206,24 @@ def build_model(
             and not f.name.startswith("WT_")
             and f.name != f"{struct_base}.pdb"
         ])
+        if len(mutant_pdbs) < n_runs:
+            raise RuntimeError(
+                f"BuildModel wrote {len(mutant_pdbs)} mutant PDBs (expected {n_runs}) "
+                f"for {ref_aa}{position}{alt_aa} in {work_dir}"
+            )
 
         return ddg_mean, ddg_sd, ddg_values, mutant_pdbs
 
-    except subprocess.TimeoutExpired:
-        if verbose:
-            print(f"    FoldX timeout for {ref_aa}{position}{alt_aa}")
-        return None, None, [], None
-    except Exception as e:
-        if verbose:
-            print(f"    FoldX exception: {e}")
-        return None, None, [], None
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(
+            f"BuildModel timed out after {timeout}s for {ref_aa}{position}{alt_aa} in {work_dir}"
+        ) from exc
+    except RuntimeError:
+        raise
+    except Exception as exc:
+        raise RuntimeError(
+            f"BuildModel failed for {ref_aa}{position}{alt_aa} in {work_dir}: {exc}"
+        ) from exc
 
 
 # ============================================================================
@@ -268,17 +270,18 @@ def analyse_complex(
             cmd, capture_output=True, text=True, timeout=timeout, cwd=str(work_dir)
         )
         if result.returncode != 0:
-            print(f"    FoldX AnalyseComplex FAILED (rc={result.returncode}) in {work_dir}")
-            print(f"    STDERR: {result.stderr[:400]}")
-            print(f"    STDOUT tail: {result.stdout[-400:]}")
-            return None
+            raise RuntimeError(
+                f"FoldX AnalyseComplex failed (rc={result.returncode}) for {struct_name} "
+                f"({chains}) in {work_dir}: {result.stderr[:300]}"
+            )
 
         # Deterministic file ordering
         interaction_files = sorted(work_dir.glob("Interaction_*_AC.fxout"))
         if not interaction_files:
-            print(f"    AnalyseComplex wrote no Interaction file in {work_dir}")
-            print(f"    STDOUT tail: {result.stdout[-400:]}")
-            return None
+            raise RuntimeError(
+                f"AnalyseComplex wrote no Interaction_*_AC.fxout for {struct_name} "
+                f"({chains}) in {work_dir}"
+            )
 
         for f in interaction_files:
             with open(f) as fh:
@@ -292,14 +295,20 @@ def analyse_complex(
                         except ValueError:
                             continue
 
-        print(f"    AnalyseComplex produced Interaction file but no parseable IE in {work_dir}")
-        return None
-    except subprocess.TimeoutExpired:
-        print(f"    AnalyseComplex TIMEOUT in {work_dir}")
-        return None
-    except Exception as e:
-        print(f"    AnalyseComplex EXCEPTION in {work_dir}: {e}")
-        return None
+        raise RuntimeError(
+            f"AnalyseComplex produced Interaction file but no parseable IE for {struct_name} "
+            f"({chains}) in {work_dir}"
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(
+            f"AnalyseComplex timed out after {timeout}s for {struct_name} ({chains}) in {work_dir}"
+        ) from exc
+    except RuntimeError:
+        raise
+    except Exception as exc:
+        raise RuntimeError(
+            f"AnalyseComplex failed for {struct_name} ({chains}) in {work_dir}: {exc}"
+        ) from exc
 
 
 # ============================================================================
@@ -335,6 +344,7 @@ def compute_three_axis_ddg(
         "ddg_binding_by_partner": {},        # partner_chain -> binding mean
         "ddg_binding_sd_by_partner": {},     # partner_chain -> binding SD
         "ddg_binding_runs_by_partner": {},   # partner_chain -> [5 binding DDG replicates]
+        "wt_ie_repaired_by_partner": {},     # partner_chain -> repaired-WT IE (QC only)
         "foldx_errors": [],
     }
 
@@ -365,6 +375,11 @@ def compute_three_axis_ddg(
             out["foldx_errors"].append(f"monomer BuildModel failed")
 
     # ------- Axis 3 + 4: Multimer DDG (fold + binding per partner) -------
+    if pos_multi <= 0:
+        out["multimer_status"] = "out_of_construct"
+        return out
+    out["multimer_status"] = "in_construct"
+
     multi = system_cfg.multimer
     my_chain = multi.chain_map.get(gene)
     if my_chain is None:
@@ -424,40 +439,55 @@ def compute_three_axis_ddg(
             out["ddg_fold_by_partner"][p_chain] = (fold_mean, fold_sd, fold_runs)
         return out
 
-    # Pairwise AnalyseComplex: WT once, mutant for EACH replicate, then average
+    # Pairwise AnalyseComplex: repaired-WT once for clash QC only, and matched
+    # BuildModel WT_<stem>_1_i vs mutant <stem>_1_i per replicate for binding DDG.
     for p_chain in partner_chains:
-        # WT (repaired multimer) — run once; WT doesn't vary across replicates
-        wt_dir = wd_multi / f"wt_{my_chain}{p_chain}"
-        ie_wt = analyse_complex(
-            repaired_multi, my_chain, p_chain, wt_dir,
+        # Repaired-WT Interaction Energy (recorded for WT clash QC only; never
+        # subtracted from BuildModel mutant replicates).
+        wt_qc_dir = wd_multi / f"wt_{my_chain}{p_chain}"
+        ie_wt_qc = analyse_complex(
+            repaired_multi, my_chain, p_chain, wt_qc_dir,
             foldx_binary, rotabase, dry_run=False, verbose=verbose,
         )
+        if ie_wt_qc is not None:
+            out["wt_ie_repaired_by_partner"][p_chain] = ie_wt_qc
 
-        # Mutant — AnalyseComplex on each of the 5 replicate mutant PDBs
-        ie_mut_values = []
+        # Matched per-replicate AnalyseComplex: IE(mut_i) - IE(WT_i)
+        ddg_runs = []
         for i, mpdb in enumerate(mutant_pdbs):
             if not mpdb.exists():
                 continue
+            wp = mpdb.parent / f"WT_{mpdb.name}"
+            if not wp.exists():
+                out["foldx_errors"].append(
+                    f"Matched BuildModel WT PDB missing for replicate {i}: {wp.name}"
+                )
+                continue
+            wt_rep_dir = wd_multi / f"wt_{my_chain}{p_chain}_{i}"
+            ie_wt_i = analyse_complex(
+                wp, my_chain, p_chain, wt_rep_dir,
+                foldx_binary, rotabase, dry_run=False, verbose=verbose,
+            )
             mut_dir = wd_multi / f"mut_{my_chain}{p_chain}_{i}"
-            ie_mut = analyse_complex(
+            ie_mut_i = analyse_complex(
                 mpdb, my_chain, p_chain, mut_dir,
                 foldx_binary, rotabase, dry_run=False, verbose=verbose,
             )
-            if ie_mut is not None:
-                ie_mut_values.append(ie_mut)
+            if ie_wt_i is not None and ie_mut_i is not None:
+                ddg_runs.append(round(ie_mut_i - ie_wt_i, 4))
 
-        if ie_wt is not None and ie_mut_values:
-            ddg_runs = [round(ie_m - ie_wt, 4) for ie_m in ie_mut_values]
-            ddg_binding_mean = round(mean(ddg_runs), 4)
-            ddg_binding_sd = round(stdev(ddg_runs), 4) if len(ddg_runs) > 1 else 0.0
-            out["ddg_binding_by_partner"][p_chain] = ddg_binding_mean
-            out["ddg_binding_sd_by_partner"][p_chain] = ddg_binding_sd
-            out["ddg_binding_runs_by_partner"][p_chain] = ddg_runs
-        else:
-            out["foldx_errors"].append(
-                f"AnalyseComplex failed for {my_chain} vs {p_chain} "
-                f"(ie_wt={ie_wt}, n_mut_ok={len(ie_mut_values)})"
+        if len(ddg_runs) < n_runs:
+            raise RuntimeError(
+                f"Matched AnalyseComplex completed {len(ddg_runs)}/{n_runs} valid (mut_i, WT_i) "
+                f"replicate pairs for {gene} {ref}{pos_multi}{alt} ({my_chain} vs {p_chain}); "
+                "refusing partial replicate attrition."
             )
+
+        ddg_binding_mean = round(mean(ddg_runs), 4)
+        ddg_binding_sd = round(stdev(ddg_runs), 4) if len(ddg_runs) > 1 else 0.0
+        out["ddg_binding_by_partner"][p_chain] = ddg_binding_mean
+        out["ddg_binding_sd_by_partner"][p_chain] = ddg_binding_sd
+        out["ddg_binding_runs_by_partner"][p_chain] = ddg_runs
 
         # Fold axis is chain-independent; replicate per partner for consistency
         out["ddg_fold_by_partner"][p_chain] = (fold_mean, fold_sd, fold_runs)

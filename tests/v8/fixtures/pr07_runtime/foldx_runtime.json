@@ -9,8 +9,8 @@
   "binary": {
     "binary_name": "mock_foldx_scoring.sh",
     "reported_version": "FoldX 5.1",
-    "sha256": "b85bed9c673a0d340c399875d1f1a1751b9fc3a8e6f4e06f1794042b1bb856ee",
-    "size_bytes": 7002
+    "sha256": "53b1f0cea932183150a813d269036f06f6395b40dc7cfaca76ad260fa70dd076",
+    "size_bytes": 7713
   },
   "binary_architectures": [],
   "binary_format": "script",
@@ -26,9 +26,9 @@
   "compatibility_status": "compatible",
   "detected_version": "5.1",
   "dna_scoring_smoke_tested": false,
-  "host_machine": "x86_64",
-  "host_release": "6.18.57",
-  "host_system": "Linux",
+  "host_machine": "arm64",
+  "host_release": "25.6.0",
+  "host_system": "Darwin",
   "issues": [
     {
       "code": "foldx5_rotabase_auto_generation_expected",
@@ -43,7 +43,7 @@
       "arguments": [
         "--help"
       ],
-      "duration_seconds": 0.0016922719987633172,
+      "duration_seconds": 0.015304374974220991,
       "probe_name": "general_help",
       "return_code": 0,
       "stderr_bytes": 0,
@@ -56,7 +56,7 @@
       "arguments": [
         "--version"
       ],
-      "duration_seconds": 0.0014069030003156513,
+      "duration_seconds": 0.012778292060829699,
       "probe_name": "version",
       "return_code": 0,
       "stderr_bytes": 0,
@@ -70,7 +70,7 @@
         "--help",
         "--command=RepairPDB"
       ],
-      "duration_seconds": 0.0014189409994287416,
+      "duration_seconds": 0.014357708976604044,
       "probe_name": "help_RepairPDB",
       "return_code": 0,
       "stderr_bytes": 0,
@@ -84,7 +84,7 @@
         "--help",
         "--command=BuildModel"
       ],
-      "duration_seconds": 0.0014628160006395774,
+      "duration_seconds": 0.008276290958747268,
       "probe_name": "help_BuildModel",
       "return_code": 0,
       "stderr_bytes": 0,
@@ -98,7 +98,7 @@
         "--help",
         "--command=Stability"
       ],
-      "duration_seconds": 0.0013521900000341702,
+      "duration_seconds": 0.013113916967995465,
       "probe_name": "help_Stability",
       "return_code": 0,
       "stderr_bytes": 0,
@@ -112,7 +112,7 @@
         "--help",
         "--command=AnalyseComplex"
       ],
-      "duration_seconds": 0.0016807840002002195,
+      "duration_seconds": 0.007348250015638769,
       "probe_name": "help_AnalyseComplex",
       "return_code": 0,
       "stderr_bytes": 0,
@@ -126,7 +126,7 @@
         "--help",
         "--command=DNAContact"
       ],
-      "duration_seconds": 0.0015843490000406746,
+      "duration_seconds": 0.010318542015738785,
       "probe_name": "help_DNAContact",
       "return_code": 0,
       "stderr_bytes": 0,
@@ -136,7 +136,7 @@
       "timed_out": false
     }
   ],
-  "python_version": "3.13.5",
+  "python_version": "3.11.16",
   "rotabase": null,
   "rotabase_strategy": "foldx5_auto_generated",
   "scoring_smoke_tested": false,
