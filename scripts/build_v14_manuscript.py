@@ -279,11 +279,41 @@ def build_manuscript():
     as_hb_fx = as_by[("Binding: Hb tetramer (2HHB)", "FoldX 5.1", "raw (kcal/mol)")]
 
     # AM37 exact AUCs
-    from sklearn.metrics import roc_auc_score
+    from sklearn.metrics import cohen_kappa_score, roc_auc_score
     auc_am = roc_auc_score(am.clinical_y, am["AM pathogenicity"])
     auc_e_am = roc_auc_score(am.clinical_y, am["isds_energy_component"])
     auc_s_am = roc_auc_score(am.clinical_y, am["isds_v1"])
     auc_c_am = roc_auc_score(am.clinical_y, am["isds_context_component"])
+
+    # Exact ADR 0024 confidence-gated energy-only concordance & binary hit kappa on P43 (and n=53 graded)
+    sys.path.insert(0, str(REPO / "validation" / "isds_v2"))
+    import evaluate_isds_v2 as ev2  # noqa: E402
+    ob = pd.read_csv(REPO / "validation/open_backend_benchmark/results/benchmark_61_open_vs_foldx.csv")
+    v2_spec = ev2.SPECS[0]
+    p_labels = ev2.infer_partner_labels(ob.columns)
+    o_partners = sorted(
+        {m.group(1) for c in ob.columns for m in [re.fullmatch(r"open_ddg_binding_([a-z0-9]+(?:_\d)?)", c)] if m}
+    )
+    p43_m = pv.merge(ob, on=["system", "variant"], suffixes=("", "_ob"))
+    v2_rows = [ev2.compute_open_composite_row(row, p_labels, o_partners, v2_spec) for _, row in p43_m.iterrows()]
+    v2_scores = np.array([d["score"] for d in v2_rows], dtype=float)
+    e1_arr = p43_m["isds_energy_component"].to_numpy(dtype=float)
+    e2_arr = np.array([d["E"] for d in v2_rows], dtype=float)
+    c_arr = p43_m["isds_context_component"].to_numpy(dtype=float)
+    m_fx_p43 = p43_m["max_abs_energy_recomputed"].to_numpy(dtype=float)
+    m_ml_p43 = np.array([d["R"] * v2_spec.tau_monomer for d in v2_rows], dtype=float)
+    rho_v12_chk, _ = stats.spearmanr(p43_m["isds_v1"], v2_scores)
+    assert abs(rho_v12_chk - v2_p["spearman_rho_vs_foldx"]) < 1e-4, (rho_v12_chk, v2_p["spearman_rho_vs_foldx"])
+    rho_e_p43, p_e_p43 = stats.spearmanr(e1_arr, e2_arr)
+    rho_max_p43, p_max_p43 = stats.spearmanr(m_fx_p43, m_ml_p43)
+    rho_c_v1, _ = stats.spearmanr(c_arr, p43_m["isds_v1"])
+    rho_c_v2, _ = stats.spearmanr(c_arr, v2_scores)
+    h_fx_p43 = m_fx_p43 >= 2.5
+    h_ml_p43 = m_ml_p43 >= 2.5
+    n_agree_p43 = int((h_fx_p43 == h_ml_p43).sum())
+    kappa_p43 = float(cohen_kappa_score(h_fx_p43, h_ml_p43))
+    exp_pe = int(np.floor(np.log10(p_e_p43)))
+    p_e_str = f"{r(p_e_p43 / (10.0 ** exp_pe), 1)} × 10" + str(exp_pe).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))
 
     # Noise stability on benchmark
     nf_b = nf[nf.set_index(["system", "variant"]).index.isin(bkeys)]
@@ -355,8 +385,8 @@ def build_manuscript():
         f"{f3(v1_p['auroc'])}). The MIT-licensed predictors achieved comparable mechanism accuracy "
         f"({f3(mc25['mit_uniform2x']['value'])}, p = {f3(mc25['paired_permutation_p'])}), matched directional "
         f"agreement ({sa77['mit_uniform2x']['k']}/{sa77['n_axes']} vs. {sa77['foldx51']['k']}/{sa77['n_axes']}; "
-        f"0/{bs['n14_ledger']['n']} benign false positives), strong ranking concordance (ρ = "
-        f"{f3(v2_p['spearman_rho_vs_foldx'])}; ISDS-v2 ROC AUC {f3(v2_p['auroc'])} vs. {f3(v1_p['auroc'])}, "
+        f"0/{bs['n14_ledger']['n']} benign false positives), strong composite ranking concordance (ρ = "
+        f"{f3(v2_p['spearman_rho_vs_foldx'])}; energy-only ρ = {f3(rho_e_p43)}; ISDS-v2 ROC AUC {f3(v2_p['auroc'])} vs. {f3(v1_p['auroc'])}, "
         f"p = {f3(v2_p['perm_p_vs_foldx'])}), and strong p53 unfolding correlation (ρ = "
         f"{f3(ocj['all_n28']['spearman_rho'])}; {f3(ocj['non_zn_n27']['spearman_rho'])} excluding a zinc ligand). "
         f"FoldX protein–DNA energies (n = 542) added no signal for non-alanine variants (ρ = 0.014), whereas "
@@ -931,8 +961,12 @@ def build_manuscript():
     add_p(body_t, (
         f"We also defined a matching open-source priority score (ISDS-v2) using the same equal-weight "
         f"energy-and-context formula with a uniform 2.5 kcal/mol reference constant on the 2×-scaled machine-learning "
-        f"energies (Methods). Across the {n_p} complex variants, ISDS-v2 showed strong ranking concordance with "
-        f"ISDS-v1 (Spearman ρ = {f3(v2_p['spearman_rho_vs_foldx'])}; Fig 8B), matched average precision "
+        f"energies (Methods). Across the {n_p} complex variants, ISDS-v2 showed strong composite ranking concordance with "
+        f"ISDS-v1 (Spearman ρ = {f3(v2_p['spearman_rho_vs_foldx'])}; Fig 8B), reflecting both the identical "
+        f"structural-context term C (ρ = {f3(rho_c_v1)}–{f3(rho_c_v2)} with each composite) and substantial agreement "
+        f"on the energy component alone (E_v1 vs. E_v2 Spearman ρ = {f3(rho_e_p43)}, p = {p_e_str}; maximum |ΔΔG| "
+        f"ρ = {f3(rho_max_p43)}; binary call agreement at 2.5 kcal/mol {n_agree_p43}/{n_p}, κ = {f3(kappa_p43)}; "
+        f"S4 Text, Table F). ISDS-v2 matched average precision "
         f"({f3(v2_p['ap'])} vs. {f3(v1_p['ap'])}; {v2_p['top10']['hits']} vs. {v1_p['top10']['hits']} disruptive "
         f"variants in top 10, {v2_p['top20']['hits']} vs. {v1_p['top20']['hits']} in top 20), and achieved comparable "
         f"prioritization AUC (ISDS-v2 {f3(v2_p['auroc'])} vs. ISDS-v1 {f3(v1_p['auroc'])}, "
@@ -973,7 +1007,7 @@ def build_manuscript():
         ("sub", "Priority Score (ISDS-v1 vs. ISDS-v2)"),
         ["Complex prioritization ROC AUC / AP", f"{n_p} complex variants ({n_pd} D, {n_pnd} ND)",
          f"{f3(v1_p['auroc'])} / {f3(v1_p['ap'])}", f"{f3(v2_p['auroc'])} / {f3(v2_p['ap'])}",
-         f"ΔAUC {sg(v2_p['delta_auroc_vs_foldx'], 3)}, p = {f3(v2_p['perm_p_vs_foldx'])}; ρ = {f3(v2_p['spearman_rho_vs_foldx'])}"],
+         f"ΔAUC {sg(v2_p['delta_auroc_vs_foldx'], 3)}, p = {f3(v2_p['perm_p_vs_foldx'])}; ρ = {f3(v2_p['spearman_rho_vs_foldx'])} (energy-only E ρ = {f3(rho_e_p43)})"],
         ["Pathogenicity priority ROC AUC", f"{n_am} classified variants ({n_am_p} P, {n_am_b} B)",
          f3(v1_am["auroc"]), f3(v2_am["auroc"]), f"p = {f3(v2_am['perm_p_vs_foldx'])}"],
         ["High-score benign controls (≥ 0.65)", f"{v1_ben['n_tier_bearing']} benign complex controlsᵃ",
@@ -1042,7 +1076,7 @@ def build_manuscript():
         f"yield 0 of {bs['n14_ledger']['n']} benign false positives. (B) Open-source priority score (ISDS-v2) versus "
         f"FoldX priority score (ISDS-v1) across the {n_p} complex variants (filled vermilion circles, {n_pd} "
         f"structurally disruptive variants; open indigo circles, {n_pnd} non-disruptive controls; dashed charcoal 1:1 "
-        f"line; Spearman ρ = {f3(v2_p['spearman_rho_vs_foldx'])}). The dotted line at 0.65 marks the high-score "
+        f"line; Spearman ρ = {f3(v2_p['spearman_rho_vs_foldx'])}; energy-only E ρ = {f3(rho_e_p43)}). The dotted line at 0.65 marks the high-score "
         f"benign reference (0 of {v2_ben['n_tier_bearing']} benign complex controls ≥ 0.65; highest benign control "
         f"{top_ben['gene'].upper()} {top_ben['variant']} at {f3(v2_ben['max_score'])}, ringed in charcoal). (C) "
         f"FoldX 5.1 ROC AUC across protein–DNA and zinc-binding test sets (dashed line at 0.50 marks chance). Top "
@@ -1112,8 +1146,8 @@ def build_manuscript():
         f"Beyond its benchmark and pipeline design, COMAVI separates its three-term structural framework from the "
         f"underlying energy calculator. Because MIT-licensed machine-learning predictors (ThermoMPNN and StaB-ddG) "
         f"and the open priority score (ISDS-v2) transfer the three-term architecture with matched directional "
-        f"agreement, 0/{bs['n14_ledger']['n']} benign false positives, strong ranking concordance (ρ = "
-        f"{f3(v2_p['spearman_rho_vs_foldx'])}), and comparable prioritization AUC "
+        f"agreement, 0/{bs['n14_ledger']['n']} benign false positives, strong composite ranking concordance (ρ = "
+        f"{f3(v2_p['spearman_rho_vs_foldx'])}; energy-only ρ = {f3(rho_e_p43)}), and comparable prioritization AUC "
         f"({f3(v2_p['auroc'])} vs. {f3(v1_p['auroc'])}, p = {f3(v2_p['perm_p_vs_foldx'])}), users are not restricted "
         f"to proprietary academic software and can run COMAVI directly in a browser through the public web workbench "
         f"(https://huggingface.co/spaces/la424/comavi-workbench)."
@@ -1191,7 +1225,7 @@ def build_manuscript():
         f"cases, and ranked {v1_p['top20']['hits']} of {n_pd} disruptive complex variants within the top 20. Variants "
         f"with energetic effects below the chosen cutoff or acting outside static complex structure remain a "
         f"limitation. This three-term approach transfers cleanly from FoldX 5.1 to open-source machine-learning "
-        f"predictors with matched directional agreement and strong ranking concordance, flags protein–DNA contacts "
+        f"predictors with matched directional agreement and strong composite ranking concordance, flags protein–DNA contacts "
         f"and metal-binding sites where standard protein–protein energies fall short, and is immediately accessible "
         f"through a public web workbench. Used alongside pathogenicity predictors, COMAVI enables efficient selection "
         f"of candidate variants and guides laboratories toward the most informative biophysical assays."

@@ -35,6 +35,7 @@ import ast
 import csv
 import json
 from decimal import Decimal, ROUND_HALF_UP
+import math
 import re
 import sys
 import zipfile
@@ -71,6 +72,174 @@ ARM2 = C("validation/zn_pilot/results/arm2_calibration_apo_vs_holo.csv")
 ARM1 = C("validation/zn_pilot/results/arm1_zic3_apo_vs_holo.csv")
 CAL = C("validation/open_backend_benchmark/results/calibration_63_open_vs_foldx.csv")
 ANTISYM = C("validation/antisymmetry/out/antisymmetry_two_stratum_summary.csv")
+ISDS_V1_PV = C("reference_outputs/isds_v1/ISDS_v1_per_variant.csv")
+OPEN_BENCH = C("validation/open_backend_benchmark/results/benchmark_61_open_vs_foldx.csv")
+CANON = C("reference_outputs/scored_61var_canonical.csv")
+
+
+def _is_num(val):
+    if val is None:
+        return False
+    s = str(val).strip()
+    if not s or s.lower() in ("nan", "none", "na", "n/a"):
+        return False
+    try:
+        return math.isfinite(float(s))
+    except ValueError:
+        return False
+
+
+def _is_true(val):
+    if val is None:
+        return False
+    return str(val).strip().lower() not in ("", "0", "0.0", "false", "none", "nan", "no")
+
+
+def _ranks(xs):
+    order = sorted(range(len(xs)), key=lambda i: xs[i])
+    out = [0.0] * len(xs)
+    i = 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and xs[order[j + 1]] == xs[order[i]]:
+            j += 1
+        avg = 0.5 * (i + j) + 1.0
+        for k in range(i, j + 1):
+            out[order[k]] = avg
+        i = j + 1
+    return out
+
+
+def _spearman_and_p(xs, ys):
+    n = len(xs)
+    rx, ry = _ranks(xs), _ranks(ys)
+    mx, my = sum(rx) / n, sum(ry) / n
+    num = sum((a - mx) * (b - my) for a, b in zip(rx, ry))
+    dx = math.sqrt(sum((a - mx) ** 2 for a in rx))
+    dy = math.sqrt(sum((b - my) ** 2 for b in ry))
+    rho = num / (dx * dy)
+    # Exact two-sided Student's t-test p-value (matching scipy.stats.spearmanr)
+    df = n - 2
+    t = abs(rho) * math.sqrt(df / max(1e-300, 1.0 - rho * rho))
+    theta = math.atan(t / math.sqrt(df))
+    c = math.cos(theta)
+    s = math.sin(theta)
+    if df % 2 == 1:
+        term = 1.0
+        acc = 1.0 if df >= 3 else 0.0
+        for k in range(2, df - 1, 2):
+            term *= (k / (k + 1.0)) * c * c
+            acc += term
+        cdf = 0.5 + (theta + s * c * acc) / math.pi if df > 1 else 0.5 + theta / math.pi
+    else:
+        term = 1.0
+        acc = 1.0
+        for k in range(1, df - 1, 2):
+            term *= (k / (k + 1.0)) * c * c
+            acc += term
+        cdf = 0.5 + 0.5 * s * acc
+    pval = max(0.0, 2.0 * (1.0 - cdf))
+    return rho, pval
+
+
+def _cohen_kappa(a, b):
+    n = len(a)
+    n11 = sum(1 for x, y in zip(a, b) if x and y)
+    n10 = sum(1 for x, y in zip(a, b) if x and not y)
+    n01 = sum(1 for x, y in zip(a, b) if not x and y)
+    n00 = sum(1 for x, y in zip(a, b) if not x and not y)
+    po = (n11 + n00) / n
+    pe = ((n11 + n10) * (n11 + n01) + (n01 + n00) * (n10 + n00)) / (n * n)
+    return (po - pe) / (1.0 - pe) if pe < 1.0 else 1.0
+
+
+def _sci_p(p):
+    exp = int(math.floor(math.log10(p)))
+    mant = p / (10.0 ** exp)
+    sup = str(exp).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))
+    return "%s × 10%s" % (r(mant, 1), sup)
+
+
+def _compute_isds_energy_concordance():
+    """Exact ADR 0024 confidence-gated energy-only concordance & binary hit kappa."""
+    ob_by = {(row["system"], row["variant"]): row for row in OPEN_BENCH}
+    can_by = {(row["system"], row["variant"]): row for row in CANON}
+    sample_ob = OPEN_BENCH[0]
+    partner_labels = sorted(
+        {m.group(1) for c in sample_ob for m in [re.fullmatch(r"ddg_fold_([a-z0-9]+(?:_\d)?)", c)] if m}
+    )
+    open_partners = sorted(
+        {m.group(1) for c in sample_ob for m in [re.fullmatch(r"open_ddg_binding_([a-z0-9]+(?:_\d)?)", c)] if m}
+    )
+
+    def open_max_abs(ob_row):
+        vals = []
+        if _is_num(ob_row.get("open_ddg_monomer_thermompnn")) and _is_true(ob_row.get("ddg_monomer_confident", "True")):
+            vals.append(abs(float(ob_row["open_ddg_monomer_thermompnn"]) / 0.50))
+        if _is_num(ob_row.get("open_ddg_fold_complex_stabddg")):
+            if any(_is_true(ob_row.get("ddg_%s_confident" % p, "True")) and _is_num(ob_row.get("ddg_fold_%s" % p))
+                   for p in partner_labels):
+                vals.append(abs(float(ob_row["open_ddg_fold_complex_stabddg"]) / 0.50))
+        for p in open_partners:
+            if _is_true(ob_row.get("ddg_%s_confident" % p, "True")) and _is_num(ob_row.get("open_ddg_binding_%s" % p)):
+                vals.append(abs(float(ob_row["open_ddg_binding_%s" % p]) / 0.50))
+        return max(vals)
+
+    def fx_max_abs(can_row):
+        vals = []
+        if _is_num(can_row.get("ddg_monomer")) and _is_true(can_row.get("ddg_monomer_confident", "True")):
+            vals.append(abs(float(can_row["ddg_monomer"])))
+        for p in partner_labels:
+            if _is_true(can_row.get("ddg_%s_confident" % p, "True")):
+                if _is_num(can_row.get("ddg_fold_%s" % p)):
+                    vals.append(abs(float(can_row["ddg_fold_%s" % p])))
+                if _is_num(can_row.get("ddg_binding_%s" % p)):
+                    vals.append(abs(float(can_row["ddg_binding_%s" % p])))
+        return max(vals)
+
+    v1_s, v2_s, e1, e2, c_v, m_fx, m_ml = [], [], [], [], [], [], []
+    for row in ISDS_V1_PV:
+        ob_row = ob_by[(row["system"], row["variant"])]
+        m2 = open_max_abs(ob_row)
+        r2 = m2 / 2.5
+        ev2 = r2 / (1.0 + r2)
+        cv = float(row["isds_context_component"])
+        v1_s.append(float(row["isds_v1"]))
+        v2_s.append(0.5 * ev2 + 0.5 * cv)
+        e1.append(float(row["isds_energy_component"]))
+        e2.append(ev2)
+        c_v.append(cv)
+        m_fx.append(float(row["max_abs_energy_recomputed"]))
+        m_ml.append(m2)
+
+    rho_v12, _ = _spearman_and_p(v1_s, v2_s)
+    rho_e, p_e = _spearman_and_p(e1, e2)
+    rho_max, p_max = _spearman_and_p(m_fx, m_ml)
+    rho_c1, _ = _spearman_and_p(c_v, v1_s)
+    rho_c2, _ = _spearman_and_p(c_v, v2_s)
+    h1_p43 = [x >= 2.5 for x in m_fx]
+    h2_p43 = [x >= 2.5 for x in m_ml]
+    agree_p43 = sum(x == y for x, y in zip(h1_p43, h2_p43))
+    kappa_p43 = _cohen_kappa(h1_p43, h2_p43)
+
+    # All n = 53 graded benchmark variants (matching benchmark_population.GRADES)
+    h1_53, h2_53 = [], []
+    for row in CANON:
+        if row.get("mech_consistency_t25", "").strip() not in ("consistent", "partial", "inconsistent"):
+            continue
+        ob_row = ob_by[(row["system"], row["variant"])]
+        h1_53.append(fx_max_abs(row) >= 2.5)
+        h2_53.append(open_max_abs(ob_row) >= 2.5)
+    assert len(h1_53) == 53, len(h1_53)
+    agree_53 = sum(x == y for x, y in zip(h1_53, h2_53))
+    kappa_53 = _cohen_kappa(h1_53, h2_53)
+    return {
+        "rho_v12": rho_v12, "rho_e": rho_e, "p_e": p_e, "rho_max": rho_max, "p_max": p_max,
+        "rho_c1": rho_c1, "rho_c2": rho_c2,
+        "n_p43": len(h1_p43), "fx_hits_p43": sum(h1_p43), "ml_hits_p43": sum(h2_p43),
+        "agree_p43": agree_p43, "kappa_p43": kappa_p43,
+        "n_53": len(h1_53), "agree_53": agree_53, "kappa_53": kappa_53,
+    }
 
 
 def py_consts(rel):
@@ -644,6 +813,8 @@ def section3():
     n_pos = v1["p46"]["n_pos"]
     n_neg = n_p - n_pos
     n_ben_cx = v1["benign"]["n_tier_bearing"]
+    ec = _compute_isds_energy_concordance()
+    assert abs(ec["rho_v12"] - v2["p46"]["spearman_rho_vs_foldx"]) < 1e-4, (ec["rho_v12"], v2["p46"]["spearman_rho_vs_foldx"])
     rows = [
         ("sub", "%d complex variants (%d structurally disruptive, %d non-disruptive)" % (n_p, n_pos, n_neg)),
         ["ROC AUC (95% CI, target-level bootstrap)", "%s %s" % (f3(v1["p46"]["auroc"]), ci(v1["p46"]["ci95"])),
@@ -658,7 +829,14 @@ def section3():
         ["Disruptive variants in top 10", "%d/%d" % (v1["p46"]["top10"]["hits"], n_pos), "%d/%d" % (v2["p46"]["top10"]["hits"], n_pos), ""],
         ["Disruptive variants in top 20", "%d/%d" % (v1["p46"]["top20"]["hits"], n_pos), "%d/%d" % (v2["p46"]["top20"]["hits"], n_pos), ""],
         ["High-score band (≥ 0.60): disruptive / all", "%d/%d" % h1, "%d/%d" % h2, ""],
-        ["Rank correlation with ISDS-v1", "—", "ρ = %s" % f3(v2["p46"]["spearman_rho_vs_foldx"]), ""],
+        ["Rank correlation with ISDS-v1", "—", "ρ = %s" % f3(v2["p46"]["spearman_rho_vs_foldx"]), "Shared context C: ρ = %s (v1), %s (v2)" % (f3(ec["rho_c1"]), f3(ec["rho_c2"]))],
+        ["Energy-only rank correlation (E_v1 vs. E_v2)", "—", "ρ = %s (p = %s)" % (f3(ec["rho_e"]), _sci_p(ec["p_e"])),
+         "max |ΔΔG| ρ = %s (p = %s)" % (f3(ec["rho_max"]), _sci_p(ec["p_max"]))],
+        ["Binary energetic call agreement at 2.5 kcal/mol", "%d/%d hits" % (ec["fx_hits_p43"], ec["n_p43"]),
+         "%d/%d hits" % (ec["ml_hits_p43"], ec["n_p43"]),
+         "%d/%d agree (%.1f%%), κ = %s (n = %d graded: %d/%d, κ = %s)" % (
+             ec["agree_p43"], ec["n_p43"], 100.0 * ec["agree_p43"] / ec["n_p43"], f3(ec["kappa_p43"]),
+             ec["n_53"], ec["agree_53"], ec["n_53"], f3(ec["kappa_53"]))],
         ("sub", "Pathogenicity and benign controls"),
         ["Pathogenicity ROC AUC (%d classified variants: %d P, %d B)" % (v1["am39"]["n"], v1["am39"]["n_pos"], v1["am39"]["n_neg"]),
          f3(v1["am39"]["auroc"]), f3(v2["am39"]["auroc"]), "p = %s" % f3(v2["am39"]["perm_p_vs_foldx"])],
@@ -688,10 +866,14 @@ def section3():
     p = [
         "ISDS-v2 applies the ISDS-v1 formula to the 2×-scaled machine-learning energies with a single reference "
         "constant of 2.5 kcal/mol for all 3 energy terms (main text Methods). Table F compares the two scores on the "
-        "%d complex variants and on the independent p53 2OCJ set. Within the ranking, the 2 scores agree closely "
-        "(ρ = %s); ISDS-v2 places %d fewer disruptive variant%s in the top 10 and %d fewer in the top 20, and its "
+        "%d complex variants and on the independent p53 2OCJ set. Within the composite ranking, the 2 scores agree closely "
+        "(ρ = %s), reflecting both the shared structural-context term C (ρ = %s with ISDS-v1 and %s with ISDS-v2) and "
+        "substantial energy-only agreement (E_v1 vs. E_v2 ρ = %s, p = %s; max |ΔΔG| ρ = %s; binary 2.5 kcal/mol call "
+        "agreement %d/%d, κ = %s). ISDS-v2 places %d fewer disruptive variant%s in the top 10 and %d fewer in the top 20, and its "
         "high-score band (≥ 0.60) is slightly larger and similarly enriched (%d of %d disruptive vs. %d of %d)." % (
-            n_p, f3(v2["p46"]["spearman_rho_vs_foldx"]), d10, "" if d10 == 1 else "s", d20, h2[0], h2[1], h1[0], h1[1]),
+            n_p, f3(v2["p46"]["spearman_rho_vs_foldx"]), f3(ec["rho_c1"]), f3(ec["rho_c2"]),
+            f3(ec["rho_e"]), _sci_p(ec["p_e"]), f3(ec["rho_max"]), ec["agree_p43"], ec["n_p43"], f3(ec["kappa_p43"]),
+            d10, "" if d10 == 1 else "s", d20, h2[0], h2[1], h1[0], h1[1]),
         "Unsigned energies on 2OCJ. The energy component of both priority scores uses the magnitude |ΔΔG| because "
         "strongly stabilizing predictions at interfaces can also indicate disruption. On a folding-only dataset this "
         "folds predicted stabilization onto the destabilizing side: %s. These 3 variants are experimentally neutral "
