@@ -1,0 +1,162 @@
+{
+  "schema_reference": "validation/zn_pilot/af3_inputs/zic3_gli3_apo_vs_holo.json",
+  "dialect": "alphafoldserver",
+  "version": 1,
+  "model_seed": "42",
+  "files": {
+    "zic3_zf_kpna1_arm.json": {
+      "sha256": "ce69326491d69c580cf85d24ae9deca0dcda4b889da5b4d5155df9e12f6b4e84",
+      "n_jobs": 2,
+      "jobs": [
+        {
+          "name": "zic3_zf_kpna1_arm_holo5zn",
+          "n_protein_chains": 2,
+          "total_aa": 609,
+          "zn_ions": 5
+        },
+        {
+          "name": "zic3_zf_kpna1_arm_apo",
+          "n_protein_chains": 2,
+          "total_aa": 609,
+          "zn_ions": 0
+        }
+      ],
+      "domains": [
+        {
+          "gene": "ZIC3",
+          "uniprot": "O60481",
+          "domain_label": "ZIC3_ZF1_5",
+          "uniprot_start": 240,
+          "uniprot_end": 420,
+          "length": 181,
+          "post_af3_renumber_offset": 239,
+          "sequence_sha256": "3fec57ee36336d0e68ab84f7cec6c09508c5d9bfd7c19f3e921c9e1b3ac0d0e8",
+          "rationale": "UniProt ZF1-5 (251-410) + bipartite NLS (297-322, 330-352); matches Paper 1 ADR 0022 ZIC3 domain (240-420)"
+        },
+        {
+          "gene": "KPNA1",
+          "uniprot": "P52294",
+          "domain_label": "KPNA1_ARM1_10_core",
+          "uniprot_start": 80,
+          "uniprot_end": 507,
+          "length": 428,
+          "post_af3_renumber_offset": 79,
+          "sequence_sha256": "8e4773ba63e2ea9732b706ac47aa69ffc43fa70bf53fec73706ed97272aed81e",
+          "rationale": "Ordered ARM1-10 core (local kpna1.pdb pLDDT >= 50: 80-507; strips autoinhibitory IBB 1-57, flexible linker 58-79, and C-tail 508-538; covers I381L)"
+        }
+      ]
+    },
+    "zic3_zf_gli3_zf.json": {
+      "sha256": "2f14d29c1b93a62be4751c286df9aac892d7ebd5823a17967a8b092d987166e6",
+      "n_jobs": 2,
+      "jobs": [
+        {
+          "name": "zic3_zf_gli3_zf_holo10zn",
+          "n_protein_chains": 2,
+          "total_aa": 343,
+          "zn_ions": 10
+        },
+        {
+          "name": "zic3_zf_gli3_zf_apo",
+          "n_protein_chains": 2,
+          "total_aa": 343,
+          "zn_ions": 0
+        }
+      ],
+      "domains": [
+        {
+          "gene": "ZIC3",
+          "uniprot": "O60481",
+          "domain_label": "ZIC3_ZF1_5",
+          "uniprot_start": 240,
+          "uniprot_end": 420,
+          "length": 181,
+          "post_af3_renumber_offset": 239,
+          "sequence_sha256": "3fec57ee36336d0e68ab84f7cec6c09508c5d9bfd7c19f3e921c9e1b3ac0d0e8",
+          "rationale": "UniProt ZF1-5 (251-410) + bipartite NLS (297-322, 330-352); matches Paper 1 ADR 0022 ZIC3 domain (240-420)"
+        },
+        {
+          "gene": "GLI3",
+          "uniprot": "P10071",
+          "domain_label": "GLI3_ZF1_5",
+          "uniprot_start": 476,
+          "uniprot_end": 637,
+          "length": 162,
+          "post_af3_renumber_offset": 475,
+          "sequence_sha256": "d4bcb109015824b00e4c2a94bd3d28d36d455ca9dce6e0f954789ffa4a67d986",
+          "rationale": "Ordered C2H2 ZF1-5 domain (local gli3.pdb pLDDT >= 50: 476-637; UniProt ZF1-5 480-632; strips N/C IDRs)"
+        }
+      ]
+    },
+    "dvl2_dep_pcp_exploratory.json": {
+      "sha256": "e7d1195469c27493cd0b66b2f5beb746e30889f166cc6bd90514bcf16fc8d24c",
+      "n_jobs": 3,
+      "jobs": [
+        {
+          "name": "dvl2_dep_vangl2_cterm",
+          "n_protein_chains": 2,
+          "total_aa": 381,
+          "zn_ions": 0
+        },
+        {
+          "name": "dvl2_dep_fzd7_7tm_icl3_ctail",
+          "n_protein_chains": 2,
+          "total_aa": 416,
+          "zn_ions": 0
+        },
+        {
+          "name": "dvl2_dep_fzd7_ctail_ktxxxw",
+          "n_protein_chains": 2,
+          "total_aa": 128,
+          "zn_ions": 0
+        }
+      ],
+      "domains": [
+        {
+          "gene": "DVL2",
+          "uniprot": "O14641",
+          "domain_label": "DVL2_DEP",
+          "uniprot_start": 414,
+          "uniprot_end": 511,
+          "length": 98,
+          "post_af3_renumber_offset": 413,
+          "sequence_sha256": "dfd11bfb8e6805eeb7295991a9386d2aa4d279131693c3050f27ba805e03a1e1",
+          "rationale": "Ordered DEP domain (local fold_dvl2_model_0.cif pLDDT >= 50: 414-511; UniProt DEP 433-507 + ordered N-helix 414-432; covers D441Y and R415Q)"
+        },
+        {
+          "gene": "VANGL2",
+          "uniprot": "Q9ULK5",
+          "domain_label": "VANGL2_Cterm_cyto",
+          "uniprot_start": 239,
+          "uniprot_end": 521,
+          "length": 283,
+          "post_af3_renumber_offset": 238,
+          "sequence_sha256": "09e36130633eac98a511da22e926955e5c0db5fd3e5a90e82016f79b13abe060",
+          "rationale": "UniProt Q9ULK5 cytoplasmic C-terminal domain immediately post-TM4 (239-521, ending at ETSV PDZ-binding motif)"
+        },
+        {
+          "gene": "FZD7",
+          "uniprot": "O75084",
+          "domain_label": "FZD7_7TM_ICL3_KTXXXW",
+          "uniprot_start": 257,
+          "uniprot_end": 574,
+          "length": 318,
+          "post_af3_renumber_offset": 256,
+          "sequence_sha256": "844ed9a6536a98e318be9849aca332e2f775b26b4122dead6d54ce127406fc8c",
+          "rationale": "UniProt O75084 7TM + cytoplasmic ICL3 (445-470) + C-tail (550-574, KTLQSW at 552-557) preserving native 3D DEP docking surface"
+        },
+        {
+          "gene": "FZD7",
+          "uniprot": "O75084",
+          "domain_label": "FZD7_KTXXXW_ctail_peptide",
+          "uniprot_start": 545,
+          "uniprot_end": 574,
+          "length": 30,
+          "post_af3_renumber_offset": 544,
+          "sequence_sha256": "02e443550db6130de741e6d0ba14cb55dc1ed11a71e3a2851856a6eba69418a7",
+          "rationale": "UniProt O75084 minimal cytoplasmic C-tail (545-574; 5-aa TM7 exit anchor + KTLQSW motif 552-557 + C-term PDZ-binding motif)"
+        }
+      ]
+    }
+  }
+}
