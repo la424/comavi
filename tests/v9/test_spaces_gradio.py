@@ -399,3 +399,174 @@ class PinnedModelCheckoutTests(unittest.TestCase):
                 with patch.object(app, "verify_pinned_checkpoints", return_value={"Repo/ckpt.pt": "mismatch:abc"}):
                     with self.assertRaises(RuntimeError):
                         app.ensure_open_models(models)
+
+
+_MINIMAL_TWO_CHAIN_CIF = """data_test_ab
+loop_
+_atom_site.group_PDB
+_atom_site.id
+_atom_site.type_symbol
+_atom_site.label_atom_id
+_atom_site.label_alt_id
+_atom_site.label_comp_id
+_atom_site.label_asym_id
+_atom_site.label_entity_id
+_atom_site.label_seq_id
+_atom_site.pdbx_PDB_ins_code
+_atom_site.Cartn_x
+_atom_site.Cartn_y
+_atom_site.Cartn_z
+_atom_site.occupancy
+_atom_site.B_iso_or_equiv
+_atom_site.auth_seq_id
+_atom_site.auth_comp_id
+_atom_site.auth_asym_id
+_atom_site.auth_atom_id
+_atom_site.pdbx_PDB_model_num
+ATOM 1 N N . GLY A 1 1 ? 0.000 0.000 0.000 1.00 90.00 35 GLY A N 1
+ATOM 2 C CA . GLY A 1 1 ? 1.458 0.000 0.000 1.00 90.00 35 GLY A CA 1
+ATOM 3 C C . GLY A 1 1 ? 2.009 1.420 0.000 1.00 90.00 35 GLY A C 1
+ATOM 4 O O . GLY A 1 1 ? 1.251 2.390 0.000 1.00 90.00 35 GLY A O 1
+ATOM 5 N N . GLY A 1 2 ? 3.320 1.520 0.000 1.00 90.00 60 GLY A N 1
+ATOM 6 C CA . GLY A 1 2 ? 3.980 2.820 0.000 1.00 90.00 60 GLY A CA 1
+ATOM 7 C C . GLY A 1 2 ? 5.490 2.710 0.000 1.00 90.00 60 GLY A C 1
+ATOM 8 O O . GLY A 1 2 ? 6.080 1.630 0.000 1.00 90.00 60 GLY A O 1
+ATOM 9 N N . VAL A 1 3 ? 6.100 3.880 0.000 1.00 90.00 106 VAL A N 1
+ATOM 10 C CA . VAL A 1 3 ? 7.550 4.000 0.000 1.00 90.00 106 VAL A CA 1
+ATOM 11 C C . VAL A 1 3 ? 8.100 5.420 0.000 1.00 90.00 106 VAL A C 1
+ATOM 12 O O . VAL A 1 3 ? 7.350 6.390 0.000 1.00 90.00 106 VAL A O 1
+ATOM 13 N N . ALA B 2 1 ? 1.458 0.000 4.200 1.00 88.00 10 ALA B N 1
+ATOM 14 C CA . ALA B 2 1 ? 2.916 0.000 4.200 1.00 88.00 10 ALA B CA 1
+ATOM 15 C C . ALA B 2 1 ? 3.467 1.420 4.200 1.00 88.00 10 ALA B C 1
+ATOM 16 O O . ALA B 2 1 ? 2.709 2.390 4.200 1.00 88.00 10 ALA B O 1
+"""
+
+
+class SpaceCifUxTests(unittest.TestCase):
+    """Space-separated variant parsing, multi-chain .cif auto-switch/reset, and ValueError UI guard."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        warnings.filterwarnings("ignore")
+        cls.app = _load_app()
+
+    def test_space_separated_multimer_variants_parse_cleanly(self) -> None:
+        from comavi.multimer.pipeline import _parse_multimer_variants
+
+        three = _parse_multimer_variants("G35V G60V V106L", "SHROOM3")
+        self.assertEqual([r["variant"] for r in three], ["G35V", "G60V", "V106L"])
+        self.assertEqual({r["gene"] for r in three}, {"shroom3"})
+
+        # Two space-separated plain variants must NOT be misread as "GENE VARIANT".
+        two = _parse_multimer_variants("G35V G60V", "SHROOM3")
+        self.assertEqual([r["variant"] for r in two], ["G35V", "G60V"])
+        self.assertEqual({r["gene"] for r in two}, {"shroom3"})
+
+        # Mixed commas, semicolons, newlines, and spaces.
+        mixed = _parse_multimer_variants("G35V, G60V V106L\nD54A;p.R151C", "SHROOM3")
+        self.assertEqual([r["variant"] for r in mixed], ["G35V", "G60V", "V106L", "D54A", "R151C"])
+
+        # Gene-prefixed whitespace tokens remain intact.
+        gene_prefixed = _parse_multimer_variants("ZIC3 K405E\nSHROOM3 G35V", "DEFAULT")
+        self.assertEqual([(r["gene"], r["variant"]) for r in gene_prefixed], [("zic3", "K405E"), ("shroom3", "G35V")])
+
+    def test_multichain_cif_upload_switches_mode_and_clears_stale_partner_chains(self) -> None:
+        import tempfile
+
+        app = self.app
+        with tempfile.TemporaryDirectory() as tmp:
+            cif_path = Path(tmp) / "shroom3_pdz_ctnnb1.cif"
+            cif_path.write_text(_MINIMAL_TWO_CHAIN_CIF, encoding="utf-8")
+
+            # Verify helper directly: switches to MODE_MULTIMER and sets partners to ['B'] (clearing stale ['D']).
+            up = app.on_structure_upload_for_gradio(cif_path)
+            self.assertEqual(up["mode"], app.MODE_MULTIMER)
+            self.assertEqual(up["protein_chains"], ["A", "B"])
+            self.assertEqual(up["target_chain"], "A")
+            self.assertEqual(up["partner_chains"], ["B"])
+            self.assertNotIn("D", up["partner_chains"])
+
+            # Single-chain upload keeps MODE_MONOMER.
+            p53_demo = app.load_gradio_demo("p53_2ocj_monomer")
+            up_mono = app.on_structure_upload_for_gradio(p53_demo["structure_path"])
+            self.assertEqual(up_mono["mode"], app.MODE_MONOMER)
+            self.assertEqual(up_mono["target_chain"], "A")
+            self.assertEqual(up_mono["partner_chains"], [])
+
+            # Verify build_demo() wires struct_upload.change -> [active_struct, mode_radio, target, partners, ...].
+            rec = _Recorder()
+            gr = _fake_gradio(rec)
+            change_calls: list[dict] = []
+
+            def _capture_change(self_comp, *args, **kwargs):
+                change_calls.append({"comp": type(self_comp).__name__, "args": args, "kwargs": kwargs})
+                return None
+
+            gr.File.change = _capture_change
+            with patch.dict(sys.modules, {"gradio": gr}):
+                app.build_demo()
+
+            upload_callbacks = [c for c in change_calls if len(c["kwargs"].get("outputs", [])) == 6]
+            self.assertEqual(len(upload_callbacks), 1)
+            fn = upload_callbacks[0]["kwargs"]["fn"]
+            out = fn(str(cif_path))
+            self.assertEqual(out[0], str(cif_path))
+            self.assertEqual(out[1], app.MODE_MULTIMER)
+            self.assertEqual(out[2], {"choices": ["A", "B"], "value": "A"})
+            self.assertEqual(out[3], {"choices": ["A", "B"], "value": ["B"]})
+
+            # End-to-end CPU handler succeeds with space-separated variants on the uploaded 2-chain .cif.
+            cpu_out = app._run_tab1_cpu_handler(
+                up["mode"], str(cif_path), str(cif_path), "", "SHROOM3",
+                "G35V G60V V106L", up["target_chain"], up["partner_chains"], True, 2.5,
+            )
+            self.assertIn("Analysis complete", cpu_out[0])
+            self.assertEqual(len(cpu_out[5]["records"]), 3)
+            Path(cpu_out[2]).unlink(missing_ok=True)
+
+    def test_validation_valueerror_returns_plain_warning_instead_of_crashing(self) -> None:
+        import tempfile
+
+        app = self.app
+        with tempfile.TemporaryDirectory() as tmp:
+            cif_path = Path(tmp) / "shroom3_pdz_ctnnb1.cif"
+            cif_path.write_text(_MINIMAL_TWO_CHAIN_CIF, encoding="utf-8")
+
+            with patch.object(app, "ensure_open_models", return_value=Path(tmp)):
+                # 1. Invalid variant token -> plain UI warning naming token, no ValueError crash.
+                out_tok = app._run_tab1_zerogpu_handler(
+                    app.MODE_MULTIMER, str(cif_path), str(cif_path), "", "SHROOM3",
+                    "NOTAVARIANT", "A", ["B"], True, 2.5,
+                )
+                self.assertEqual(len(out_tok), 7)
+                self.assertTrue(out_tok[0].startswith("**Input check failed:**"), out_tok[0])
+                self.assertIn("NOTAVARIANT", out_tok[0])
+                self.assertIsNone(out_tok[2])
+                self.assertIsNone(out_tok[5])
+
+                # 2. Stale partner chain ['D'] from 1BRS demo -> plain UI warning naming 'D', no crash.
+                out_chain = app._run_tab1_zerogpu_handler(
+                    app.MODE_MULTIMER, str(cif_path), str(cif_path), "", "SHROOM3",
+                    "G35V G60V V106L", "A", ["D"], True, 2.5,
+                )
+                self.assertEqual(len(out_chain), 7)
+                self.assertTrue(out_chain[0].startswith("**Input check failed:**"), out_chain[0])
+                self.assertIn("D", out_chain[0])
+
+            # CPU handler also returns plain warning rather than raising.
+            out_cpu = app._run_tab1_cpu_handler(
+                app.MODE_MULTIMER, str(cif_path), str(cif_path), "", "SHROOM3",
+                "BADTOKEN", "A", ["B"], True, 2.5,
+            )
+            self.assertTrue(out_cpu[0].startswith("**Input check failed:**"), out_cpu[0])
+            self.assertIn("BADTOKEN", out_cpu[0])
+
+            # All warning strings are free of internal jargon.
+            for msg in (out_tok[0], out_chain[0], out_cpu[0]):
+                hits = [t for t in app.JARGON_TERMS if t in msg]
+                self.assertEqual(hits, [], f"internal jargon in warning: {msg}")
+
+    def test_space_requirements_tracks_main_not_stale_v102(self) -> None:
+        req = (REPO / "deploy" / "spaces_gradio" / "requirements.txt").read_text(encoding="utf-8")
+        self.assertIn("git+https://github.com/la424/comavi.git@main", req)
+        self.assertNotIn("comavi.git@v1.0.2", req)

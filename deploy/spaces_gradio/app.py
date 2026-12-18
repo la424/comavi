@@ -535,6 +535,29 @@ def inspect_structure_for_gradio(structure_path: str | Path | None) -> dict[str,
     }
 
 
+def on_structure_upload_for_gradio(file_path: str | Path | None) -> dict[str, Any]:
+    """Inspect an uploaded structure and compute updated mode/chain UI state.
+
+    When a multi-chain protein structure (>= 2 protein chains) is uploaded, automatically
+    switches to ``MODE_MULTIMER``, selects the first protein chain as target, and resets
+    ``partner_chains`` to the remaining protein chains (clearing any stale partner chains
+    such as ``['D']`` from a previously loaded example).
+    """
+
+    insp = inspect_structure_for_gradio(file_path)
+    p_chains = list(insp["protein_chains"])
+    mode = MODE_MULTIMER if len(p_chains) >= 2 else MODE_MONOMER
+    return {
+        "structure_path": str(file_path) if file_path else "",
+        "mode": mode,
+        "protein_chains": p_chains or ["A"],
+        "target_chain": insp["default_target"],
+        "partner_chains": list(insp["default_partners"]),
+        "summary_md": insp["summary_md"],
+        "chains_df": insp["chains_df"],
+    }
+
+
 def load_gradio_demo(preset_key: str) -> dict[str, Any]:
     """Load one of the bundled examples (`p53_2ocj_monomer` or `barnase_barstar_1brs_multimer`)."""
 
@@ -918,6 +941,21 @@ def _tab1_outputs(out: dict[str, Any]):
     )
 
 
+def _tab1_validation_warning(exc: ValueError):
+    """Return a plain-language UI warning instead of crashing a ZeroGPU worker on input ValueError."""
+
+    msg = plain_text(str(exc)).strip() or "Please check the uploaded structure, chain selection, and variant list."
+    return (
+        f"**Input check failed:** {msg}",
+        pd.DataFrame(),
+        None,
+        "Chain",
+        wrap_3dmol_iframe(""),
+        None,
+        pd.DataFrame(),
+    )
+
+
 def _run_tab1_cpu_handler(
     mode: str,
     uploaded_file: Any,
@@ -931,8 +969,8 @@ def _run_tab1_cpu_handler(
     cutoff_kcal: float = CUTOFF_DEFAULT_KCAL,
 ):
     struct_path = uploaded_file or active_struct_path or None
-    return _tab1_outputs(
-        execute_tab1_run(
+    try:
+        out = execute_tab1_run(
             mode=mode,
             structure_path=struct_path,
             uniprot_id=uniprot_id,
@@ -944,7 +982,9 @@ def _run_tab1_cpu_handler(
             backend_name="geometry_only",
             energy_cutoff_kcal=cutoff_kcal,
         )
-    )
+    except ValueError as exc:
+        return _tab1_validation_warning(exc)
+    return _tab1_outputs(out)
 
 
 @spaces.GPU(duration=60)
@@ -962,8 +1002,8 @@ def _run_tab1_zerogpu_handler(
 ):
     ensure_open_models()
     struct_path = uploaded_file or active_struct_path or None
-    return _tab1_outputs(
-        execute_tab1_run(
+    try:
+        out = execute_tab1_run(
             mode=mode,
             structure_path=struct_path,
             uniprot_id=uniprot_id,
@@ -975,7 +1015,9 @@ def _run_tab1_zerogpu_handler(
             backend_name="stab_ddg",
             energy_cutoff_kcal=cutoff_kcal,
         )
-    )
+    except ValueError as exc:
+        return _tab1_validation_warning(exc)
+    return _tab1_outputs(out)
 
 
 def build_demo():
@@ -1155,20 +1197,21 @@ def build_demo():
         demo_1brs_btn.click(fn=lambda: _on_load_demo("barnase_barstar_1brs_multimer"), outputs=demo_outputs)
 
         def _on_upload_inspect(file_path: str | None):
-            insp = inspect_structure_for_gradio(file_path)
-            p_chains = insp["protein_chains"] or ["A"]
+            up = on_structure_upload_for_gradio(file_path)
+            p_chains = up["protein_chains"]
             return (
-                file_path or "",
-                gr.update(choices=p_chains, value=insp["default_target"]),
-                gr.update(choices=p_chains, value=insp["default_partners"]),
-                insp["summary_md"],
-                insp["chains_df"],
+                up["structure_path"],
+                up["mode"],
+                gr.update(choices=p_chains, value=up["target_chain"]),
+                gr.update(choices=p_chains, value=up["partner_chains"]),
+                up["summary_md"],
+                up["chains_df"],
             )
 
         struct_upload.change(
             fn=_on_upload_inspect,
             inputs=[struct_upload],
-            outputs=[active_struct_state, target_chain_dd, partner_chains_dd, inspect_md, chains_table],
+            outputs=[active_struct_state, mode_radio, target_chain_dd, partner_chains_dd, inspect_md, chains_table],
         )
 
         tab1_inputs = [

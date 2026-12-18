@@ -59,6 +59,10 @@ _AA3_TO_1: dict[str, str] = {
     "SER": "S", "THR": "T", "TRP": "W", "TYR": "Y", "VAL": "V",
     "MSE": "M", "HID": "H", "HIE": "H", "HIP": "H", "CYX": "C",
 }
+_PLAIN_VARIANT_RE = re.compile(
+    r"^(?:p\.)?[ACDEFGHIKLMNPQRSTVWY]-?\d+[ACDEFGHIKLMNPQRSTVWY]$",
+    re.IGNORECASE,
+)
 _VARIANT_RE = re.compile(
     r"^(?:(?P<gene>[A-Za-z0-9_.-]+)[:\s]+)?"
     r"(?:p\.)?(?P<ref>[ACDEFGHIKLMNPQRSTVWY])"
@@ -339,7 +343,16 @@ def _parse_multimer_variants(
 ) -> list[dict[str, Any]]:
     raw_items: list[Any]
     if isinstance(variants, str):
-        raw_items = [t.strip() for t in re.split(r"[,;\n]+", variants) if t.strip()]
+        raw_items = []
+        for chunk in re.split(r"[,;\n]+", variants):
+            chunk = chunk.strip()
+            if not chunk:
+                continue
+            parts = re.split(r"\s+", chunk)
+            if len(parts) == 2 and not _PLAIN_VARIANT_RE.match(parts[0]) and _PLAIN_VARIANT_RE.match(parts[1]):
+                raw_items.append(chunk)
+            else:
+                raw_items.extend(parts)
     else:
         raw_items = list(variants)
 
