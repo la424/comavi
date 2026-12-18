@@ -1,0 +1,620 @@
+[
+  {
+    "gene": "ZIC3",
+    "pos": 447,
+    "ref": "A",
+    "alt": "G"
+  },
+  {
+    "gene": "ZIC3",
+    "pos": 217,
+    "ref": "P",
+    "alt": "A"
+  },
+  {
+    "gene": "DVL2",
+    "pos": 718,
+    "ref": "R",
+    "alt": "H"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 945,
+    "ref": "D",
+    "alt": "V"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 465,
+    "ref": "G",
+    "alt": "R"
+  },
+  {
+    "gene": "DVL2",
+    "pos": 535,
+    "ref": "T",
+    "alt": "I"
+  },
+  {
+    "gene": "CDH2",
+    "pos": 823,
+    "ref": "R",
+    "alt": "Q"
+  },
+  {
+    "gene": "ZIC3",
+    "pos": 7,
+    "ref": "G",
+    "alt": "R"
+  },
+  {
+    "gene": "DVL2",
+    "pos": 367,
+    "ref": "R",
+    "alt": "Q"
+  },
+  {
+    "gene": "ROCK2",
+    "pos": 439,
+    "ref": "N",
+    "alt": "D"
+  },
+  {
+    "gene": "DVL2",
+    "pos": 367,
+    "ref": "R",
+    "alt": "G"
+  },
+  {
+    "gene": "ZIC3",
+    "pos": 102,
+    "ref": "P",
+    "alt": "L"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 1008,
+    "ref": "R",
+    "alt": "H"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 1054,
+    "ref": "V",
+    "alt": "L"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 161,
+    "ref": "H",
+    "alt": "Q"
+  },
+  {
+    "gene": "ZIC3",
+    "pos": 17,
+    "ref": "G",
+    "alt": "C"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 114,
+    "ref": "R",
+    "alt": "K"
+  },
+  {
+    "gene": "DVL2",
+    "pos": 706,
+    "ref": "D",
+    "alt": "E"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 367,
+    "ref": "S",
+    "alt": "R"
+  },
+  {
+    "gene": "ROCK2",
+    "pos": 1044,
+    "ref": "R",
+    "alt": "Q"
+  },
+  {
+    "gene": "ZIC3",
+    "pos": 109,
+    "ref": "S",
+    "alt": "C"
+  },
+  {
+    "gene": "TCF7L1",
+    "pos": 248,
+    "ref": "L",
+    "alt": "I"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 1507,
+    "ref": "E",
+    "alt": "K"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 263,
+    "ref": "T",
+    "alt": "K"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 727,
+    "ref": "G",
+    "alt": "R"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 180,
+    "ref": "R",
+    "alt": "Q"
+  },
+  {
+    "gene": "TCF7L1",
+    "pos": 533,
+    "ref": "G",
+    "alt": "R"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 147,
+    "ref": "L",
+    "alt": "H"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 1537,
+    "ref": "R",
+    "alt": "C"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 707,
+    "ref": "P",
+    "alt": "S"
+  },
+  {
+    "gene": "KPNA6",
+    "pos": 507,
+    "ref": "D",
+    "alt": "N"
+  },
+  {
+    "gene": "DVL2",
+    "pos": 679,
+    "ref": "P",
+    "alt": "S"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 189,
+    "ref": "P",
+    "alt": "S"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 103,
+    "ref": "P",
+    "alt": "S"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 1028,
+    "ref": "S",
+    "alt": "I"
+  },
+  {
+    "gene": "TCF7L1",
+    "pos": 89,
+    "ref": "Q",
+    "alt": "H"
+  },
+  {
+    "gene": "TCF7L1",
+    "pos": 141,
+    "ref": "S",
+    "alt": "P"
+  },
+  {
+    "gene": "TCF7L1",
+    "pos": 253,
+    "ref": "P",
+    "alt": "S"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 564,
+    "ref": "E",
+    "alt": "A"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 207,
+    "ref": "H",
+    "alt": "Y"
+  },
+  {
+    "gene": "DVL2",
+    "pos": 177,
+    "ref": "H",
+    "alt": "R"
+  },
+  {
+    "gene": "ZIC3",
+    "pos": 103,
+    "ref": "S",
+    "alt": "T"
+  },
+  {
+    "gene": "ZIC3",
+    "pos": 62,
+    "ref": "A",
+    "alt": "T"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 434,
+    "ref": "T",
+    "alt": "A"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 342,
+    "ref": "I",
+    "alt": "V"
+  },
+  {
+    "gene": "ZIC3",
+    "pos": 213,
+    "ref": "G",
+    "alt": "S"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 1074,
+    "ref": "T",
+    "alt": "N"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 1125,
+    "ref": "G",
+    "alt": "R"
+  },
+  {
+    "gene": "TCF7L1",
+    "pos": 12,
+    "ref": "G",
+    "alt": "S"
+  },
+  {
+    "gene": "CDH2",
+    "pos": 717,
+    "ref": "G",
+    "alt": "A"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 1585,
+    "ref": "M",
+    "alt": "K"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 879,
+    "ref": "A",
+    "alt": "T"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 793,
+    "ref": "Q",
+    "alt": "P"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 352,
+    "ref": "R",
+    "alt": "Q"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 1623,
+    "ref": "Q",
+    "alt": "K"
+  },
+  {
+    "gene": "DVL2",
+    "pos": 590,
+    "ref": "R",
+    "alt": "Q"
+  },
+  {
+    "gene": "DVL2",
+    "pos": 670,
+    "ref": "P",
+    "alt": "H"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 1464,
+    "ref": "P",
+    "alt": "S"
+  },
+  {
+    "gene": "ZIC3",
+    "pos": 98,
+    "ref": "T",
+    "alt": "A"
+  },
+  {
+    "gene": "CDH2",
+    "pos": 21,
+    "ref": "A",
+    "alt": "T"
+  },
+  {
+    "gene": "ZIC3",
+    "pos": 21,
+    "ref": "A",
+    "alt": "G"
+  },
+  {
+    "gene": "TCF7L1",
+    "pos": 14,
+    "ref": "G",
+    "alt": "S"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 718,
+    "ref": "R",
+    "alt": "Q"
+  },
+  {
+    "gene": "TCF7L1",
+    "pos": 538,
+    "ref": "Q",
+    "alt": "H"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 707,
+    "ref": "K",
+    "alt": "R"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 279,
+    "ref": "G",
+    "alt": "A"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 1250,
+    "ref": "R",
+    "alt": "C"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 325,
+    "ref": "S",
+    "alt": "A"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 449,
+    "ref": "K",
+    "alt": "R"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 1971,
+    "ref": "P",
+    "alt": "L"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 1557,
+    "ref": "A",
+    "alt": "V"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 1336,
+    "ref": "G",
+    "alt": "E"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 1290,
+    "ref": "P",
+    "alt": "L"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 9,
+    "ref": "T",
+    "alt": "M"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 376,
+    "ref": "L",
+    "alt": "I"
+  },
+  {
+    "gene": "ZIC3",
+    "pos": 124,
+    "ref": "S",
+    "alt": "G"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 869,
+    "ref": "G",
+    "alt": "R"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 770,
+    "ref": "A",
+    "alt": "V"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 1430,
+    "ref": "R",
+    "alt": "Q"
+  },
+  {
+    "gene": "CDH2",
+    "pos": 24,
+    "ref": "E",
+    "alt": "Q"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 1620,
+    "ref": "V",
+    "alt": "I"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 808,
+    "ref": "I",
+    "alt": "M"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 734,
+    "ref": "D",
+    "alt": "N"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 597,
+    "ref": "S",
+    "alt": "Y"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 1070,
+    "ref": "T",
+    "alt": "S"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 1001,
+    "ref": "G",
+    "alt": "S"
+  },
+  {
+    "gene": "KPNA1",
+    "pos": 73,
+    "ref": "S",
+    "alt": "N"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 657,
+    "ref": "G",
+    "alt": "S"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 1481,
+    "ref": "T",
+    "alt": "P"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 722,
+    "ref": "N",
+    "alt": "S"
+  },
+  {
+    "gene": "TCF7L1",
+    "pos": 160,
+    "ref": "S",
+    "alt": "T"
+  },
+  {
+    "gene": "DVL2",
+    "pos": 399,
+    "ref": "M",
+    "alt": "V"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 1558,
+    "ref": "Q",
+    "alt": "P"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 469,
+    "ref": "P",
+    "alt": "A"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 647,
+    "ref": "L",
+    "alt": "P"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 71,
+    "ref": "V",
+    "alt": "I"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 998,
+    "ref": "P",
+    "alt": "L"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 1222,
+    "ref": "P",
+    "alt": "S"
+  },
+  {
+    "gene": "ROCK2",
+    "pos": 431,
+    "ref": "T",
+    "alt": "N"
+  },
+  {
+    "gene": "SHROOM3",
+    "pos": 1972,
+    "ref": "N",
+    "alt": "D"
+  },
+  {
+    "gene": "GLI3",
+    "pos": 183,
+    "ref": "T",
+    "alt": "A"
+  },
+  {
+    "gene": "TCF7L1",
+    "pos": 246,
+    "ref": "H",
+    "alt": "P"
+  },
+  {
+    "gene": "TCF7L1",
+    "pos": 248,
+    "ref": "L",
+    "alt": "P"
+  }
+]

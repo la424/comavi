@@ -73,3 +73,11 @@ validation/zn_pilot/af3_outputs/
 !validation/**/*.fxout
 .venv-*/
 build/
+
+# Workstream 1 IDR downloaded reference caches & local AIUPred checkout (checksummed in MANIFEST_SHA256.json)
+inputs/chd/idr_refs/_aiupred_src/
+inputs/chd/idr_refs/alphamissense/
+inputs/chd/idr_refs/gpn_star/
+inputs/chd/idr_refs/phylop/
+inputs/chd/idr_refs/gnomad/
+inputs/chd/idr_refs/phosphositeplus/
