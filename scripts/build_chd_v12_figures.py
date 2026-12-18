@@ -495,7 +495,7 @@ def build_figure3(col: pd.DataFrame, v2: pd.DataFrame) -> None:
     ax2.set_ylim(-0.02, 1.02)
     ax2.set_xlabel("ISDS-v1 (FoldX 5.1, Clean v1.2.0)", fontsize=9.0, fontweight="bold")
     ax2.set_ylabel("ISDS-v2 (MIT ThermoMPNN + StaB-ddG, 2×)", fontsize=9.0, fontweight="bold")
-    ax2.set_title("B. Cross-Engine Reproducibility: ISDS-v1 vs. ISDS-v2 (n = 43)", fontsize=10.1, fontweight="bold", loc="left", pad=10)
+    ax2.set_title("B. Cross-Engine Concordance: ISDS-v1 vs. ISDS-v2 (n = 43)", fontsize=10.1, fontweight="bold", loc="left", pad=10)
     ax2.legend(loc="lower right", fontsize=6.9, frameon=True, facecolor="white", edgecolor="#CBD5E1")
     ax2.spines["top"].set_visible(False)
     ax2.spines["right"].set_visible(False)

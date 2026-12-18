@@ -56,6 +56,7 @@ INVALIDATED_NEG_BIND = [
 MALFORMED_STRINGS = [
     "VUS mid)", "VUS(mid)", "| benign |", "| likely benign |", "| pathogenic |",
     "Cohort patient carrier(s)", "[VERIFY:",
+    "reproduced FoldX ISDS-v1", "strong composite", "7.02e-04",
 ]
 
 STALE_COUNTS = [
@@ -151,13 +152,14 @@ def main() -> int:
         # Paper 1 v1.2.0 locked numbers
         "0.679", "0.708", "19/29", "18/29", "20/24", "0/13",
         "50/71", "0.704", "71/94", "0.755",
-        "0.829", "0.805", "0.382", "0.944",
+        "0.829", "0.805", "0.382", "0.944", "0.689", "0.560",
         "0.881", "0.850", "0.819", "0.42",
         "10.5281/zenodo.21284083", "10.5281/zenodo.25200570",
         "la424/comavi-workbench", "e6dbe8c", "v1.2.0",
         # CHD v1.2.0 clean FoldX & MIT ML numbers (including energy-only concordance & kappa)
         f"{rho_all:.3f}", f"{rho_pat:.3f}", f"{rho_zic:.3f}",
         "0.570", "0.345", "0.942", "0.929", "0.199", "0.326", "32/43", "0.40",
+        "7.03e-04", "90.3",
         "+5.22", "+5.72", "+4.12", "+4.08", "+2.19", "+2.02",
         "+15.73", "+3.57", "+2.57", "+2.51", "+2.85",
         "+10.02", "+8.68", "+7.71",
@@ -173,6 +175,21 @@ def main() -> int:
         failures.append(f"Missing required numeric/provenance parity tokens: {missing_parity}")
     else:
         passes.append(f"100% numeric & provenance parity ({len(parity_tokens)} locked metrics, VCVs, and GB-* carriers verified)")
+
+    # Verify SHROOM3 G35V pLDDT is consistently 90.3 (not half-to-even 90.2) across prose, Table 2, and Table S1
+    g35v_lines = [ln for ln in text.splitlines() if "G35V" in ln and ("90.2" in ln or "90.3" in ln)]
+    bad_g35v = [ln for ln in g35v_lines if "90.2" in ln]
+    if bad_g35v or len(g35v_lines) < 3:
+        failures.append(f"SHROOM3 G35V pLDDT inconsistency (expected 90.3 in prose, Table 2, Table S1; bad={len(bad_g35v)}, total={len(g35v_lines)})")
+    else:
+        passes.append(f"SHROOM3 G35V pLDDT consistent (90.3 across {len(g35v_lines)} locations; 0 occurrences of 90.2)")
+
+    # Verify ROCK2 F136C gnomAD AF is consistently 7.03e-04 across prose and Table 2
+    f136c_t2 = [ln for ln in text.splitlines() if ln.startswith("| *ROCK2* F136C |")]
+    if not f136c_t2 or "7.03e-04" not in f136c_t2[0]:
+        failures.append(f"ROCK2 F136C Table 2 AF mismatch: {f136c_t2}")
+    else:
+        passes.append("ROCK2 F136C gnomAD AF consistent (7.03e-04 across prose and Table 2; 0 occurrences of 7.02e-04)")
 
     # Verify all 145 CHD alleles present in Supplementary Table S1
     s1_rows = re.findall(r"^\| `CHD_[^`]+` \|", text, flags=re.MULTILINE)
