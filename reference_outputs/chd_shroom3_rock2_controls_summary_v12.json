@@ -1,0 +1,382 @@
+{
+  "mit": {
+    "binding_only_signed": {
+      "auc": 0.8095238095238095,
+      "n_positive": 7,
+      "n_negative": 6
+    },
+    "max_abs_ddg": {
+      "auc": 0.42857142857142855,
+      "n_positive": 7,
+      "n_negative": 6
+    },
+    "isds_v2": {
+      "auc": 0.5476190476190477,
+      "n_positive": 7,
+      "n_negative": 6
+    }
+  },
+  "foldx": {
+    "binding_only_signed": {
+      "auc": 0.8809523809523809,
+      "n_positive": 7,
+      "n_negative": 6
+    },
+    "max_abs_ddg": {
+      "auc": 0.9285714285714286,
+      "n_positive": 7,
+      "n_negative": 6
+    },
+    "isds_v1": {
+      "auc": 0.9285714285714286,
+      "n_positive": 7,
+      "n_negative": 6
+    }
+  },
+  "primary": {
+    "mit_binding_destabilization": {
+      "sensitivity": 0.14285714285714285,
+      "tp": 1,
+      "n_positive": 7,
+      "specificity": 1.0,
+      "tn": 6,
+      "n_negative": 6
+    },
+    "foldx_binding_destabilization": {
+      "sensitivity": 0.5714285714285714,
+      "tp": 4,
+      "n_positive": 7,
+      "specificity": 1.0,
+      "tn": 6,
+      "n_negative": 6
+    },
+    "dual_binding_destabilization": {
+      "sensitivity": 0.14285714285714285,
+      "tp": 1,
+      "n_positive": 7,
+      "specificity": 1.0,
+      "tn": 6,
+      "n_negative": 6
+    },
+    "dual_binding_destabilization_tier_1_2": {
+      "sensitivity": 0.14285714285714285,
+      "tp": 1,
+      "n_positive": 7,
+      "specificity": 1.0,
+      "tn": 6,
+      "n_negative": 6
+    }
+  },
+  "sensitivity": {
+    "mit_binding_destabilization": {
+      "sensitivity": 0.2857142857142857,
+      "tp": 2,
+      "n_positive": 7,
+      "specificity": 1.0,
+      "tn": 6,
+      "n_negative": 6
+    },
+    "foldx_binding_destabilization": {
+      "sensitivity": 0.5714285714285714,
+      "tp": 4,
+      "n_positive": 7,
+      "specificity": 1.0,
+      "tn": 6,
+      "n_negative": 6
+    },
+    "dual_binding_destabilization": {
+      "sensitivity": 0.2857142857142857,
+      "tp": 2,
+      "n_positive": 7,
+      "specificity": 1.0,
+      "tn": 6,
+      "n_negative": 6
+    },
+    "dual_binding_destabilization_tier_1_2": {
+      "sensitivity": 0.2857142857142857,
+      "tp": 2,
+      "n_positive": 7,
+      "specificity": 1.0,
+      "tn": 6,
+      "n_negative": 6
+    }
+  },
+  "5f5p_vs_af3_mit": {
+    "n_matched": 8,
+    "binding_auc": {
+      "auc": 0.8,
+      "n_positive": 5,
+      "n_negative": 3
+    },
+    "binding": {
+      "spearman_rho": 0.523809523809524,
+      "sign_matches": 5,
+      "mean_abs_difference": 4.217017
+    },
+    "complex_fold": {
+      "spearman_rho": -0.14285714285714288,
+      "sign_matches": 7,
+      "mean_abs_difference": 4.6780015
+    }
+  },
+  "foldx_status": {
+    "status": "scored",
+    "wt": {
+      "A,BC": {
+        "ie": -26.8728,
+        "vdw_clash": 0.204789
+      },
+      "A,B": {
+        "ie": -24.6958,
+        "vdw_clash": 0.198962
+      },
+      "A,C": {
+        "ie": -1.44753,
+        "vdw_clash": 0.00397308
+      }
+    },
+    "archived_repair_elapsed_s": 994.45
+  },
+  "dvl2_fzd7": {
+    "status": "pass",
+    "wt": {
+      "ie": -16.7034,
+      "vdw_clash": 1.729
+    },
+    "constructs": {
+      "A": "DVL2 414\u2013511",
+      "B": "FZD7 257\u2013574"
+    },
+    "variants": {
+      "D441Y": {
+        "mit": {
+          "mono": 2.973756,
+          "fold_cx": 2.793714,
+          "bind": 1.194908
+        },
+        "foldx": {
+          "fold_cx": {
+            "mean": -0.07116871999999999,
+            "sd": 0.012985664666931762,
+            "replicates": [
+              -0.0711173,
+              -0.0667455,
+              -0.0784019,
+              -0.052486,
+              -0.0870929
+            ]
+          },
+          "bind": {
+            "mean": -0.03365999999999971,
+            "sd": 0.00319186465878391,
+            "replicates": [
+              -0.035199999999999676,
+              -0.032500000000002416,
+              -0.02880000000000038,
+              -0.03719999999999857,
+              -0.03459999999999752
+            ]
+          },
+          "mono": {
+            "mean": -0.07415384,
+            "sd": 0.02617172435364166,
+            "replicates": [
+              -0.0804248,
+              -0.0812312,
+              -0.0883081,
+              -0.0282165,
+              -0.0925886
+            ]
+          }
+        }
+      },
+      "R415Q": {
+        "mit": {
+          "mono": 0.167138,
+          "fold_cx": 0.163916,
+          "bind": 0.004554
+        },
+        "foldx": {
+          "fold_cx": {
+            "mean": 0.09257517999999999,
+            "sd": 0.01932478735774342,
+            "replicates": [
+              0.0933296,
+              0.1239,
+              0.0757138,
+              0.0924455,
+              0.077487
+            ]
+          },
+          "bind": {
+            "mean": 0.0,
+            "sd": 0.0,
+            "replicates": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "mono": {
+            "mean": 0.09255724,
+            "sd": 0.019330233301566743,
+            "replicates": [
+              0.0933027,
+              0.123898,
+              0.0757101,
+              0.0924174,
+              0.077458
+            ]
+          }
+        }
+      }
+    },
+    "vdw_clash_limit_kcal_mol": 15.0
+  },
+  "raw_dir": "/Users/lukearnce/Documents/comavi-isds-release/foldx_chd_v12_recompute/shroom3_rock2_controls/run_0t4vlr57",
+  "n_controls": 13,
+  "method": {
+    "geometry": "COMAVI disruption score with the opposite protein as one partner; contacts count unique partner residues within 5 \u00c5 of a heavy atom at the site. The coordinate-matched SHROOM3 monomer CIF supplies pLDDT and monomer geometry.",
+    "rock_copy": "Nearest opposite-partner heavy atom chooses the primary ROCK chain before scoring",
+    "mit": "CPU, StaB-ddG seed 42 and 20 draws, ADR 0023 2x on all axes; A vs BC retains both ROCK2 chains, A vs B/C uses the indicated physical subcomplex",
+    "5f5p": "Biological assembly 1, native AB Shroom2 vs CD ROCK1, matched published substitutions",
+    "foldx": "Five matched-WT replicates; significance requires |mean| >= 1.96 SD; pairwise AnalyseComplex evaluates the indicated groups from the same mutant and WT",
+    "binding_auc": "Signed positive \u0394\u0394G ranks expected binding loss above controls",
+    "classification": "Same sign and mechanism class on both engines; main binding axis is A vs BC"
+  },
+  "curation": {
+    "das": {
+      "pmid": 25171888,
+      "pmcid": "PMC4163662",
+      "human_site": "Q8TF72:R1854",
+      "paper_site": "NP_056571.2:R1838",
+      "mouse_uniprot_site": "Q9QXN0:R1844"
+    },
+    "zalewski": {
+      "pmid": 27758857,
+      "pmcid": "PMC5207239",
+      "pdb": "5F5P"
+    },
+    "mohan": {
+      "pmid": 22493320,
+      "pmcid": "PMC3364177",
+      "exclusion": "The relevant murine binding assays tested multi-residue constructs."
+    },
+    "population_controls": "ClinVar aggregate benign/likely benign classifications. gnomAD r4 was queried during curation.",
+    "confidence_exclusions": [
+      "SHROOM3 T1991A (AF3 pLDDT 27.15)",
+      "SHROOM3 N1972D (AF3 pLDDT 41.69)"
+    ],
+    "foldx_and_mit_chain_choice": "The closest copy was selected on the unmodified AF3 structure, before inspecting predictions."
+  },
+  "tests": {
+    "offline_unit_tests": "9/9 PASS",
+    "manuscript": "14/14 PASS"
+  },
+  "assembly_qc": {
+    "mutation_stoichiometry": {
+      "single_chain": "One SHROOM3 substitution on chain A.",
+      "single_copy": "One ROCK2 substitution on the selected chain B or C. The alternate copy is scored as a separate single-copy prediction."
+    },
+    "flag_definitions": {
+      "homodimer_abc_binding_sign_reversal_vs_ab": "Primary ROCK2 B-copy mutation scores negative for ABC (A vs BC) and positive for A vs B with the same mutated copy.",
+      "distal_homodimer_sister_contact_fold_outlier": "ROCK2 M690K has no SHROOM3 contacts and contacts the sister ROCK2 chain at the site of its large ABC folding score."
+    },
+    "flag_counts": {
+      "homodimer_abc_binding_sign_reversal_vs_ab": 5,
+      "distal_homodimer_sister_contact_fold_outlier": 1
+    },
+    "distal_case": {
+      "gene": "ROCK2",
+      "variant": "M690K",
+      "mutated_chain": "C",
+      "sister_chain": "B",
+      "shroom3_contacts_within_5_A": 0,
+      "sister_contacts_within_5_A": 4,
+      "sister_min_heavy_atom_distance_A": 2.93,
+      "mit_abc_fold_kcal_mol": 10.361376,
+      "mit_a_vs_bc_binding_kcal_mol": 0.024334
+    },
+    "interpretation": "Diagnostic annotations. Full-panel metrics retain every original score and call."
+  },
+  "per_subunit": {
+    "SHROOM3": {
+      "n_positive": 5,
+      "n_negative": 2,
+      "mit": {
+        "binding_only_signed": {
+          "auc": 1.0,
+          "n_positive": 5,
+          "n_negative": 2
+        },
+        "max_abs_ddg": {
+          "auc": 1.0,
+          "n_positive": 5,
+          "n_negative": 2
+        },
+        "isds_v2": {
+          "auc": 1.0,
+          "n_positive": 5,
+          "n_negative": 2
+        }
+      },
+      "foldx": {
+        "binding_only_signed": {
+          "auc": 1.0,
+          "n_positive": 5,
+          "n_negative": 2
+        },
+        "max_abs_ddg": {
+          "auc": 1.0,
+          "n_positive": 5,
+          "n_negative": 2
+        },
+        "isds_v1": {
+          "auc": 1.0,
+          "n_positive": 5,
+          "n_negative": 2
+        }
+      }
+    },
+    "ROCK2": {
+      "n_positive": 2,
+      "n_negative": 4,
+      "mit": {
+        "binding_only_signed": {
+          "auc": 0.5,
+          "n_positive": 2,
+          "n_negative": 4
+        },
+        "max_abs_ddg": {
+          "auc": 0.25,
+          "n_positive": 2,
+          "n_negative": 4
+        },
+        "isds_v2": {
+          "auc": 0.5,
+          "n_positive": 2,
+          "n_negative": 4
+        }
+      },
+      "foldx": {
+        "binding_only_signed": {
+          "auc": 1.0,
+          "n_positive": 2,
+          "n_negative": 4
+        },
+        "max_abs_ddg": {
+          "auc": 1.0,
+          "n_positive": 2,
+          "n_negative": 4
+        },
+        "isds_v1": {
+          "auc": 1.0,
+          "n_positive": 2,
+          "n_negative": 4
+        }
+      }
+    }
+  }
+}

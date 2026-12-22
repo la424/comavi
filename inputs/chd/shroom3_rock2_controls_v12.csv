@@ -1,0 +1,14 @@
+gene,human_accession,human_variant,source_accession,source_variant,mouse_uniprot_variant,native_5f5p_variant,role,provenance_id,evidence,verified_af3_chains,wt_verified
+SHROOM3,Q8TF72,R1854C,NP_056571.2,R1838C,R1844C,,positive_interface_control,PMID:25171888,GST assays: severe binding reduction; untagged complex undetected (Fig. 2),A,true
+SHROOM3,Q8TF72,R1854A,NP_056571.2,R1838A,R1844A,,positive_interface_control,PMID:25171888,GST assays: intermediate binding reduction; untagged complex undetected (Fig. 2),A,true
+SHROOM3,Q8TF72,K1833A,Q13796,K1487A,,K1487A,positive_interface_control,PMID:27758857,Native PAGE: complex formation abolished (Fig. 4),A,true
+SHROOM3,Q8TF72,L1847A,Q13796,L1501A,,L1501A,positive_interface_control,PMID:27758857,Native PAGE: complex formation abolished (Fig. 4),A,true
+SHROOM3,Q8TF72,L1894A,Q13796,L1548A,,L1548A,positive_interface_control,PMID:27758857,Native PAGE: complex formation abolished (Fig. 4),A,true
+ROCK2,O75116,F872A,Q13464,F852A,,F852A,positive_interface_control,PMID:27758857,Native PAGE: complex formation abolished (Fig. 4),BC,true
+ROCK2,O75116,L875A,Q13464,L855A,,L855A,positive_interface_control,PMID:27758857,Native PAGE: complex formation abolished (Fig. 4),BC,true
+ROCK2,O75116,Y871A,Q13464,Y851A,,Y851A,negative_control,PMID:27758857,Native PAGE: little to no effect on binding (Fig. 4),BC,true
+ROCK2,O75116,Q879A,Q13464,Q859A,,Q859A,negative_control,PMID:27758857,Native PAGE: little to no effect on binding (Fig. 4),BC,true
+ROCK2,O75116,E882A,Q13464,E862A,,E862A,negative_control,PMID:27758857,Native PAGE: little to no effect on binding (Fig. 4),BC,true
+SHROOM3,Q8TF72,G1864D,Q8TF72,G1864D,,,negative_control,VCV004967448.1,ClinVar aggregate germline: Likely benign,A,true
+SHROOM3,Q8TF72,T1806M,Q8TF72,T1806M,,,negative_control,VCV003161996.1,ClinVar aggregate germline: Likely benign,A,true
+ROCK2,O75116,M690K,O75116,M690K,,,negative_control,VCV003910166.1,ClinVar aggregate germline: Likely benign,BC,true
